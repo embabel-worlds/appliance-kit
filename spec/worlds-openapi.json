@@ -1907,7 +1907,7 @@
           },
           "filters" : {
             "additionalProperties" : { },
-            "description" : "What constrained the search, echoed back: `dateField`, `from`, `to`, `tag` and `uri` when given, and `topK`; then the effort behind it: `documents` (also as `retrieved`), `chunks` and `searches`, `route` (CHAINED or DIRECT) when a routing strategy chose how to search, and `chain` when it did (each step's `lookup` and the `answer` its results gave, null when they gave none). On a 400 or 404, only `error`, with the reason.",
+            "description" : "What constrained the search, echoed back: `dateField`, `from`, `to`, `tag` and `uri` when given, and `topK`; then the effort behind it: `documents` (also as `retrieved`), `chunks` and `searches`, `route` (CHAINED or DIRECT) when a routing strategy chose how to search, and `chain` when it did (each step's `lookup` and the `answer` its results gave, null when they gave none), and `crossCheck` when a value answer was checked against a plain reading of the best passages: AGREED, KEPT (they differed, the ask's answer stood), REPLACED (the plain reading was picked), PLAIN_REFUSED, NO_PLAIN_READING or NO_ANSWER; and `routePolicy` when a learning policy watches the route in shadow: each one's `policy`, `version`, the `route` it would have taken, the `propensity` it gave that route and the route the guardrail would have let run (`wouldRun`). On a 400 or 404, only `error`, with the reason.",
             "type" : "object"
           },
           "model" : {
@@ -34190,7 +34190,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34619"
+    "url" : "http://localhost:35005"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
