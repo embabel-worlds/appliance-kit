@@ -772,6 +772,10 @@
             "description" : "Why it was rejected, as the rejecter wrote it, or how a person who resolved an UNKNOWN request checked it; null otherwise",
             "type" : "string"
           },
+          "repeatOf" : {
+            "description" : "Prior receipt explicitly repeated to create this request; retrying that repeat returns this request",
+            "type" : "string"
+          },
           "resolvedBy" : {
             "description" : "Username of the person who resolved an UNKNOWN request after checking whether it happened; null unless resolved",
             "type" : "string"
@@ -799,6 +803,10 @@
           "status" : {
             "description" : "PENDING until decided; then APPROVED (the verb succeeded), FAILED (approved, but it did not happen: refused before it was sent, or answered with a 4xx), UNKNOWN (approved and sent, but no answer says whether it happened; never sent again unless it carried its Idempotency-Key, and a person may resolve it as APPROVED or FAILED after checking), REJECTED, or EXPIRED (nobody answered before expiresAt)",
             "enum" : [ "PENDING", "APPROVED", "FAILED", "UNKNOWN", "REJECTED", "EXPIRED" ],
+            "type" : "string"
+          },
+          "turnId" : {
+            "description" : "Host-verified user turn that asked for this write; null for an unscoped call or a routine",
             "type" : "string"
           },
           "untrusted" : {
@@ -34190,7 +34198,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:46681"
+    "url" : "http://localhost:37269"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
