@@ -12961,7 +12961,7 @@
         "description" : "The context to switch to, the body of PUT /context/current",
         "properties" : {
           "name" : {
-            "description" : "Context name, trimmed. Must not be blank; a name not used before starts a new, empty context",
+            "description" : "Context name, trimmed. Must not be blank; a new name must not contain `_`. A name not used before starts a new, empty context",
             "type" : "string"
           }
         },
@@ -14254,7 +14254,7 @@
         "description" : "The user's active memory context and the contexts they can switch to, answered by GET /context and PUT /context/current",
         "properties" : {
           "contexts" : {
-            "description" : "Context names this user has documents under, with the active one first when it has none yet. A context that holds only memories is not listed",
+            "description" : "Context names this user has documents or memories under, with the active one first when it has none yet",
             "items" : {
               "type" : "string"
             },
@@ -24562,7 +24562,7 @@
               }
             }
           },
-          "description" : "The context to switch to in `name`, trimmed and matched exactly. A name not used before starts a new, empty context; a blank one is a 400",
+          "description" : "The context to switch to in `name`, trimmed and matched exactly. A name not used before starts a new, empty context; a blank one, a new one with `_`, or one whose context id another user's id claims is a 400",
           "required" : true
         },
         "responses" : {
@@ -24574,7 +24574,7 @@
                 }
               }
             },
-            "description" : "The name is blank. An unused name is accepted and starts an empty context, but a blank one names nothing"
+            "description" : "The name is blank, is a new name with `_`, or its context id is another user's. An unused name is accepted and starts an empty context, but a blank one names nothing, and `_` could rebuild another user's context id"
           }
         },
         "summary" : "Switch this user's active context, creating a new one if the name hasn't been used before",
@@ -34198,7 +34198,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:42917"
+    "url" : "http://localhost:45159"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
