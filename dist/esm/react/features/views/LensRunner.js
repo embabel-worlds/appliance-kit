@@ -10,8 +10,9 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  *
  * WHAT IS SHOWN IS THE ENVELOPE. `POST /lenses/{id}/invoke` answers the same redacted envelope MCP's
  * `lens_open` and an app's `embabel.lenses.invoke` get, and this panel draws it as it came: the
- * outcome in words (EMPTY is a real empty; SOURCE_UNAVAILABLE is not), the warnings, the error's own
- * safe message, and the data — a table when it is rows, the JSON when it is a typed payload.
+ * outcome in words (EMPTY is a real empty; SOURCE_UNAVAILABLE is not; NOT_READY is neither), the
+ * warnings, the error's own safe message, and the data — a table when it is rows, the JSON when it
+ * is a typed payload.
  *
  * WAITING. The host may answer a RUNNING envelope instead of holding the request open; the panel
  * then polls the run by its handle, says how long there has been no result, and can cancel it.
@@ -21,7 +22,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { isOk } from "../../../client/outcome.js";
 import { rowColumns } from "../../../vc/rows.js";
 import { formatDuration } from "../../../studio-kit/format.js";
-import { CopyButton, RowTable, Status, StudioPanel, failureMessage } from "../studio/chrome.js";
+import { NOT_READY } from "../contracts.js";
+import { CopyButton, REBUILDING_FALLBACK, RowTable, Status, StudioPanel, failureMessage } from "../studio/chrome.js";
 import { RunWait } from "./runWait.js";
 /** How often a RUNNING lens is asked whether it has finished. */
 const POLL_MS = 1500;
@@ -56,6 +58,12 @@ function verdictOf(envelope) {
     const tail = parts.length ? ` · ${parts.join(' · ')}` : '';
     if (envelope.status === 'CANCELLED')
         return { tone: 'caution', text: `Cancelled. ${envelope.error?.message ?? ''}`.trim() };
+    /* FAILED by status, but not a failure to report as one: the world is rebuilding to take in a
+       change, nothing was fetched, and the same run answers once it ends. Caution, then, in the
+       engine's words, which say when to run it again. */
+    if (envelope.outcome === NOT_READY) {
+        return { tone: 'caution', text: `${NOT_READY} — ${envelope.error?.message ?? REBUILDING_FALLBACK}${tail}` };
+    }
     if (envelope.status === 'FAILED' || envelope.error) {
         return { tone: 'error', text: `${envelope.outcome} — ${envelope.error?.message ?? 'The lens could not be run.'}${tail}` };
     }

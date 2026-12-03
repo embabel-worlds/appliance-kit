@@ -13,8 +13,9 @@ const jsx_runtime_1 = require("react/jsx-runtime");
  *
  * WHAT IS SHOWN IS THE ENVELOPE. `POST /lenses/{id}/invoke` answers the same redacted envelope MCP's
  * `lens_open` and an app's `embabel.lenses.invoke` get, and this panel draws it as it came: the
- * outcome in words (EMPTY is a real empty; SOURCE_UNAVAILABLE is not), the warnings, the error's own
- * safe message, and the data — a table when it is rows, the JSON when it is a typed payload.
+ * outcome in words (EMPTY is a real empty; SOURCE_UNAVAILABLE is not; NOT_READY is neither), the
+ * warnings, the error's own safe message, and the data — a table when it is rows, the JSON when it
+ * is a typed payload.
  *
  * WAITING. The host may answer a RUNNING envelope instead of holding the request open; the panel
  * then polls the run by its handle, says how long there has been no result, and can cancel it.
@@ -24,6 +25,7 @@ const react_1 = require("react");
 const outcome_ts_1 = require("../../../client/outcome.js");
 const rows_ts_1 = require("../../../vc/rows.js");
 const format_ts_1 = require("../../../studio-kit/format.js");
+const contracts_ts_1 = require("../contracts.js");
 const chrome_tsx_1 = require("../studio/chrome.js");
 const runWait_tsx_1 = require("./runWait.js");
 /** How often a RUNNING lens is asked whether it has finished. */
@@ -59,6 +61,12 @@ function verdictOf(envelope) {
     const tail = parts.length ? ` · ${parts.join(' · ')}` : '';
     if (envelope.status === 'CANCELLED')
         return { tone: 'caution', text: `Cancelled. ${envelope.error?.message ?? ''}`.trim() };
+    /* FAILED by status, but not a failure to report as one: the world is rebuilding to take in a
+       change, nothing was fetched, and the same run answers once it ends. Caution, then, in the
+       engine's words, which say when to run it again. */
+    if (envelope.outcome === contracts_ts_1.NOT_READY) {
+        return { tone: 'caution', text: `${contracts_ts_1.NOT_READY} — ${envelope.error?.message ?? chrome_tsx_1.REBUILDING_FALLBACK}${tail}` };
+    }
     if (envelope.status === 'FAILED' || envelope.error) {
         return { tone: 'error', text: `${envelope.outcome} — ${envelope.error?.message ?? 'The lens could not be run.'}${tail}` };
     }

@@ -9,8 +9,9 @@
  *
  * WHAT IS SHOWN IS THE ENVELOPE. `POST /lenses/{id}/invoke` answers the same redacted envelope MCP's
  * `lens_open` and an app's `embabel.lenses.invoke` get, and this panel draws it as it came: the
- * outcome in words (EMPTY is a real empty; SOURCE_UNAVAILABLE is not), the warnings, the error's own
- * safe message, and the data — a table when it is rows, the JSON when it is a typed payload.
+ * outcome in words (EMPTY is a real empty; SOURCE_UNAVAILABLE is not; NOT_READY is neither), the
+ * warnings, the error's own safe message, and the data — a table when it is rows, the JSON when it
+ * is a typed payload.
  *
  * WAITING. The host may answer a RUNNING envelope instead of holding the request open; the panel
  * then polls the run by its handle, says how long there has been no result, and can cancel it.
@@ -21,8 +22,8 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { isOk } from '../../../client/outcome.ts'
 import { rowColumns } from '../../../vc/rows.ts'
 import { formatDuration } from '../../../studio-kit/format.ts'
-import type { LensDestination, LensEnvelope, LensParamSpec, LensServices, LensSummary, SavedViewsHost } from '../contracts.ts'
-import { CopyButton, RowTable, Status, StudioPanel, failureMessage } from '../studio/chrome.tsx'
+import { NOT_READY, type LensDestination, type LensEnvelope, type LensParamSpec, type LensServices, type LensSummary, type SavedViewsHost } from '../contracts.ts'
+import { CopyButton, REBUILDING_FALLBACK, RowTable, Status, StudioPanel, failureMessage } from '../studio/chrome.tsx'
 import { RunWait } from './runWait.tsx'
 
 /** How often a RUNNING lens is asked whether it has finished. */
@@ -59,6 +60,12 @@ function verdictOf(envelope: LensEnvelope): { tone: Tone; text: string } {
   for (const warning of envelope.warnings ?? []) parts.push(warning.message)
   const tail = parts.length ? ` · ${parts.join(' · ')}` : ''
   if (envelope.status === 'CANCELLED') return { tone: 'caution', text: `Cancelled. ${envelope.error?.message ?? ''}`.trim() }
+  /* FAILED by status, but not a failure to report as one: the world is rebuilding to take in a
+     change, nothing was fetched, and the same run answers once it ends. Caution, then, in the
+     engine's words, which say when to run it again. */
+  if (envelope.outcome === NOT_READY) {
+    return { tone: 'caution', text: `${NOT_READY} — ${envelope.error?.message ?? REBUILDING_FALLBACK}${tail}` }
+  }
   if (envelope.status === 'FAILED' || envelope.error) {
     return { tone: 'error', text: `${envelope.outcome} — ${envelope.error?.message ?? 'The lens could not be run.'}${tail}` }
   }

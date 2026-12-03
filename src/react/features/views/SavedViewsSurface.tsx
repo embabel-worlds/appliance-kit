@@ -37,7 +37,7 @@
  */
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { isBackgroundHandle, type KgSchema, type KgView, type KgViewParamSpec } from '../../../client/kg.ts'
+import { isBackgroundHandle, isWorldRebuilding, type KgSchema, type KgView, type KgViewParamSpec } from '../../../client/kg.ts'
 import { isOk } from '../../../client/outcome.ts'
 import { rowColumns, rowsToCsv, rowsToMarkdown } from '../../../vc/rows.ts'
 import { formatDuration } from '../../../studio-kit/format.ts'
@@ -50,7 +50,7 @@ import type {
   WatchDiff,
   WatchRun,
 } from '../contracts.ts'
-import { CopyButton, RowTable, Status, StudioPanel, failureMessage } from '../studio/chrome.tsx'
+import { CopyButton, REBUILDING_FALLBACK, RowTable, Status, StudioPanel, failureMessage } from '../studio/chrome.tsx'
 import { useRunProgress } from '../studio/progress.ts'
 import { RunWait, cancelRun } from './runWait.tsx'
 import { LensRunner } from './LensRunner.tsx'
@@ -384,6 +384,14 @@ function SavedViewsBody() {
        "0 row(s)" — and zero rows because you cancelled is not zero rows because the graph is empty. */
     if (result.reason === 'KILLED') {
       setStatus({ tone: 'caution', text: `Cancelled. ${result.hint ?? 'Work already materialized is kept — run it again to resume from there.'}` })
+      showPane('results', true)
+      return
+    }
+    /* Not run, for the same reason a cancel is not zero rows: the world is rebuilding to take in a
+       change and nothing was fetched. Not an outage either, so caution rather than error, and the
+       engine's own sentence, which says when to run it again. */
+    if (isWorldRebuilding(result)) {
+      setStatus({ tone: 'caution', text: result.hint ?? REBUILDING_FALLBACK })
       showPane('results', true)
       return
     }

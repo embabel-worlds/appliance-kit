@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { KgClient, goalViewsSupported, isBackgroundHandle, type KgView } from '../src/client/kg.ts'
+import { KgClient, goalViewsSupported, isBackgroundHandle, isWorldRebuilding, type KgView } from '../src/client/kg.ts'
 import { ok, type Outcome } from '../src/client/outcome.ts'
 import type { RequestSpec, Transport } from '../src/client/transport.ts'
 
@@ -327,5 +327,18 @@ describe('KgClient planning', () => {
     assert.equal(goalViewsSupported([]), false, 'an empty listing says nothing, and is read as not yet')
     assert.equal(goalViewsSupported([view]), false)
     assert.equal(goalViewsSupported([{ ...view, goal: null } as KgView]), true, 'a null goal is still the field')
+  })
+})
+
+/* A rebuild refusal comes back shaped like a genuine zero — no rows, no error — so only `reason` tells them apart. */
+describe('isWorldRebuilding tells a query not run from one that matched nothing', () => {
+  it('reads WORLD_REBUILDING as not run', () => {
+    assert.equal(isWorldRebuilding({ reason: 'WORLD_REBUILDING' }), true)
+  })
+
+  it('reads a genuine zero, and every other reason, as something else', () => {
+    assert.equal(isWorldRebuilding({}), false)
+    assert.equal(isWorldRebuilding({ reason: 'KILLED' }), false)
+    assert.equal(isWorldRebuilding({ reason: 'DISCONNECTED' }), false)
   })
 })

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { LensServices, SavedViewsHost } from '../contracts.ts';
+import { type LensServices, type SavedViewsHost } from '../contracts.ts';
 export declare function LensRunner({ services, host, modeSwitch }: {
     services: LensServices;
     host: SavedViewsHost;

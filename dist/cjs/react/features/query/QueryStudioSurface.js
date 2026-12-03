@@ -426,6 +426,15 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
             setStopStatus(status);
             return setRunStatus(status);
         }
+        /* Also 200 with no rows and no error, and also not an empty graph: the world is rebuilding to
+         * take in a change, so nothing ran and nothing was fetched. The engine's sentence says when to
+         * run it again. Not a failure, so it does not go to history as a query that answered. */
+        if ((0, kg_ts_1.isWorldRebuilding)(result)) {
+            runTerminal.current = 'failed';
+            setStopStatus({ tone: null, text: '' });
+            stopAccepted.current = false;
+            return setRunStatus({ tone: 'caution', text: result.hint ?? chrome_tsx_1.REBUILDING_FALLBACK });
+        }
         const rows = (result.rows ?? []);
         // `rowCount` is documented as required and is not always sent. The rows are the truth.
         const rowCount = result.rowCount ?? rows.length;
@@ -1023,6 +1032,8 @@ function CaptureScope({ current, onCaptured }) {
             return setStatus({ tone: 'error', text: 'This query is running in the background; capturing a scope requires a synchronous result.' });
         }
         const result = outcome.value;
+        if ((0, kg_ts_1.isWorldRebuilding)(result))
+            return setStatus({ tone: 'caution', text: result.hint ?? chrome_tsx_1.REBUILDING_FALLBACK });
         if (result.error)
             return setStatus({ tone: 'error', text: result.error });
         const captured = result.capturedScope;

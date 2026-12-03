@@ -795,6 +795,22 @@ describe('the public browser feature entry point', () => {
     assert.ok(results.querySelector('.viewrun-trace'), 'the trace stays as the account of how far it got')
   })
 
+  it('a view not run while the world rebuilds says so in the engine\'s words, never as zero rows', async () => {
+    const { services, started, finish } = slowRun()
+    const { container } = await render(h(features.SavedViewsSurface, { services, host: runHost().host }))
+    await act(async () => container.querySelector('.viewrunbar .btn.primary').click())
+    await started('q1')
+    const hint = 'Not run: the world is rebuilding to take in a change (a key stored, a realm installed or refreshed, a setting saved), and it had not finished after 30 s. Ask again in about 4 s.'
+    await finish(ok({ rows: [], rowCount: 0, reason: 'WORLD_REBUILDING', hint }))
+    const results = container.querySelector('.viewpane[data-view-pane="results"]')
+    const status = [...results.querySelectorAll('.status')].find(e => e.textContent.includes('rebuilding'))
+    assert.equal(status.textContent, hint, 'the hint is shown as the server wrote it')
+    assert.ok(status.classList.contains('caution'), 'retryable, so caution rather than error')
+    assert.equal(results.querySelector('[role="alert"]'), null, 'not reported as a failure')
+    assert.doesNotMatch(results.textContent, /0 row\(s\)|No rows/)
+    assert.ok(container.querySelector('.viewrunbar .btn.primary:not([disabled])'), 'Run stays available to ask again')
+  })
+
   it('a slow run says how long there has been no result', async () => {
     const { services, started } = slowRun()
     const realNow = performance.now.bind(performance); let skew = 0
@@ -1883,6 +1899,36 @@ describe('the public browser feature entry point', () => {
     assert.equal(editorWrappers.every((wrapper) => !wrapper.isConnected), true)
   })
 
+  it('a query not run while the world rebuilds shows the engine\'s hint as caution, not zero rows, and is kept out of history', async () => {
+    const hint = 'Not run: the world is rebuilding to take in a change (a key stored, a realm installed or refreshed, a setting saved), and it had not finished after 30 s. Ask again in about 4 s.'
+    const written = []
+    const services = {
+      kg: {
+        runs: async () => ok([]), schema: async () => ok({ labels: [], relationships: [] }),
+        validate: async () => ok({ ok: true, violations: [] }),
+        execute: async () => ok({ rows: [], rowCount: 0, reason: 'WORLD_REBUILDING', hint }),
+        kill: async () => ok({ killed: true }), generate: async () => ok({ cypher: '' }),
+        refine: async () => ok({ cypher: '' }), saveView: async () => ok({ saved: true }),
+        scopes: async () => ok({ scopes: [] }), pinScope: async () => ok({ pinned: true }),
+        deleteScope: async () => ok({ deleted: true }),
+      },
+      fills: { list: async () => ok([]), create: async () => ok({ id: 'f' }), delete: async () => ok(undefined) },
+      subscribeProgress: () => {},
+    }
+    const host = { history: { read: () => [], write(entries) { written.push(entries) } }, interactive: { session: { read: () => null, write() {} } } }
+    const { container } = await render(h(features.QueryStudioSurface, { services, host, handedOver: 'RETURN 1' }))
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 750)) })
+    await act(async () => button(container, 'Run').click())
+    await flush()
+    await act(async () => button(container, 'Results').click())
+    const pane = container.querySelector('.studio-pane[data-studio-pane="results"]')
+    const status = [...pane.querySelectorAll('.status')].find(e => e.textContent.includes('rebuilding'))
+    assert.equal(status.textContent, hint)
+    assert.ok(status.classList.contains('caution'))
+    assert.doesNotMatch(pane.textContent, /0 row\(s\)/)
+    assert.deepEqual(written, [], 'a query that did not run is not history')
+  })
+
   it('keeps Stop as a request until execution confirms killed, and distinguishes unconfirmed and failed stops', async () => {
     const deferred = () => {
       let resolve
@@ -2958,6 +3004,20 @@ describe('lenses in the Views window', () => {
     await routed.go({ lens: 'broken/run' })
     assert.match(result(container).textContent, /SOURCE_UNAVAILABLE — A source could not be reached\./)
     assert.equal(result(container).querySelector('.status.error') !== null, true)
+  })
+
+  it('a NOT_READY lens is neither EMPTY nor a source failure: caution, in the server\'s own message', async () => {
+    const { services: lenses } = lensServices()
+    const message = "The view 'rebuilding' was not run: your world is rebuilding to take in a change, and this is not an empty result. Run it again in about 4 s."
+    lenses.invoke = async (id) => ok(envelope(id, { status: 'FAILED', outcome: 'NOT_READY', error: { code: 'WORLD_REBUILDING', message }, metrics: { durationMs: 30000, externalCalls: 0 } }))
+    const routed = routedHost({ view: null, lens: 'briefing/run' })
+    const { container } = await render(h(features.SavedViewsSurface, { services: viewsServices(lenses), host: routed.host }))
+    await flush()
+    const status = result(container).querySelector('.status')
+    assert.equal(status.textContent, `NOT_READY — ${message} · 30.0 s`)
+    assert.ok(status.classList.contains('caution'))
+    assert.equal(result(container).querySelector('.status.error'), null)
+    assert.doesNotMatch(result(container).textContent, /EMPTY|SOURCE_UNAVAILABLE|Nothing to show/)
   })
 
   it('a lens that answers RUNNING is polled until it settles, and can be cancelled', async () => {
