@@ -13,14 +13,14 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * Membership is frozen, values are live — said once, in the panel aside, not per row.
  */
 import { useEffect, useRef, useState } from 'react';
-import { isBackgroundHandle } from "../../../client/kg.js";
+import { isBackgroundHandle, isWorldRebuilding } from "../../../client/kg.js";
 import { isOk } from "../../../client/outcome.js";
 import { pipelineText, planLine, rowColumns, } from "../../../vc/index.js";
 import * as Vc from "../../../vc/index.js";
 import { CYPHER_KEYWORDS, createSessionCypherHint } from "../../../studio-kit/index.js";
 import { rewoundCounter } from "./sessionRewind.js";
 import { CodeMirror } from "../studio/editor.js";
-import { CopyButton, RowTable, StudioPanel, failureMessage } from "../studio/chrome.js";
+import { CopyButton, REBUILDING_FALLBACK, RowTable, StudioPanel, failureMessage } from "../studio/chrome.js";
 import { SaveView } from "./QueryStudioSurface.js";
 import { useQueryRuntime } from "./runtime.js";
 /* THE SESSION SURVIVES LEAVING THE TAB — kept on the CLIENT, per browser, like the rail's
@@ -246,6 +246,10 @@ export function SessionPane({ onCaptured, onOpenInEditor, visible = true }) {
             return append({ input: line, ran: plan.cypher, tone: 'error', text: '✗ this query is running in the background; interactive sessions require a synchronous result' });
         }
         const result = outcome.value;
+        // Not run while the world rebuilds: not "0 row(s)", and no binding made from rows never read.
+        if (isWorldRebuilding(result)) {
+            return append({ input: line, ran: plan.cypher, tone: 'note', text: `… ${result.hint ?? REBUILDING_FALLBACK}` });
+        }
         if (result.error) {
             return append({ input: line, ran: plan.cypher, tone: 'error', text: `✗ ${result.error}` });
         }

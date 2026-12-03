@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isAbsent = void 0;
+exports.isAbsent = exports.REBUILDING_FALLBACK = void 0;
 exports.Status = Status;
 exports.failureMessage = failureMessage;
 exports.StudioPanel = StudioPanel;
@@ -21,6 +21,12 @@ const rows_ts_1 = require("../../../vc/rows.js");
 function Status({ tone, children, className = '' }) {
     return (0, jsx_runtime_1.jsx)("div", { className: `status${tone ? ` ${tone}` : ''}${className ? ` ${className}` : ''}`, role: tone === 'error' ? 'alert' : 'status', children: children });
 }
+/**
+ * What a run not run because the world is rebuilding says when the engine sent no sentence of its
+ * own. It always sends one (the `hint` of a WORLD_REBUILDING result, the error message of a
+ * NOT_READY envelope), and that is what is shown; this is only the floor beneath it.
+ */
+exports.REBUILDING_FALLBACK = 'Not run: the world is rebuilding to take in a change, so nothing was fetched. Run it again in a few seconds.';
 /**
  * Keep the action and server detail together. Recovery must not assume a missing endpoint means
  * an old appliance, or that signing in again grants a forbidden permission.

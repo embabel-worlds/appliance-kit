@@ -15,7 +15,7 @@ export type { SseEvent, SseParser } from './sse.ts'
 export { isOk, expect, ok } from './outcome.ts'
 export type { Outcome, Ok, Failure, FailureKind } from './outcome.ts'
 
-export { KgClient, goalViewsSupported, isBackgroundHandle } from './kg.ts'
+export { KgClient, WORLD_REBUILDING, goalViewsSupported, isBackgroundHandle, isWorldRebuilding } from './kg.ts'
 export type {
   ExecuteOptions,
   UserExecuteOptions,

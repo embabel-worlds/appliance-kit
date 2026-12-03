@@ -24,14 +24,14 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  */
 import { ArrowClockwise, Lightbulb, Question } from '@phosphor-icons/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { isBackgroundHandle, } from "../../../client/kg.js";
+import { isBackgroundHandle, isWorldRebuilding, } from "../../../client/kg.js";
 import { isOk } from "../../../client/outcome.js";
 import { completeQuery, tokenDoc, anchorLabels, declaredParams, rowColumns, rowGraph, rowsToCsv, rowsToMarkdown, scopeReference, } from "../../../vc/index.js";
 import * as Vc from "../../../vc/index.js";
 import { CYPHER_KEYWORDS, createCypherHint, createDefinitionTooltip, definitionTitle, formatDuration } from "../../../studio-kit/index.js";
 import { CodeMirror, useEditor } from "../studio/editor.js";
 import { useRunProgress } from "../studio/progress.js";
-import { CopyButton, RowTable, Status, StudioPanel, failureMessage, isAbsent } from "../studio/chrome.js";
+import { CopyButton, REBUILDING_FALLBACK, RowTable, Status, StudioPanel, failureMessage, isAbsent } from "../studio/chrome.js";
 import { SessionPane } from "./SessionPane.js";
 import { QueryExampleCards } from "./QueryExamples.js";
 import { ResultGraph } from "./ResultGraph.js";
@@ -388,6 +388,15 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
             };
             setStopStatus(status);
             return setRunStatus(status);
+        }
+        /* Also 200 with no rows and no error, and also not an empty graph: the world is rebuilding to
+         * take in a change, so nothing ran and nothing was fetched. The engine's sentence says when to
+         * run it again. Not a failure, so it does not go to history as a query that answered. */
+        if (isWorldRebuilding(result)) {
+            runTerminal.current = 'failed';
+            setStopStatus({ tone: null, text: '' });
+            stopAccepted.current = false;
+            return setRunStatus({ tone: 'caution', text: result.hint ?? REBUILDING_FALLBACK });
         }
         const rows = (result.rows ?? []);
         // `rowCount` is documented as required and is not always sent. The rows are the truth.
@@ -986,6 +995,8 @@ function CaptureScope({ current, onCaptured }) {
             return setStatus({ tone: 'error', text: 'This query is running in the background; capturing a scope requires a synchronous result.' });
         }
         const result = outcome.value;
+        if (isWorldRebuilding(result))
+            return setStatus({ tone: 'caution', text: result.hint ?? REBUILDING_FALLBACK });
         if (result.error)
             return setStatus({ tone: 'error', text: result.error });
         const captured = result.capturedScope;

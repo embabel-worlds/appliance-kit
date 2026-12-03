@@ -52,6 +52,21 @@ export type KgRunChoice = 'proceed' | 'narrow' | 'background' | 'cancel';
  * handle and absent from the result, so it is the one field that answers this question.
  */
 export declare function isBackgroundHandle(outcome: KgQueryResult | KgBackgroundHandle): outcome is KgBackgroundHandle;
+/**
+ * The `reason` of a query that was NOT RUN because the world is rebuilding to take in a change — a
+ * key stored, a realm installed or refreshed (embabel/worlds#4387). The query waits for the rebuild
+ * and refuses only when the rebuild outlasts that wait, so this is rare and short-lived.
+ *
+ * It comes back 200 with no rows, no warnings and no error, exactly like a genuine zero, so a
+ * caller that does not branch on it reports "0 rows" — the one thing it must not say. It is not an
+ * empty answer and not a source failure: nothing was fetched from anywhere, and asking again once
+ * the rebuild ends answers it. The `hint` is the engine's sentence, which says roughly when; show
+ * it as written. The public envelope (lenses, `/views/{id}/invoke`) carries the same refusal as
+ * outcome `NOT_READY` with error code `WORLD_REBUILDING`.
+ */
+export declare const WORLD_REBUILDING = "WORLD_REBUILDING";
+/** True when [result] was not run because its world is rebuilding — see [WORLD_REBUILDING]. */
+export declare function isWorldRebuilding(result: Pick<KgQueryResult, 'reason'>): boolean;
 export interface ExecuteOptions {
     /** Return a handle immediately instead of waiting. Poll `run()`, or answer it if it parks. */
     background?: boolean;

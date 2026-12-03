@@ -43,6 +43,7 @@ var EmbabelApplianceClient = (() => {
     ThreadsClient: () => ThreadsClient,
     ToursClient: () => ToursClient,
     WORLD_LIST_QUERIES: () => QUERIES,
+    WORLD_REBUILDING: () => WORLD_REBUILDING,
     WorldLists: () => WorldLists,
     basicAuth: () => basicAuth,
     categoriesQuery: () => categoriesQuery,
@@ -54,6 +55,7 @@ var EmbabelApplianceClient = (() => {
     goalViewsSupported: () => goalViewsSupported,
     isBackgroundHandle: () => isBackgroundHandle,
     isOk: () => isOk,
+    isWorldRebuilding: () => isWorldRebuilding,
     newOperationId: () => newOperationId,
     ok: () => ok,
     ranInBackground: () => ranInBackground,
@@ -224,6 +226,10 @@ var EmbabelApplianceClient = (() => {
   };
   function isBackgroundHandle(outcome) {
     return "runId" in outcome && outcome.runId !== void 0;
+  }
+  var WORLD_REBUILDING = "WORLD_REBUILDING";
+  function isWorldRebuilding(result) {
+    return result.reason === WORLD_REBUILDING;
   }
   function goalViewsSupported(views) {
     return views.some((view) => Object.prototype.hasOwnProperty.call(view, "goal"));

@@ -282,6 +282,10 @@ function SessionPane({ onCaptured, onOpenInEditor, visible = true }) {
             return append({ input: line, ran: plan.cypher, tone: 'error', text: '✗ this query is running in the background; interactive sessions require a synchronous result' });
         }
         const result = outcome.value;
+        // Not run while the world rebuilds: not "0 row(s)", and no binding made from rows never read.
+        if ((0, kg_ts_1.isWorldRebuilding)(result)) {
+            return append({ input: line, ran: plan.cypher, tone: 'note', text: `… ${result.hint ?? chrome_tsx_1.REBUILDING_FALLBACK}` });
+        }
         if (result.error) {
             return append({ input: line, ran: plan.cypher, tone: 'error', text: `✗ ${result.error}` });
         }

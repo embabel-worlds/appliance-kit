@@ -13,7 +13,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react'
-import { type KgQueryResult, type KgSchema, isBackgroundHandle } from '../../../client/kg.ts'
+import { type KgQueryResult, type KgSchema, isBackgroundHandle, isWorldRebuilding } from '../../../client/kg.ts'
 import { isOk } from '../../../client/outcome.ts'
 import {
   type SessionBinding,
@@ -25,7 +25,7 @@ import * as Vc from '../../../vc/index.ts'
 import { CYPHER_KEYWORDS, createSessionCypherHint } from '../../../studio-kit/index.ts'
 import { rewoundCounter } from './sessionRewind.ts'
 import { CodeMirror } from '../studio/editor.ts'
-import { CopyButton, RowTable, StudioPanel, failureMessage } from '../studio/chrome.tsx'
+import { CopyButton, REBUILDING_FALLBACK, RowTable, StudioPanel, failureMessage } from '../studio/chrome.tsx'
 import { SaveView } from './QueryStudioSurface.tsx'
 import { useQueryRuntime } from './runtime.tsx'
 
@@ -277,6 +277,10 @@ export function SessionPane({ onCaptured, onOpenInEditor, visible = true }: {
       return append({ input: line, ran: plan.cypher, tone: 'error', text: '✗ this query is running in the background; interactive sessions require a synchronous result' })
     }
     const result: KgQueryResult = outcome.value
+    // Not run while the world rebuilds: not "0 row(s)", and no binding made from rows never read.
+    if (isWorldRebuilding(result)) {
+      return append({ input: line, ran: plan.cypher, tone: 'note', text: `… ${result.hint ?? REBUILDING_FALLBACK}` })
+    }
     if (result.error) {
       return append({ input: line, ran: plan.cypher, tone: 'error', text: `✗ ${result.error}` })
     }

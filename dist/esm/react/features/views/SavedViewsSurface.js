@@ -37,11 +37,11 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * link to `#lenses/<id>/run` opens this window on that lens and runs it.
  */
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { isBackgroundHandle } from "../../../client/kg.js";
+import { isBackgroundHandle, isWorldRebuilding } from "../../../client/kg.js";
 import { isOk } from "../../../client/outcome.js";
 import { rowColumns, rowsToCsv, rowsToMarkdown } from "../../../vc/rows.js";
 import { formatDuration } from "../../../studio-kit/format.js";
-import { CopyButton, RowTable, Status, StudioPanel, failureMessage } from "../studio/chrome.js";
+import { CopyButton, REBUILDING_FALLBACK, RowTable, Status, StudioPanel, failureMessage } from "../studio/chrome.js";
 import { useRunProgress } from "../studio/progress.js";
 import { RunWait, cancelRun } from "./runWait.js";
 import { LensRunner } from "./LensRunner.js";
@@ -369,6 +369,14 @@ function SavedViewsBody() {
            "0 row(s)" — and zero rows because you cancelled is not zero rows because the graph is empty. */
         if (result.reason === 'KILLED') {
             setStatus({ tone: 'caution', text: `Cancelled. ${result.hint ?? 'Work already materialized is kept — run it again to resume from there.'}` });
+            showPane('results', true);
+            return;
+        }
+        /* Not run, for the same reason a cancel is not zero rows: the world is rebuilding to take in a
+           change and nothing was fetched. Not an outage either, so caution rather than error, and the
+           engine's own sentence, which says when to run it again. */
+        if (isWorldRebuilding(result)) {
+            setStatus({ tone: 'caution', text: result.hint ?? REBUILDING_FALLBACK });
             showPane('results', true);
             return;
         }

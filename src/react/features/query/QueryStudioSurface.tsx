@@ -30,6 +30,7 @@ import {
   type KgQueryResult,
   type KgScopeInfo,
   isBackgroundHandle,
+  isWorldRebuilding,
   type KgSchema,
   type KgView,
   type KgViewParamSpec,
@@ -52,7 +53,7 @@ import { CYPHER_KEYWORDS, createCypherHint, createDefinitionTooltip, definitionT
 import type { KgFill, QueryHistoryEntry, QueryStudioSurfaceProps, QueryStudioServices } from '../contracts.ts'
 import { CodeMirror, useEditor } from '../studio/editor.ts'
 import { useRunProgress } from '../studio/progress.ts'
-import { CopyButton, RowTable, Status, StudioPanel, failureMessage, isAbsent } from '../studio/chrome.tsx'
+import { CopyButton, REBUILDING_FALLBACK, RowTable, Status, StudioPanel, type Tone, failureMessage, isAbsent } from '../studio/chrome.tsx'
 import { SessionPane } from './SessionPane.tsx'
 import { QueryExampleCards } from './QueryExamples.tsx'
 import { ResultGraph } from './ResultGraph.tsx'
@@ -432,6 +433,15 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
       }
       setStopStatus(status)
       return setRunStatus(status)
+    }
+    /* Also 200 with no rows and no error, and also not an empty graph: the world is rebuilding to
+     * take in a change, so nothing ran and nothing was fetched. The engine's sentence says when to
+     * run it again. Not a failure, so it does not go to history as a query that answered. */
+    if (isWorldRebuilding(result)) {
+      runTerminal.current = 'failed'
+      setStopStatus({ tone: null, text: '' })
+      stopAccepted.current = false
+      return setRunStatus({ tone: 'caution', text: result.hint ?? REBUILDING_FALLBACK })
     }
     const rows = (result.rows ?? []) as Array<Record<string, unknown>>
     // `rowCount` is documented as required and is not always sent. The rows are the truth.
@@ -1416,7 +1426,7 @@ function CaptureScope({ current, onCaptured }: { current(): string; onCaptured()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState<{ tone: 'ok' | 'error' | null; text: string }>({ tone: null, text: '' })
+  const [status, setStatus] = useState<{ tone: Tone; text: string }>({ tone: null, text: '' })
 
   async function capture() {
     const scopeName = name.trim()
@@ -1433,6 +1443,7 @@ function CaptureScope({ current, onCaptured }: { current(): string; onCaptured()
       return setStatus({ tone: 'error', text: 'This query is running in the background; capturing a scope requires a synchronous result.' })
     }
     const result = outcome.value
+    if (isWorldRebuilding(result)) return setStatus({ tone: 'caution', text: result.hint ?? REBUILDING_FALLBACK })
     if (result.error) return setStatus({ tone: 'error', text: result.error })
     const captured = result.capturedScope
     if (!captured) return setStatus({ tone: 'error', text: 'The run finished but nothing was captured.' })

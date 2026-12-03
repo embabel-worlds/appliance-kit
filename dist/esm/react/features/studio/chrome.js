@@ -11,6 +11,12 @@ export function Status({ tone, children, className = '' }) {
     return _jsx("div", { className: `status${tone ? ` ${tone}` : ''}${className ? ` ${className}` : ''}`, role: tone === 'error' ? 'alert' : 'status', children: children });
 }
 /**
+ * What a run not run because the world is rebuilding says when the engine sent no sentence of its
+ * own. It always sends one (the `hint` of a WORLD_REBUILDING result, the error message of a
+ * NOT_READY envelope), and that is what is shown; this is only the floor beneath it.
+ */
+export const REBUILDING_FALLBACK = 'Not run: the world is rebuilding to take in a change, so nothing was fetched. Run it again in a few seconds.';
+/**
  * Keep the action and server detail together. Recovery must not assume a missing endpoint means
  * an old appliance, or that signing in again grants a forbidden permission.
  * action is a lowercase infinitive phrase, e.g. "list documents", never a noun or gerund.

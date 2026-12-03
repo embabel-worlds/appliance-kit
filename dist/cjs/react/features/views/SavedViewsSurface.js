@@ -408,6 +408,14 @@ function SavedViewsBody() {
             showPane('results', true);
             return;
         }
+        /* Not run, for the same reason a cancel is not zero rows: the world is rebuilding to take in a
+           change and nothing was fetched. Not an outage either, so caution rather than error, and the
+           engine's own sentence, which says when to run it again. */
+        if ((0, kg_ts_1.isWorldRebuilding)(result)) {
+            setStatus({ tone: 'caution', text: result.hint ?? chrome_tsx_1.REBUILDING_FALLBACK });
+            showPane('results', true);
+            return;
+        }
         if (result.error) {
             setStatus({ tone: 'error', text: result.error });
             showPane('results', true);
