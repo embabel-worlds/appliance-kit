@@ -8438,7 +8438,7 @@
             "type" : "string"
           },
           "reason" : {
-            "description" : "Typed outcome when this was not a clean answer — UNBOUNDED, NOT_IN_GRAPH, MISSING_ATTRIBUTE, FETCHED_NOT_MATCHED, PARTIAL_NOT_MATCHED, UNPUSHED_FILTER, DISCONNECTED or INTERNAL_ERROR. May accompany rows when a source failed, a read was refused, or a filter was not applied; absent on a clean answer, including a genuine zero — every read complete and nothing matched, however many records were fetched. FETCHED_NOT_MATCHED only when the engine showed the records it read could not match (a filter no stored value can meet, a source that did not answer).",
+            "description" : "Typed outcome when this was not a clean answer — UNBOUNDED, NOT_IN_GRAPH, MISSING_ATTRIBUTE, FETCHED_NOT_MATCHED, PARTIAL_NOT_MATCHED, UNPUSHED_FILTER, DISCONNECTED, WORLD_REBUILDING or INTERNAL_ERROR. May accompany rows when a source failed, a read was refused, or a filter was not applied; absent on a clean answer, including a genuine zero — every read complete and nothing matched, however many records were fetched. FETCHED_NOT_MATCHED only when the engine showed the records it read could not match (a filter no stored value can meet, a source that did not answer).",
             "type" : "string"
           },
           "rowCount" : {
@@ -10033,7 +10033,7 @@
               "type" : "array",
               "uniqueItems" : true
             },
-            "description" : "Urgency tier name (AMBIENT, DEFERRED, TIMELY, INTERRUPTIVE, ACTING, ESCALATING) to the channel kinds it reaches, such as vaadin, telegram, discord or sms. A tier present here replaces the deployment default for that tier; an absent tier inherits it",
+            "description" : "Urgency tier name (AMBIENT, DEFERRED, TIMELY, INTERRUPTIVE, ACTING, ESCALATING) to the channel kinds it reaches, such as inbox, telegram, discord or sms. A tier present here replaces the deployment default for that tier; an absent tier inherits it",
             "type" : "object"
           }
         },
@@ -10926,7 +10926,7 @@
           },
           "outcome" : {
             "description" : "Why the result is what it is: OK, EMPTY, PARTIAL, SOURCE_UNAVAILABLE, TOO_BROAD, TOO_EXPENSIVE, NOT_PERMITTED, UNTRUSTED_DATA, FAILED, or PENDING while a run has not settled",
-            "enum" : [ "OK", "EMPTY", "PARTIAL", "SOURCE_UNAVAILABLE", "TOO_BROAD", "TOO_EXPENSIVE", "NOT_PERMITTED", "UNTRUSTED_DATA", "FAILED", "PENDING" ],
+            "enum" : [ "OK", "EMPTY", "PARTIAL", "SOURCE_UNAVAILABLE", "TOO_BROAD", "TOO_EXPENSIVE", "NOT_PERMITTED", "UNTRUSTED_DATA", "FAILED", "NOT_READY", "PENDING" ],
             "type" : "string"
           },
           "outputType" : {
@@ -24236,7 +24236,7 @@
               }
             }
           },
-          "description" : "The whole routing to store, replacing the current one in config.yml. `tierChannels` maps an upper-case tier name (`AMBIENT`, `DEFERRED`, `TIMELY`, `INTERRUPTIVE`, `ACTING`, `ESCALATING`; matched exactly) to the channel kinds it reaches (e.g. `vaadin`, `telegram`, `discord`, `sms`); a tier left out inherits the deployment default. `quietHours` (`enabled`, and local-time `start` and `end` as `HH:mm`) overrides the deployment window; omitted, the deployment window applies. Nothing is validated: unknown tiers and channels are stored as sent",
+          "description" : "The whole routing to store, replacing the current one in config.yml. `tierChannels` maps an upper-case tier name (`AMBIENT`, `DEFERRED`, `TIMELY`, `INTERRUPTIVE`, `ACTING`, `ESCALATING`; matched exactly) to the channel kinds it reaches (e.g. `inbox`, `telegram`, `discord`, `sms`); a tier left out inherits the deployment default. `quietHours` (`enabled`, and local-time `start` and `end` as `HH:mm`) overrides the deployment window; omitted, the deployment window applies. Nothing is validated: unknown tiers and channels are stored as sent",
           "required" : true
         },
         "responses" : {
@@ -25180,7 +25180,7 @@
     },
     "/api/v1/discovery/install" : {
       "post" : {
-        "description" : "Looks up a cached discovery result by name and installs it: learns the real spec when possible, or synthesizes one from the endpoints discovery found. The same path Vaadin's Discover tab uses.",
+        "description" : "Looks up a cached discovery result by name and installs it: learns the real spec when possible, or synthesizes one from the endpoints discovery found.",
         "operationId" : "install_1",
         "requestBody" : {
           "content" : {
@@ -29887,7 +29887,7 @@
             "description" : "The name is blank. A display name is never cleared by sending an empty one"
           }
         },
-        "summary" : "Rename this user — pushes to WorkOS and heals proposition prose, same as the Vaadin profile editor",
+        "summary" : "Rename this user — pushes to WorkOS and heals proposition prose",
         "tags" : [ "Profile" ]
       }
     },
@@ -34198,7 +34198,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40365"
+    "url" : "http://localhost:40495"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
