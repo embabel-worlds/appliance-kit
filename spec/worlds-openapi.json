@@ -10381,6 +10381,10 @@
             "description" : "English mode only: the goal written from the question — absent from `refused`, and from `declined` or `needsInput` when none was written.",
             "type" : "string"
           },
+          "hint" : {
+            "description" : "A run with no rows: what the engine said about it, how to narrow it or when to ask again.",
+            "type" : "string"
+          },
           "inputs" : {
             "description" : "`planned`: where each supplied input was bound.",
             "items" : {
@@ -10450,6 +10454,11 @@
             },
             "type" : "array"
           },
+          "retryAfterSeconds" : {
+            "description" : "A run refused while the world rebuilds (`runReason` WORLD_REBUILDING): about how many seconds until asking again is useful.",
+            "format" : "int64",
+            "type" : "integer"
+          },
           "rivals" : {
             "description" : "`tie`: each rival plan, in the order of `plans`, with its steps and what only it makes, needs and consults.",
             "items" : {
@@ -10464,6 +10473,10 @@
               "type" : "object"
             },
             "type" : "array"
+          },
+          "runReason" : {
+            "description" : "A run only: the run's typed outcome, as a query result's `reason` states it. On `failed`, why it did not run: WORLD_REBUILDING, KILLED, TOO_EXPENSIVE, UNBOUNDED, DISCONNECTED or WRITE_IN_PROGRESS; on `planned`, why its rows are what they are (FETCHED_NOT_MATCHED, UNPUSHED_FILTER), absent on a clean answer.",
+            "type" : "string"
           },
           "steps" : {
             "description" : "`planned`: the chosen steps, in the order they run.",
@@ -10877,6 +10890,11 @@
           "reason" : {
             "description" : "Why a lookup that read records answered none, where a caller may act on it: FETCHED_NOT_MATCHED (the engine showed the query could not match what it read; records read in full and matched by none is an EMPTY outcome, not this) or UNPUSHED_FILTER; on a TOO_BROAD stopped at a fixed budget, which budget (MATCH_WORK, HELD_ROWS, STATEMENT_TIME, EXPRESSION_COST, STATEMENT_SHAPE, FETCHED_RECORDS, DERIVED_PAIRS, DERIVATION_ROUNDS, GRAPH_HEAP), or UNBOUNDED when nothing bounded a source it reads; on a VIEW_QUERY_INVALID the schema check refused, UNKNOWN_LABEL, UNKNOWN_RELATIONSHIP or UNKNOWN_PROPERTY; null otherwise",
             "type" : "string"
+          },
+          "retryAfterSeconds" : {
+            "description" : "On NOT_READY, while the world rebuilds: about how many seconds until asking again is useful. Null otherwise",
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "required" : [ "code", "message" ],
@@ -10925,7 +10943,7 @@
             "type" : "string"
           },
           "outcome" : {
-            "description" : "Why the result is what it is: OK, EMPTY, PARTIAL, SOURCE_UNAVAILABLE, TOO_BROAD, TOO_EXPENSIVE, NOT_PERMITTED, UNTRUSTED_DATA, FAILED, or PENDING while a run has not settled",
+            "description" : "Why the result is what it is: OK, EMPTY, PARTIAL, SOURCE_UNAVAILABLE, TOO_BROAD, TOO_EXPENSIVE, NOT_PERMITTED, UNTRUSTED_DATA, FAILED, NOT_READY while the world rebuilds (error.retryAfterSeconds says when to ask again), or PENDING while a run has not settled",
             "enum" : [ "OK", "EMPTY", "PARTIAL", "SOURCE_UNAVAILABLE", "TOO_BROAD", "TOO_EXPENSIVE", "NOT_PERMITTED", "UNTRUSTED_DATA", "FAILED", "NOT_READY", "PENDING" ],
             "type" : "string"
           },
@@ -12170,6 +12188,18 @@
           }
         },
         "required" : [ "id", "itemCount" ],
+        "type" : "object"
+      },
+      "Refused" : {
+        "description" : "A refused request for a realm's pending proposals, as GET /realms/{realm}/proposals answers it with 400",
+        "properties" : {
+          "outcome" : {
+            "description" : "REFUSED (bad request, 400), or UNKNOWN (503: the list could not be read)",
+            "enum" : [ "APPLIED", "REJECTED", "REFUSED", "CONFLICT", "UNKNOWN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "outcome" ],
         "type" : "object"
       },
       "RememberFactRequest" : {
@@ -13586,6 +13616,18 @@
         "required" : [ "status", "tags", "uri" ],
         "type" : "object"
       },
+      "Target" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "label" ],
+        "type" : "object"
+      },
       "TextIngestRequest" : {
         "description" : "Body of `POST /documents/text`: inline text saved as a file in the world's `data/documents` directory and ingested from there.",
         "properties" : {
@@ -14320,39 +14362,32 @@
         "type" : "object"
       },
       "View" : {
-        "description" : "One built-in channel's approval in the signed-in owner's world, and whether it is running; holds no wallet key and no secret. Answered by GET /channels and the /channels/{name} adopt, upgrade, start, stop and revoke routes",
         "properties" : {
-          "autoStart" : {
-            "description" : "Whether the channel starts by itself when the owner's world activates",
-            "type" : "boolean"
-          },
-          "lifecycle" : {
-            "description" : "Runtime state, lowercase: running or stopped, or unavailable when nothing on this host can run a host channel",
+          "effect" : {
             "type" : "string"
           },
-          "name" : {
-            "description" : "Name of the channel, as named in the route path",
-            "type" : "string"
-          },
-          "provider" : {
-            "description" : "Messaging provider, lowercase: discord, slack or telegram",
-            "type" : "string"
-          },
-          "revision" : {
-            "description" : "This approval's revision; send it back as expectedRevision on start, stop, upgrade or revoke",
+          "expectedRevision" : {
             "format" : "int64",
             "type" : "integer"
           },
-          "revoked" : {
-            "description" : "Whether the approval has been revoked; a revoked channel can still be stopped",
-            "type" : "boolean"
+          "fields" : {
+            "additionalProperties" : { },
+            "type" : "object"
           },
-          "sourceId" : {
-            "description" : "Id of this approval; send it back as sourceId on start, stop, upgrade or revoke",
+          "kind" : {
             "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "proposalId" : {
+            "type" : "string"
+          },
+          "target" : {
+            "$ref" : "#/components/schemas/Target"
           }
         },
-        "required" : [ "autoStart", "lifecycle", "name", "provider", "revision", "revoked", "sourceId" ],
+        "required" : [ "effect", "fields", "kind", "proposalId", "target" ],
         "type" : "object"
       },
       "ViewDebugInfo" : {
@@ -29229,6 +29264,16 @@
           "description" : "The lens's arguments under `args`, keyed by its declared parameter names; an argument left out takes the parameter's default, and a required parameter left with no value is refused with 400. Omitting the body, or `args`, runs the lens on its defaults. Any top-level field other than `args` and `idempotencyKey` is refused with 400 rather than ignored; `idempotencyKey` is accepted but does not deduplicate invocations here"
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicExecutionResult"
+                }
+              }
+            },
+            "description" : "The result envelope: synchronous, settled; with background or waitSeconds, a RUNNING or WAITING_INPUT envelope whose executionId is the run"
+          },
           "400" : {
             "content" : {
               "application/json" : {
@@ -30954,8 +30999,27 @@
         } ],
         "responses" : {
           "200" : {
-            "content" : { },
-            "description" : "OK"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/View"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The realm's proposals still pending, as a bare array; empty when there are none"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Refused"
+                }
+              }
+            },
+            "description" : "The request was refused: outcome `REFUSED`"
           }
         },
         "summary" : "List the current owner's pending realm proposals",
@@ -32447,6 +32511,16 @@
           "description" : "The view's arguments under `args`, keyed by its declared parameter names; an argument that is missing or does not fit the view's parameters is refused with 400. Omitting the body, or `args`, runs the view on its defaults. Any top-level field other than `args` and `idempotencyKey` is refused with 400 rather than ignored; `idempotencyKey` is accepted but does not deduplicate invocations here"
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicExecutionResult"
+                }
+              }
+            },
+            "description" : "The result envelope: synchronous, settled; with background or waitSeconds, a RUNNING or WAITING_INPUT envelope whose executionId is the run"
+          },
           "400" : {
             "content" : {
               "application/json" : {
@@ -34198,7 +34272,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40495"
+    "url" : "http://localhost:44619"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
