@@ -7125,6 +7125,25 @@
         "required" : [ "digest", "installationId", "realmName", "revision" ],
         "type" : "object"
       },
+      "InvokeCondition" : {
+        "description" : "A condition on one of the view's columns: column, operator and value",
+        "properties" : {
+          "column" : {
+            "description" : "A column the view returns, by name",
+            "type" : "string"
+          },
+          "op" : {
+            "default" : "=",
+            "description" : "One of = <> < <= > >= IN, STARTS WITH, ENDS WITH, CONTAINS",
+            "type" : "string"
+          },
+          "value" : {
+            "description" : "The value compared, bound as a parameter: a string, number or boolean, or a list for IN"
+          }
+        },
+        "required" : [ "column" ],
+        "type" : "object"
+      },
       "InvokeRequest" : {
         "description" : "The body of POST /lenses/{lensId}/invoke and POST /views/{name}/invoke: arguments and an optional idempotency key. Any other top-level field is refused with 400.",
         "properties" : {
@@ -7136,6 +7155,13 @@
           "idempotencyKey" : {
             "description" : "Accepted but not yet acted on: a repeated call with the same key runs again",
             "type" : "string"
+          },
+          "where" : {
+            "description" : "A view invoke only: conditions on the view's columns, ANDed. A condition the source can apply is sent to it, so a narrow question reads only its rows; the rows are those the same filter would keep. An unknown column, an operator outside the fixed set, or IN without a list is refused with 400, naming what is valid",
+            "items" : {
+              "$ref" : "#/components/schemas/InvokeCondition"
+            },
+            "type" : "array"
           }
         },
         "required" : [ "args" ],
@@ -29293,7 +29319,7 @@
                 }
               }
             },
-            "description" : "Arguments do not match the lens's declared parameters, or the body has a field other than args/idempotencyKey; a body that will not parse answers an ApiError"
+            "description" : "Arguments do not match the lens's declared parameters, or the body has a field other than args/idempotencyKey/where, or a where condition names a column the view does not return or an operator outside the set; a body that will not parse answers an ApiError"
           },
           "401" : {
             "content" : {
@@ -32540,7 +32566,7 @@
                 }
               }
             },
-            "description" : "Arguments do not match the view's declared parameters, or the body has a field other than args/idempotencyKey; a body that will not parse answers an ApiError"
+            "description" : "Arguments do not match the view's declared parameters, or the body has a field other than args/idempotencyKey/where, or a where condition names a column the view does not return or an operator outside the set; a body that will not parse answers an ApiError"
           },
           "401" : {
             "content" : {
@@ -34272,7 +34298,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:38531"
+    "url" : "http://localhost:41541"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
