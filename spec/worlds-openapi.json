@@ -34158,7 +34158,7 @@
         "description" : "Deletes a world. Cannot delete the currently active world.",
         "operationId" : "deleteWorld",
         "parameters" : [ {
-          "description" : "Name of one of the current user's worlds, as listed by GET /worlds; its whole directory, `data/` included, is deleted. The active world answers 400 (switch first), a name with no directory 404",
+          "description" : "Name of one of the current user's worlds, as listed by GET /worlds; its whole directory, `data/` included, is deleted; a link inside it is removed and what it points at is kept. A world that is itself a link loses only the link, and what it points at is kept. The active world answers 400 (switch first), a name with no directory 404",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -34298,7 +34298,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37141"
+    "url" : "http://localhost:37737"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
