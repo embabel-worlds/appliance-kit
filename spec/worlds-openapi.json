@@ -9646,7 +9646,7 @@
         "description" : "One surface of the appliance (chat, documents, embeddings) and the model that serves it, as GET /models/in-use resolves it",
         "properties" : {
           "local" : {
-            "description" : "True when the provider is one that runs on this machine (LM Studio, Ollama, Docker); false otherwise, including when the provider is unknown",
+            "description" : "True when the provider is one that runs on this machine (LM Studio, Ollama, Docker, Fornax4j); false otherwise, including when the provider is unknown",
             "type" : "boolean"
           },
           "model" : {
@@ -12288,7 +12288,7 @@
         "description" : "A model as the router resolves it: its name, who serves it, and whether it runs on this machine",
         "properties" : {
           "local" : {
-            "description" : "True when its provider runs locally: LM Studio, Ollama or Docker",
+            "description" : "True when its provider runs locally: LM Studio, Ollama, Docker or Fornax4j",
             "type" : "boolean"
           },
           "name" : {
@@ -34306,7 +34306,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:36815"
+    "url" : "http://localhost:42797"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
