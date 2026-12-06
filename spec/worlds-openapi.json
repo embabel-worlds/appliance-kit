@@ -21498,6 +21498,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "A page on this server to come back to when the flow completes, as a path starting with a single `/` (e.g. `/apps/google/drive.html`); `?authorized=<provider>` is added to it. Anything else, an absolute URL included, is ignored and the flow ends on the console's Keys and connections screen",
+          "in" : "query",
+          "name" : "returnTo",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "302" : {
@@ -34298,7 +34306,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37213"
+    "url" : "http://localhost:32921"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
