@@ -5650,7 +5650,7 @@
         "description" : "Why an OpenAI-compatible request was refused",
         "properties" : {
           "code" : {
-            "description" : "model_not_found when no agent of that name may be talked to now, key_scope when the API key does not reach the agent or the world itself, invalid_request when there is no user message to answer or embabel_observing is asked of the world",
+            "description" : "model_not_found when no agent of that name may be talked to now, key_scope when the API key does not reach the agent or the world itself, invalid_request when there is no user message to answer or embabel_observing is asked of the world, model_not_loaded when a Desktop chat's Fornax4j model is not loaded now",
             "type" : "string"
           },
           "message" : {
@@ -34468,7 +34468,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:38627"
+    "url" : "http://localhost:40485"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
