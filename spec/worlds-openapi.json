@@ -8110,6 +8110,18 @@
             "description" : "The statement, run verbatim — or, when `params` is given, a view body whose `$name` references are substituted first.",
             "type" : "string"
           },
+          "maxElements" : {
+            "description" : "The most distinct nodes and relationships this request will take across every row, as a whole number of one or more. As `maxRows`: it only tightens the server's own maximum (`assistant.virtual-cypher.max-returned-elements`), and a result past it is refused, never cut short. Synchronous mode only. Anything but a whole number of one or more is a 400.",
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "maxRows" : {
+            "description" : "The most rows this request will take, as a whole number of one or more. It can only tighten: the statement is held to the smaller of this and the server's own maximum (`assistant.virtual-cypher.max-returned-rows`), and a value past the server's is held to the server's. A result past the limit is refused — an error naming whose limit was met — and never cut short; for the first N rows write `LIMIT N`. Synchronous mode only. Anything but a whole number of one or more is a 400.",
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          },
           "params" : {
             "additionalProperties" : {
               "$ref" : "#/components/schemas/ViewParamSpec"
@@ -8496,6 +8508,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "snapshot" : {
+            "$ref" : "#/components/schemas/ViewSnapshotMetadata",
+            "description" : "Present only when the rows are a materialised view's row snapshot — the view run by name, or `MATCH (v:<view>) RETURN v`: where the acting user's snapshot came from. Absent on every answer that ran."
+          },
           "warnings" : {
             "description" : "Caveats on this result that do not make it an error — a producer that failed, rows that are partial or supporting context, an aggregate over mixed units. Absent when there are none.",
             "items" : {
@@ -8527,6 +8543,10 @@
         "properties" : {
           "name" : {
             "description" : "The view's name, as given in the path.",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "Why a row snapshot's fresh run was not kept, when `refreshed` is false for that reason: the run failed or came back short, or was refused as any statement is — a result past what one statement may return is refused in the same words here as when the view's query is run directly. Absent otherwise.",
             "type" : "string"
           },
           "refreshed" : {
@@ -8710,6 +8730,18 @@
           "materialized" : {
             "description" : "Cache the result and serve reads from the cache until `ttl` lapses. Defaults false: a regular view re-runs on every read.",
             "type" : "boolean"
+          },
+          "maxElements" : {
+            "description" : "As `maxRows`, for the distinct nodes and relationships a snapshot that holds a graph may keep (`assistant.virtual-cypher.max-returned-elements`).",
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "maxRows" : {
+            "description" : "For a materialized view that keeps its rows as a snapshot: the most rows the snapshot may hold, as a whole number of one or more. The view's author is the snapshot's client, so this only tightens the server's own maximum (`assistant.virtual-cypher.max-returned-rows`). A run whose result is past it is refused and not kept — never cut short — the snapshot from before stays, and a read of the view meets the same refusal. Anything but a whole number of one or more, or on any other kind of view, is a 400.",
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
           },
           "name" : {
             "description" : "A plain identifier — letters, digits and underscore, not starting with a digit — because a query uses it as a label. Trimmed before it is checked; a name a shipped view owns is refused.",
@@ -13187,6 +13219,51 @@
         "required" : [ "agent", "secrets" ],
         "type" : "object"
       },
+      "SnapshotNote" : {
+        "description" : "One kind of note a snapshot's run carried.",
+        "properties" : {
+          "code" : {
+            "description" : "The engine's code for the kind of note, e.g. `FILTERED_IN_GRAPH`.",
+            "type" : "string"
+          },
+          "count" : {
+            "description" : "How many notes of that kind the run carried.",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "count" ],
+        "type" : "object"
+      },
+      "SnapshotSource" : {
+        "description" : "One producer a snapshot's run read.",
+        "properties" : {
+          "keys" : {
+            "description" : "Keys the run asked this producer for, this way.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "observedAt" : {
+            "description" : "ISO-8601 instant the source was actually read: for `cache`, the oldest read behind what was served.",
+            "type" : "string"
+          },
+          "producer" : {
+            "description" : "The producer's declared name.",
+            "type" : "string"
+          },
+          "read" : {
+            "description" : "`live` when the source was read during the run, `cache` when the run was served records an earlier read had kept.",
+            "enum" : [ "live", "cache" ],
+            "type" : "string"
+          },
+          "realm" : {
+            "description" : "The realm that declares the producer. Absent for one the world itself declares.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "keys", "observedAt", "producer", "read" ],
+        "type" : "object"
+      },
       "Source" : {
         "description" : "One document a `POST /documents/ask` retrieved, with the passages read from it.",
         "properties" : {
@@ -14419,8 +14496,23 @@
       "ViewDebugInfo" : {
         "description" : "A saved view visible to the acting user — world or realm tier — with its definition and, for a materialised view, its cache state. The items of `GET /views`.",
         "properties" : {
+          "asOf" : {
+            "description" : "Epoch milliseconds the cached rows describe their source as at — the snapshot's age. Present only for a materialised view that keeps its rows as a snapshot and has one cached.",
+            "format" : "int64",
+            "type" : "integer"
+          },
           "cachedMembers" : {
             "description" : "Nodes — or, for a row snapshot, rows — the cache holds. Null for a regular view, or a materialised one with nothing cached.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cachedNodes" : {
+            "description" : "Distinct nodes a cached row snapshot holds. Present only when the view returns a graph: its rows hold nodes, relationships or paths. `cachedMembers` is still its rows.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cachedRelationships" : {
+            "description" : "Distinct relationships a cached row snapshot holds. Present only when the view returns a graph.",
             "format" : "int64",
             "type" : "integer"
           },
@@ -14467,6 +14559,10 @@
             },
             "description" : "Declared bind variables by name. Empty for an unparameterized view, and always for a materialised one.",
             "type" : "object"
+          },
+          "snapshot" : {
+            "$ref" : "#/components/schemas/ViewSnapshotMetadata",
+            "description" : "Where the cached row snapshot came from: when it was taken, what was read to make it, and whether the view has been redefined since. Present only for a materialised view that keeps its rows as a snapshot and has one cached; the acting user's own, never another's."
           },
           "source" : {
             "description" : "The realm that shipped the view. Null for a view of the world's own.",
@@ -14517,6 +14613,72 @@
           }
         },
         "required" : [ "choice" ],
+        "type" : "object"
+      },
+      "ViewSnapshotMetadata" : {
+        "description" : "The provenance of a materialised view's row snapshot: when it was taken, the moment its data describes, what was read to make it, and whether the view has been redefined since. Names, counts, instants and a digest only — never a source's address, credentials or error text, and nothing about arguments.",
+        "properties" : {
+          "asOf" : {
+            "description" : "ISO-8601 instant the data describes: the oldest read behind it that was served from a cache, else `takenAt`. A snapshot taken now over records fetched an hour ago is as of an hour ago.",
+            "type" : "string"
+          },
+          "definitionChanged" : {
+            "description" : "True when the view's body no longer matches `statement`: the snapshot is of an older definition, and stays so until it is refreshed or expires. Computed when the snapshot is read.",
+            "type" : "boolean"
+          },
+          "expiresAt" : {
+            "description" : "ISO-8601 instant the snapshot stops being served and is taken again on the next read.",
+            "type" : "string"
+          },
+          "modelCalls" : {
+            "description" : "Model calls the run made.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nodes" : {
+            "description" : "Distinct nodes the rows hold. 0 for a snapshot of values alone.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "notes" : {
+            "description" : "What the run warned of that did not stop it being kept, as the engine's own code for each kind of note and how many there were. Never the note's text, which can quote a source.",
+            "items" : {
+              "$ref" : "#/components/schemas/SnapshotNote"
+            },
+            "type" : "array"
+          },
+          "relationships" : {
+            "description" : "Distinct relationships the rows hold. 0 for a snapshot of values alone.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "rows" : {
+            "description" : "Rows the snapshot holds.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sources" : {
+            "description" : "What the run read: one entry per producer and way of reading it. Empty for a view over stored data alone. A producer some of whose keys were served warm appears once as `live` and once as `cache`.",
+            "items" : {
+              "$ref" : "#/components/schemas/SnapshotSource"
+            },
+            "type" : "array"
+          },
+          "statement" : {
+            "description" : "SHA-256, in hex, of the view body that was run. The body itself is not carried.",
+            "type" : "string"
+          },
+          "takenAt" : {
+            "description" : "ISO-8601 instant the run that produced the snapshot finished.",
+            "type" : "string"
+          },
+          "tookMs" : {
+            "description" : "Milliseconds the run took.",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "asOf", "definitionChanged", "expiresAt", "modelCalls", "nodes", "notes", "relationships", "rows", "sources", "statement", "takenAt", "tookMs" ],
         "type" : "object"
       },
       "VoiceOptionView" : {
@@ -34306,7 +34468,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:39133"
+    "url" : "http://localhost:41599"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
