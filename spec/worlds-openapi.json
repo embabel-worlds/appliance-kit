@@ -4025,7 +4025,7 @@
         "description" : "A thread to start; sent to POST /threads",
         "properties" : {
           "title" : {
-            "description" : "Title for the thread, trimmed; blank or absent makes it \"Untitled\"",
+            "description" : "Title for the thread, trimmed; blank or absent makes it \"New thread\" until its first exchange names it",
             "type" : "string"
           }
         },
@@ -13793,7 +13793,7 @@
             "type" : "string"
           },
           "title" : {
-            "description" : "Title as given when the thread was started, trimmed; \"Untitled\" when none was given",
+            "description" : "Title as given when the thread was started, trimmed. Started without one, it is \"New thread\" until the person's first post titles it, and a short summary of the first exchange replaces that",
             "type" : "string"
           },
           "updatedAt" : {
@@ -32035,7 +32035,7 @@
               }
             }
           },
-          "description" : "The new thread's `title`, trimmed; omitted or blank, the thread is called `Untitled`. The thread starts empty and belongs to the caller",
+          "description" : "The new thread's `title`, trimmed; omitted or blank, the thread is called `New thread` until its first exchange names it. The thread starts empty and belongs to the caller",
           "required" : true
         },
         "responses" : {
@@ -34472,7 +34472,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41779"
+    "url" : "http://localhost:41425"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
