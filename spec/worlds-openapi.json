@@ -12319,6 +12319,10 @@
       "ResolvedModel" : {
         "description" : "A model as the router resolves it: its name, who serves it, and whether it runs on this machine",
         "properties" : {
+          "loaded" : {
+            "description" : "For a model whose runner loads and unloads models (Fornax4j): whether it is loaded now. A role on one not loaded is kept, and its calls fail asking for it to be loaded in Fornax4j Studio; Worlds never loads it. Null for every other model (#4663)",
+            "type" : "boolean"
+          },
           "local" : {
             "description" : "True when its provider runs locally: LM Studio, Ollama, Docker or Fornax4j",
             "type" : "boolean"
@@ -34468,7 +34472,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:32951"
+    "url" : "http://localhost:39535"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
