@@ -4847,7 +4847,7 @@
             "type" : "integer"
           },
           "message" : {
-            "description" : "Present only for `ingested_incomplete`: how many chunks miss embeddings, and that re-ingesting embeds them",
+            "description" : "Present only for `ingested_incomplete`: how many chunks miss embeddings, and what embeds them: re-ingesting, or loading an embedding model that is not loaded, which embeds them then",
             "type" : "string"
           },
           "status" : {
@@ -5502,7 +5502,7 @@
             "type" : "string"
           },
           "reason" : {
-            "description" : "Why document features are off, written to be shown and naming the command that fixes it. Null when they are on",
+            "description" : "Why document features are off, written to be shown and naming the command that fixes it; or, with `configured` true, how to load an embedding model that is not loaded, while what it would embed waits for it. Null when they are on",
             "type" : "string"
           }
         },
@@ -26029,7 +26029,7 @@
                 }
               }
             },
-            "description" : "Document ingested. status is `ingested`, or `ingested_incomplete` when some chunks could not be embedded, or the vector index is at another width than the embedding model: the document is kept and text-searchable, chunksWithoutEmbeddings of chunks miss semantic search, and message says which and how to repair it"
+            "description" : "Document ingested. status is `ingested`, or `ingested_incomplete` when some chunks could not be embedded, wait for an embedding model that is not loaded, or the vector index is at another width than the embedding model: the document is kept and text-searchable, chunksWithoutEmbeddings of chunks miss semantic search, and message says which and how to repair it"
           },
           "400" : {
             "content" : {
@@ -26116,7 +26116,7 @@
                 }
               }
             },
-            "description" : "Document ingested. status is `ingested`, or `ingested_incomplete` when some chunks could not be embedded, or the vector index is at another width than the embedding model: the document is kept and text-searchable, chunksWithoutEmbeddings of chunks miss semantic search, and message says which and how to repair it"
+            "description" : "Document ingested. status is `ingested`, or `ingested_incomplete` when some chunks could not be embedded, wait for an embedding model that is not loaded, or the vector index is at another width than the embedding model: the document is kept and text-searchable, chunksWithoutEmbeddings of chunks miss semantic search, and message says which and how to repair it"
           },
           "409" : {
             "content" : {
@@ -26157,7 +26157,7 @@
                 }
               }
             },
-            "description" : "Document ingested. status is `ingested`, or `ingested_incomplete` when some chunks could not be embedded, or the vector index is at another width than the embedding model: the document is kept and text-searchable, chunksWithoutEmbeddings of chunks miss semantic search, and message says which and how to repair it"
+            "description" : "Document ingested. status is `ingested`, or `ingested_incomplete` when some chunks could not be embedded, wait for an embedding model that is not loaded, or the vector index is at another width than the embedding model: the document is kept and text-searchable, chunksWithoutEmbeddings of chunks miss semantic search, and message says which and how to repair it"
           },
           "400" : {
             "content" : {
@@ -26340,7 +26340,7 @@
                 }
               }
             },
-            "description" : "No model named, or no such model here — just the reason; or the change failed and was rolled back — the reason and the state now in force"
+            "description" : "No model named, no such model here, or a model this computer lists and has not loaded — just the reason; or the change failed and was rolled back — the reason and the state now in force"
           },
           "409" : {
             "content" : {
@@ -34527,7 +34527,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:39765"
+    "url" : "http://localhost:36867"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
