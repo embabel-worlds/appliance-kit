@@ -1379,7 +1379,7 @@
         "type" : "object"
       },
       "AnnotateDryRunRequest" : {
-        "description" : "An annotation statement to freeze into a plan, writing nothing; the body of POST /admin/kg/annotations/dry-run",
+        "description" : "An annotation statement to freeze into a plan, writing nothing; the body of POST /kg/annotations/dry-run",
         "properties" : {
           "params" : {
             "additionalProperties" : { },
@@ -6229,13 +6229,17 @@
             "description" : "The handler switched",
             "type" : "string"
           },
+          "ok" : {
+            "description" : "Always true",
+            "type" : "boolean"
+          },
           "status" : {
             "description" : "Always `ok`",
             "enum" : [ "ok" ],
             "type" : "string"
           }
         },
-        "required" : [ "enabled", "name", "status" ],
+        "required" : [ "enabled", "name", "ok", "status" ],
         "type" : "object"
       },
       "HandlerAvailable" : {
@@ -6297,25 +6301,6 @@
           }
         },
         "required" : [ "ok", "ranAgainst", "stdout" ],
-        "type" : "object"
-      },
-      "HandlerEnabledResponse" : {
-        "description" : "Acknowledgement of an enable/disable, echoing the state now in force.",
-        "properties" : {
-          "enabled" : {
-            "description" : "The firing state the request set, echoed back.",
-            "type" : "boolean"
-          },
-          "name" : {
-            "description" : "The handler the request named.",
-            "type" : "string"
-          },
-          "ok" : {
-            "description" : "Always true. It does not confirm that a handler of that name exists.",
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "enabled", "name", "ok" ],
         "type" : "object"
       },
       "HandlerErrorResponse" : {
@@ -7944,7 +7929,7 @@
         "type" : "object"
       },
       "KgDeriveRequest" : {
-        "description" : "Body of POST /admin/kg/derive: a DERIVE rule set to evaluate for this one query, and the Cypher that reads what it derives. Nothing persists; the world's installed rule sets are evaluated alongside it.",
+        "description" : "Body of POST /kg/derive: a DERIVE rule set to evaluate for this one query, and the Cypher that reads what it derives. Nothing persists; the world's installed rule sets are evaluated alongside it.",
         "properties" : {
           "cypher" : {
             "description" : "The Cypher query to run with the derived label or relationship type visible like any other",
@@ -7993,7 +7978,7 @@
         "type" : "object"
       },
       "KgDeriveResponse" : {
-        "description" : "Answer of POST /admin/kg/derive: the query result, plus every rule set evaluated for it with its derivations",
+        "description" : "Answer of POST /kg/derive: the query result, plus every rule set evaluated for it with its derivations",
         "properties" : {
           "derived" : {
             "description" : "Each rule set evaluated for the query, the ad-hoc one and any installed ones it reached, with members, rounds and why traces",
@@ -8011,7 +7996,7 @@
         "type" : "object"
       },
       "KgDeriveRuleWire" : {
-        "description" : "One DERIVE rule in an ad-hoc rule set sent to POST /admin/kg/derive: what it concludes (the head) and when (the body)",
+        "description" : "One DERIVE rule in an ad-hoc rule set sent to POST /kg/derive: what it concludes (the head) and when (the body)",
         "properties" : {
           "derive" : {
             "description" : "The head: a Cypher node pattern, or a relationship pattern for a rule set deriving a relationship, whose variable names the body binding that becomes a member, whose label or type is the rule set's `derives`, and whose property map defines derived properties from body-bound expressions, e.g. `(e:Blocked {blockedStake: stake})`",
@@ -10950,7 +10935,7 @@
             "type" : "string"
           },
           "retryAfterSeconds" : {
-            "description" : "On NOT_READY, while the world rebuilds: about how many seconds until asking again is useful. Null otherwise",
+            "description" : "On NOT_READY, while the world rebuilds: about how many seconds until asking again is useful. Null otherwise, and null for SHORT_OF_MEMORY, which has no estimate of when memory frees",
             "format" : "int64",
             "type" : "integer"
           }
@@ -11001,7 +10986,7 @@
             "type" : "string"
           },
           "outcome" : {
-            "description" : "Why the result is what it is: OK, EMPTY, PARTIAL, SOURCE_UNAVAILABLE, TOO_BROAD, TOO_EXPENSIVE, NOT_PERMITTED, UNTRUSTED_DATA, FAILED, NOT_READY while the world rebuilds (error.retryAfterSeconds says when to ask again), or PENDING while a run has not settled",
+            "description" : "Why the result is what it is: OK, EMPTY, PARTIAL, SOURCE_UNAVAILABLE, TOO_BROAD, TOO_EXPENSIVE, NOT_PERMITTED, UNTRUSTED_DATA, FAILED, NOT_READY while the world rebuilds (error.code WORLD_REBUILDING; error.retryAfterSeconds says when to ask again) or when the server was short of memory and refused a read the answer needed (error.code SHORT_OF_MEMORY: the answer is unknown, not empty; ask again shortly or ask for less), or PENDING while a run has not settled",
             "enum" : [ "OK", "EMPTY", "PARTIAL", "SOURCE_UNAVAILABLE", "TOO_BROAD", "TOO_EXPENSIVE", "NOT_PERMITTED", "UNTRUSTED_DATA", "FAILED", "NOT_READY", "PENDING" ],
             "type" : "string"
           },
@@ -16377,856 +16362,6 @@
         "tags" : [ "Enrichment" ]
       }
     },
-    "/api/v1/admin/handlers/delete" : {
-      "post" : {
-        "operationId" : "delete_1",
-        "parameters" : [ {
-          "description" : "Name of a handler the caller authored. A realm-shipped handler is refused (disable it instead) and an unknown name finds nothing; both answer 200 with `ok: false`",
-          "in" : "query",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerMutationResponse"
-                }
-              }
-            },
-            "description" : "Whether it was deleted, and the server's own sentence about it"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "Delete a user-authored handler (realm handlers can only be disabled)",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/handlers/dry-run" : {
-      "post" : {
-        "operationId" : "dryRun_1",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HandlerDryRunRequest"
-              }
-            }
-          },
-          "description" : "The TypeScript `source` to run and what to run it against. A `sample` is bound as the signal when given, its `typeName` and `id` keys naming it; otherwise the most recent signal of `signalType` in the caller's graph is used, and with `signalType` omitted, `*`, or no such signal in the graph the handler runs against a cron tick. Observe-only: nothing is saved and nothing external changes",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerDryRunResponse"
-                }
-              }
-            },
-            "description" : "What the run saw, logged, and how it ended"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "Run a TypeScript handler observe-only against a sample or the most recent matching signal",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/handlers/generate" : {
-      "post" : {
-        "operationId" : "generate_1",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HandlerGenerateRequest"
-              }
-            }
-          },
-          "description" : "`english` describes the handler to write; when `current` is given, `english` is instead a change to make to that source. `skills` names skills handed to the writing model as references, prompt and tools both. Nothing is saved: the answer is the source with its tsc verdict",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerGenerateResponse"
-                }
-              }
-            },
-            "description" : "The generated source and whether it type-checks"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "Generate (or, with `current`, refine) a TypeScript handler from English, with the tsc verdict",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/handlers/list" : {
-      "post" : {
-        "operationId" : "list_7",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerListResponse"
-                }
-              }
-            },
-            "description" : "The user's handlers, and the realm ones they could adopt"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "List the user's handlers plus inactive realm-shipped handlers available to adopt",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/handlers/open" : {
-      "post" : {
-        "operationId" : "open",
-        "parameters" : [ {
-          "description" : "Name of the handler, as `name` in the POST /admin/handlers/list response; an exact match against every handler in the caller's world, realm-shipped ones included. 400 when none has that name",
-          "in" : "query",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerOpenResponse"
-                }
-              }
-            },
-            "description" : "The handler's source and its triggers"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No such handler"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "Return one handler's source and metadata",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/handlers/save" : {
-      "post" : {
-        "operationId" : "save",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HandlerSaveRequest"
-              }
-            }
-          },
-          "description" : "The handler to create, or to replace when the caller's world already has one of that `name`; persisted only when `source` passes the tsc gate, else `ok: false` with the reason. `signalType` `*` (the default) means no signal trigger, `schedule` is an optional 6-field cron expression, `autonomous` marks a handler that writes, and `inputTypeNames` with `outputTypeName` make it planner-chainable. A blank `description` falls back to the name",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerMutationResponse"
-                }
-              }
-            },
-            "description" : "Whether it was persisted, and the server's own sentence about it"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "Create or update a handler, gated on TypeScript compilation",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/handlers/set-enabled" : {
-      "post" : {
-        "operationId" : "setEnabled_1",
-        "parameters" : [ {
-          "description" : "Name of the handler, as listed by POST /admin/handlers/list. Not checked against the world: an unknown name is recorded as an override all the same and reported as set",
-          "in" : "query",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "`true` adopts the handler so it fires, `false` stops it firing. Recorded as this user's override, keeping any per-user schedule, and the world is refreshed so schedules re-sync",
-          "in" : "query",
-          "name" : "enabled",
-          "required" : true,
-          "schema" : {
-            "type" : "boolean"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerEnabledResponse"
-                }
-              }
-            },
-            "description" : "The firing state now in force"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "Enable (adopt) or disable a handler for this user",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/handlers/set-schedule" : {
-      "post" : {
-        "operationId" : "setSchedule",
-        "parameters" : [ {
-          "description" : "Name of the handler to schedule, as listed by POST /admin/handlers/list. Not checked against the world: an unknown name is recorded and reported as set",
-          "in" : "query",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Spring 6-field cron expression (seconds minutes hours day-of-month month day-of-week) recorded as this user's schedule for the handler; not validated here. Optional: omitted or blank clears the per-user schedule, keeping the handler's enabled state",
-          "in" : "query",
-          "name" : "schedule",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerScheduleResponse"
-                }
-              }
-            },
-            "description" : "The schedule now in force, or null when cleared"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "Set or clear a per-user cron schedule for a handler",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/handlers/validate" : {
-      "post" : {
-        "operationId" : "validate_1",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HandlerValidateRequest"
-              }
-            }
-          },
-          "description" : "The TypeScript handler body in `source`, type-checked by the same tsc gate a save applies. Nothing is saved or run",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerValidateResponse"
-                }
-              }
-            },
-            "description" : "The tsc verdict, with its errors in source coordinates"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HandlerErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          }
-        },
-        "summary" : "Type-check a handler body without saving or running it",
-        "tags" : [ "Handlers" ]
-      }
-    },
-    "/api/v1/admin/kg/annotations/dry-run" : {
-      "post" : {
-        "operationId" : "dryRun",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/AnnotateDryRunRequest"
-              }
-            }
-          },
-          "description" : "The annotation statement to validate and select with, writing nothing: a read prefix, `WITH DISTINCT <target> ORDER BY … LIMIT n`, then exactly one `SET <target>.<property> = <value>` on a property the world declares annotatable. `params` binds the statement's `$name` parameters and may be omitted. 409 when the statement falls outside that grammar",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgAnnotationDryRunResponse"
-                }
-              }
-            },
-            "description" : "The frozen plan and the diffs it would write"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Plan rejected, expired, or frozen for another user"
-          }
-        },
-        "summary" : "Freeze an annotation plan: validate and select matching nodes, writing nothing",
-        "tags" : [ "KG Annotations" ]
-      }
-    },
-    "/api/v1/admin/kg/annotations/{planId}/apply" : {
-      "post" : {
-        "operationId" : "apply",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The `planId` a dry-run returned. One-shot: a second apply, an unknown id, a plan past its `expiresAt` (300 seconds by default) or one frozen for another user or world is a 409",
-          "in" : "path",
-          "name" : "planId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgAnnotationOutcomeResponse"
-                }
-              }
-            },
-            "description" : "The outcome: committed counts and post-images"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Plan rejected, expired, or frozen for another user"
-          }
-        },
-        "summary" : "Apply a frozen annotation plan once, returning committed counts and post-images",
-        "tags" : [ "KG Annotations" ]
-      }
-    },
-    "/api/v1/admin/kg/annotations/{planId}/undo" : {
-      "post" : {
-        "operationId" : "undo",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The `planId` of an applied plan, looked up in the acting user's annotation audit journal for this world rather than the plan store, so it works after the plan is consumed or expired; 409 when nothing under it is left to undo",
-          "in" : "path",
-          "name" : "planId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgAnnotationOutcomeResponse"
-                }
-              }
-            },
-            "description" : "The outcome: what the undo reverted"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Plan rejected, expired, or frozen for another user"
-          }
-        },
-        "summary" : "Conditionally undo an applied plan; a later edit wins and reports as a conflict",
-        "tags" : [ "KG Annotations" ]
-      }
-    },
-    "/api/v1/admin/kg/ask" : {
-      "post" : {
-        "description" : "`scope` names a declared scope (a focus) to answer WITHIN: generation and view selection see only that scope's realms, plus the spine. Not a captured query scope. Omitted, the question's own words decide what is shown; the whole world never is.",
-        "operationId" : "ask_1",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph.",
-          "in" : "query",
-          "name" : "scope",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgAskRequest"
-              }
-            }
-          },
-          "description" : "The natural-language question, in `question`: Cypher is generated for it (within `scope` when one is given), run scoped to the acting user, and answered with the rows, the Cypher that produced them and what it cost",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgQueryResult"
-                }
-              }
-            },
-            "description" : "The answer, with the cypher that produced it and what it cost"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "404" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgUnknownScopeResponse"
-                }
-              }
-            },
-            "description" : "Unknown scope; the declared names travel with the refusal"
-          }
-        },
-        "summary" : "Answer a natural-language question by generating and executing scoped Cypher",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/ask/scopes" : {
-      "get" : {
-        "operationId" : "askScopes",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/KgAskScopeInfo"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "The world's declared scopes; empty when none are declared"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "List the named scopes the acting user's asks can be narrowed to",
-        "tags" : [ "Virtual Cypher" ]
-      },
-      "post" : {
-        "operationId" : "createAskScope",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgCreateScopeRequest"
-              }
-            }
-          },
-          "description" : "The scope to declare: `name`, a slug matching `[a-z0-9][a-z0-9-]*` (otherwise a 400; a name already declared is a 409), an optional `description`, and `realms`, at least one and every one installed or a 400 naming the unknown ones. Written as a world-tier focus and the world refreshed, so `scope=<name>` is accepted at once",
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgAskScopeInfo"
-                }
-              }
-            },
-            "description" : "The scope as declared; `scope=<name>` accepts it immediately"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgBadRealmsResponse"
-                }
-              }
-            },
-            "description" : "Bad name grammar, no realms, or realms not installed"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "A scope with that name already exists"
-          }
-        },
-        "summary" : "Create a named scope (a world-tier focus) asks can be narrowed to",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/ask/scopes/{name}" : {
-      "delete" : {
-        "operationId" : "deleteAskScope",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The world-tier scope to delete, by the name `GET /ask/scopes` lists it under. A realm-shipped scope is refused with 409",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgAskScopeInfo"
-                }
-              }
-            },
-            "description" : "The scope as it was before deletion"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "404" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgUnknownScopeResponse"
-                }
-              }
-            },
-            "description" : "Unknown scope; the declared names travel with the refusal"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "The scope is realm-shipped and is removed with its realm"
-          }
-        },
-        "summary" : "Delete a world-tier named scope",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
     "/api/v1/admin/kg/decorate" : {
       "get" : {
         "operationId" : "list_21",
@@ -17370,171 +16505,9 @@
         "tags" : [ "KG Decoration" ]
       }
     },
-    "/api/v1/admin/kg/derive" : {
-      "post" : {
-        "description" : "The rule set's derived label is visible to the query as an ordinary label; nothing persists. Invalid rule sets are refused with the validator's messages.",
-        "operationId" : "derive",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgDeriveRequest"
-              }
-            }
-          },
-          "description" : "The rule set to evaluate for this one query, and the query that reads it: `cypher` (sees the derived label as an ordinary label), `derives` (the label the rules conclude), `rules` (each a `derive` head pattern and a RETURN-less Cypher `from` body), and optionally `name` (default `adhoc/<derives>`), `description`, `paramSpecs` (declared bind variables, referenced as `$name` in rule bodies), `params` (values for them; the whole map also binds the outer query) and `requires` (materialization demands run before the rules). Rule bodies are scoped to the acting user and nothing persists. An invalid rule set, a body label the world does not know, or a param that does not resolve answers 400",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgDeriveResponse"
-                }
-              }
-            },
-            "description" : "The query result over the derived overlay"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "The rule set failed validation; `error` carries every violation"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Execute Cypher with a caller-supplied DERIVE rule set evaluated for this query only",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/execute" : {
-      "post" : {
-        "description" : "Three modes: background=true returns a run handle immediately and may park awaiting input; waitSeconds=N watches for that long then returns a run handle; with neither, the call is fully synchronous.",
-        "operationId" : "execute",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Return a run handle immediately instead of waiting, and allow the run to park awaiting input.",
-          "in" : "query",
-          "name" : "background",
-          "required" : false,
-          "schema" : {
-            "default" : false,
-            "type" : "boolean"
-          }
-        }, {
-          "description" : "Watch the run for this many seconds, then return a handle if it has not finished. Omitted with background=false means wait indefinitely.",
-          "in" : "query",
-          "name" : "waitSeconds",
-          "required" : false,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgExecuteRequest"
-              }
-            }
-          },
-          "description" : "The Cypher to run, in `cypher`, scoped to the acting user. With `params`, each `$name` is first substituted from `args` merged over its default (a bad argument or declaration is a 400). `captureAs` also keeps the result set as that named scope and is synchronous-only: sent with `background=true` or `waitSeconds` it is a 400. `surface: studio` records the statement in the query log as one written in Query Studio, which is what counts toward retiring its starter examples",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "oneOf" : [ {
-                    "$ref" : "#/components/schemas/KgQueryResult"
-                  }, {
-                    "$ref" : "#/components/schemas/KgBackgroundHandle"
-                  } ]
-                }
-              }
-            },
-            "description" : "A finished result, or a run handle when `background=true`"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Bad params or args, or captureAs with background/waitSeconds"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Execute verbatim Cypher through the virtual-cypher engine, synchronously, watched, or in the background",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
     "/api/v1/admin/kg/fills" : {
       "get" : {
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "description" : "Username to act as; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves",
           "in" : "query",
@@ -17676,356 +16649,6 @@
         "tags" : [ "KG Fills" ]
       }
     },
-    "/api/v1/admin/kg/generate" : {
-      "post" : {
-        "operationId" : "generate",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph.",
-          "in" : "query",
-          "name" : "scope",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgGenerateRequest"
-              }
-            }
-          },
-          "description" : "The question, in `question`, and `preferViews` (default true): a question a saved view answers comes back as that view's invocation with `view` set, and no model is asked. The catalogue is skipped under `scope` or with `preferViews: false`, and Cypher is then generated and validated, never run",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgGenerateResponse"
-                }
-              }
-            },
-            "description" : "The generated cypher, its verdict, and what the engine will do"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "500" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Generation failed"
-          }
-        },
-        "summary" : "Generate Cypher and an execution explanation for a question, without running it",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/kill/{runId}" : {
-      "post" : {
-        "operationId" : "kill",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The run handle returned by a background or timed-out execution.",
-          "in" : "path",
-          "name" : "runId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgKillResponse"
-                }
-              }
-            },
-            "description" : "Whether the kill landed"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Cancel an in-flight run by id (owner-guarded)",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/plan" : {
-      "post" : {
-        "description" : "Introspects, plans, compiles and quotes. No step runs, no model is called and no source is read, so it is safe to call as the goal is typed — except that a `question` costs the one model call that writes its goal. Unreachable goals, ties and refusals are 200 answers, not errors.",
-        "operationId" : "planGoal",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgPlanRequest"
-              }
-            }
-          },
-          "description" : "Exactly one of `goal`, the final Cypher query to answer, or `question`, the same in plain English (one model call writes its goal); and optionally `inputs`, keyed by name: `{\"notes\": {\"type\": \"text\", \"value\": \"...\"}}` for text a view reads with ai.fromText, `{\"account\": {\"type\": \"CustomerAccount\", \"value\": \"acme.com\"}}` for one entity of a spine, or `{\"limit\": {\"type\": \"value\", \"value\": \"10\"}}` for the plain parameter it is named after. An input of any other type, or with a blank value, is answered as `refused`.",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PlanAnswer"
-                }
-              }
-            },
-            "description" : "The plan, or why there is none: `outcome` says which"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Neither or both of `goal` and `question` were given"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Plan a goal over the acting user's views and rules, without running anything",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/plan/run" : {
-      "post" : {
-        "description" : "Plans exactly as `/plan` does and, when the outcome is `planned`, executes the compiled statement through the same path views and queries take, adding its rows and warnings. Any other outcome comes back unchanged and nothing runs.",
-        "operationId" : "runGoalPlan",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgPlanRequest"
-              }
-            }
-          },
-          "description" : "Exactly one of `goal`, the final Cypher query to answer, or `question`, the same in plain English (one model call writes its goal); and optionally `inputs`, keyed by name: `{\"notes\": {\"type\": \"text\", \"value\": \"...\"}}` for text a view reads with ai.fromText, `{\"account\": {\"type\": \"CustomerAccount\", \"value\": \"acme.com\"}}` for one entity of a spine, or `{\"limit\": {\"type\": \"value\", \"value\": \"10\"}}` for the plain parameter it is named after. An input of any other type, or with a blank value, is answered as `refused`.",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PlanAnswer"
-                }
-              }
-            },
-            "description" : "The plan with the run's rows and warnings, or why there is none"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Neither or both of `goal` and `question` were given"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Plan a goal and run the compiled statement as the acting user",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/refine" : {
-      "post" : {
-        "operationId" : "refine",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph.",
-          "in" : "query",
-          "name" : "scope",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgRefineRequest"
-              }
-            }
-          },
-          "description" : "The current, possibly hand-edited Cypher in `cypher` and what to change about it in `instruction`; the revision is written within `scope` when one is given, validated but never run, and the response's `question` echoes the instruction",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgGenerateResponse"
-                }
-              }
-            },
-            "description" : "The revised cypher, its verdict, and what the engine will do"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "500" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Refinement failed"
-          }
-        },
-        "summary" : "Revise existing Cypher per an instruction, without running it",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
     "/api/v1/admin/kg/reproject" : {
       "post" : {
         "operationId" : "reproject",
@@ -18082,1085 +16705,6 @@
         },
         "summary" : "Re-project a user's stored propositions into graph edges without re-extracting from source",
         "tags" : [ "KG Reprojection" ]
-      }
-    },
-    "/api/v1/admin/kg/runs" : {
-      "get" : {
-        "operationId" : "runs_1",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/KgInFlightRun"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "The acting user's in-flight runs, newest first"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "List the acting user's in-flight virtual-cypher runs",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/runs/{runId}" : {
-      "get" : {
-        "operationId" : "run_7",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The run handle returned by a background or timed-out execution.",
-          "in" : "path",
-          "name" : "runId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgRunState"
-                }
-              }
-            },
-            "description" : "The run's state, with its result once settled"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "404" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No such run or not yours"
-          }
-        },
-        "summary" : "Get the state and, once settled, the result of a background run",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/runs/{runId}/answer" : {
-      "post" : {
-        "operationId" : "answer_1",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The run handle returned by a background or timed-out execution.",
-          "in" : "path",
-          "name" : "runId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgAnswerRequest"
-              }
-            }
-          },
-          "description" : "The owner's pick, in `choice`: one of the options the parked run's question offers — `proceed`, `narrow`, `background` or `cancel` for a cost-gate park, or the offered values for any other question — matched trimmed and case-insensitively; anything else is a 400 listing the accepted values. `proceed` and `background` resume the run; `narrow` and `cancel` settle it CANCELLED without running",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgAnswerAccepted"
-                }
-              }
-            },
-            "description" : "The choice was accepted; the run's new state travels back"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgBadChoiceResponse"
-                }
-              }
-            },
-            "description" : "Unknown choice"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "404" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No such run or not yours"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgRunConflictResponse"
-                }
-              }
-            },
-            "description" : "Run not awaiting input"
-          }
-        },
-        "summary" : "Answer a run parked awaiting input: proceed, narrow, background or cancel",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/schema" : {
-      "get" : {
-        "operationId" : "schema",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgSchemaResponse"
-                }
-              }
-            },
-            "description" : "The schema snapshot; empty lists and no `refreshedAt` when none exists"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "The acting user's graph schema — labels, properties, relationship triples",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/schema/{label}/{property}/values" : {
-      "get" : {
-        "operationId" : "propertyValues",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The node label to read the property from.",
-          "in" : "path",
-          "name" : "label",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The property name on that label.",
-          "in" : "path",
-          "name" : "property",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgPropertyValuesResponse"
-                }
-              }
-            },
-            "description" : "The value domain in one of its three states"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "The legal values of a property: the set, or its size when too wide, or why it cannot be enumerated",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/scopes" : {
-      "get" : {
-        "operationId" : "list_20",
-        "parameters" : [ {
-          "description" : "Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgScopeListResponse"
-                }
-              }
-            },
-            "description" : "The scopes; an expired scope is already absent"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal and no resolvable username"
-          }
-        },
-        "summary" : "List the acting user's live captured scopes, newest first",
-        "tags" : [ "KG Scopes" ]
-      }
-    },
-    "/api/v1/admin/kg/scopes/{name}" : {
-      "delete" : {
-        "operationId" : "delete_4",
-        "parameters" : [ {
-          "description" : "Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The scope's name as given in `captureAs` (the identifier referenced as `$name` in a query, without the `$`), among the acting user's scopes; a name that matches nothing answers `deleted: false`, not an error",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgScopeDeleteResponse"
-                }
-              }
-            },
-            "description" : "Whether anything was deleted — false is an honest no-op, not an error"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal and no resolvable username"
-          }
-        },
-        "summary" : "Delete a captured scope",
-        "tags" : [ "KG Scopes" ]
-      }
-    },
-    "/api/v1/admin/kg/scopes/{name}/pin" : {
-      "post" : {
-        "operationId" : "pin",
-        "parameters" : [ {
-          "description" : "Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The scope's name as given in `captureAs` (the identifier referenced as `$name` in a query, without the `$`), among the acting user's scopes; 404 when there is no such live scope, including one that has already expired",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgScopeInfo"
-                }
-              }
-            },
-            "description" : "The scope as stored, now with no expiry"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal and no resolvable username"
-          },
-          "404" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No such scope (or it already expired)"
-          }
-        },
-        "summary" : "Pin a captured scope: clear its expiry so it survives until explicitly deleted",
-        "tags" : [ "KG Scopes" ]
-      }
-    },
-    "/api/v1/admin/kg/validate" : {
-      "post" : {
-        "operationId" : "validate",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgExecuteRequest"
-              }
-            }
-          },
-          "description" : "The Cypher to check, in `cypher`, against the acting user's schema with the same preflight strict execution runs; only `cypher` is read, so `params`/`args` are not substituted and `captureAs` is ignored",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgValidationResponse"
-                }
-              }
-            },
-            "description" : "The verdict; `message` is present even when null"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Validate Cypher against the schema without executing it",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/views" : {
-      "get" : {
-        "operationId" : "views_1",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/ViewDebugInfo"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "Saved views across the world and realm tiers"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "List the acting user's saved views with their cache state",
-        "tags" : [ "Virtual Cypher" ]
-      },
-      "post" : {
-        "operationId" : "saveView",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgSaveViewRequest"
-              }
-            }
-          },
-          "description" : "The view to store in the acting user's world: `name`, `cypher` (or `goal`, for a goal view) and an optional `description`. `params` declares the `$name` bind variables the body uses (an absent default makes the argument required on invocation); `materialized` caches the result for `ttl` (default `1h`) under `outputLabel`, or as a row snapshot when that is omitted, and cannot be combined with `params`. The body is preflighted with defaults substituted before it is stored; a body written against captured scopes is stored with them inlined, which `savedCypher` then shows. A same-named view the user saved is replaced; a name a shipped view owns is a 400",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgSaveViewResponse"
-                }
-              }
-            },
-            "description" : "View saved"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgSaveViewRejection"
-                }
-              }
-            },
-            "description" : "Invalid view — bad name, unrunnable body, or the name is taken"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Save a user-authored view (optionally parameterized) into the acting user's world",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/views/{name}" : {
-      "delete" : {
-        "operationId" : "deleteView",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The view's name, as `GET /views` lists it.",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgDeleteViewResponse"
-                }
-              }
-            },
-            "description" : "View deleted"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "404" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No saved view of that name"
-          }
-        },
-        "summary" : "Delete a user-authored view from the acting user's world",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/views/{name}/contract" : {
-      "post" : {
-        "operationId" : "generateViewContract",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The view's name, as `GET /views` lists it.",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgGenerateContractRequest"
-              }
-            }
-          },
-          "description" : "Optional; omitted is a declaration-only preview that reads no data and writes nothing. `sample` runs the view under a row cap (with `args` for a parameterized view) to infer types; `persist` writes the draft into the world; `bind` also pins the view to it in `observe` mode and needs `persist`. Each defaults to false"
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgGenerateContractResponse"
-                }
-              }
-            },
-            "description" : "The drafted contract and what was done with it"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgContractRefusal"
-                }
-              }
-            },
-            "description" : "The view's output shape is not contractable, or the draft could not be saved"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Draft an ODCS contract for a saved view, optionally sampling, saving and binding it",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/views/{name}/invocation" : {
-      "post" : {
-        "operationId" : "viewInvocation",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The view's name, as `GET /views` lists it.",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgInvokeViewRequest"
-              }
-            }
-          },
-          "description" : "Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty resolves it on the defaults. A missing required or uncoercible argument is a 400. Keys sent beside `args` rather than inside it are ignored here"
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgViewInvocationResponse"
-                }
-              }
-            },
-            "description" : "The runnable cypher for this invocation"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Bad view arguments"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "404" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Unknown view"
-          }
-        },
-        "summary" : "Return the runnable Cypher for a saved view invoked with the given arguments",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/views/{name}/refresh" : {
-      "post" : {
-        "operationId" : "refreshView",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The view's name, as `GET /views` lists it.",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgRefreshViewResponse"
-                }
-              }
-            },
-            "description" : "Whether a fresh cache was taken and kept"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Force-recompute a materialised view's cache now, ignoring its TTL",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/views/{name}/replan" : {
-      "post" : {
-        "operationId" : "replanView",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The goal view's name, as `GET /views` lists it.",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgSaveViewResponse"
-                }
-              }
-            },
-            "description" : "The goal was planned and its compiled statement pinned; `savedCypher` is that statement"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgSaveViewRejection"
-                }
-              }
-            },
-            "description" : "Not a goal view, an unknown view, or a goal that no longer plans — unreachable, a tie, or refused"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          }
-        },
-        "summary" : "Replan a goal view over the world's current steps and pin the compiled statement",
-        "tags" : [ "Virtual Cypher" ]
-      }
-    },
-    "/api/v1/admin/kg/views/{name}/run" : {
-      "post" : {
-        "operationId" : "runView",
-        "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
-          "in" : "query",
-          "name" : "username",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "The view's name, as `GET /views` lists it.",
-          "in" : "path",
-          "name" : "name",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgInvokeViewRequest"
-              }
-            }
-          },
-          "description" : "Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty runs it on the defaults. A missing required or uncoercible argument is a 400, and so is any key sent beside `args` instead of inside it"
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgQueryResult"
-                }
-              }
-            },
-            "description" : "The view's rows, with any producer warnings"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Bad view arguments"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "No authenticated principal"
-          },
-          "403" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "`username` names someone other than the signed-in principal"
-          },
-          "404" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Unknown view"
-          }
-        },
-        "summary" : "Run a saved view with the given arguments and return its rows",
-        "tags" : [ "Virtual Cypher" ]
       }
     },
     "/api/v1/admin/logs" : {
@@ -21444,7 +18988,7 @@
     "/api/v1/artifacts/{type}/{name}" : {
       "delete" : {
         "description" : "Type is one of the ArtifactType names (case-insensitive).",
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "description" : "The artifact's type, one of the ArtifactType names, case-insensitive. An unrecognised type is refused with 400",
           "in" : "path",
@@ -22050,7 +19594,7 @@
     "/api/v1/channels" : {
       "get" : {
         "description" : "Approval and runtime state. No credential is included.",
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "responses" : {
           "200" : {
             "content" : {
@@ -22073,7 +19617,7 @@
     "/api/v1/channels/captured/{realmName}" : {
       "get" : {
         "description" : "Each declared channel: running, ready, stopped with the host's reason, or blocked with what it waits on.",
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "parameters" : [ {
           "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 404 when it has no live installation",
           "in" : "path",
@@ -22250,7 +19794,7 @@
     "/api/v1/channels/consumers/{realmName}" : {
       "get" : {
         "description" : "The consumers the admitted capture declares and what each reads.",
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 404 when it has no live installation",
           "in" : "path",
@@ -22547,7 +20091,7 @@
     "/api/v1/channels/credentials/{realmName}" : {
       "get" : {
         "description" : "What the realm asks for, and which are bound. Never a secret.",
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "parameters" : [ {
           "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 404 when it has no live installation",
           "in" : "path",
@@ -22728,7 +20272,7 @@
     "/api/v1/channels/sources/{realmName}" : {
       "get" : {
         "description" : "The sources the admitted capture declares and which are approved.",
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 404 when it has no live installation",
           "in" : "path",
@@ -22796,7 +20340,7 @@
     },
     "/api/v1/channels/sources/{realmName}/{sourceName}/delegations" : {
       "get" : {
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "description" : "Name of a realm installed, and not revoked, in the signed-in owner's world; 403 otherwise",
           "in" : "path",
@@ -23336,7 +20880,7 @@
     "/api/v1/chat/attachment/answer" : {
       "post" : {
         "description" : "Applies the capability the user chose. Accepts human phrasing (\"yes\", \"add it to my documents\") or a capability id. Omit `attachmentId` to answer the most recent question.",
-        "operationId" : "answer",
+        "operationId" : "answer_1",
         "parameters" : [ {
           "description" : "The user's reply, in their own words (`yes`, `add it to my documents`, a decline such as `no`) or a capability id from the question's options; one that matches no option answers `unclear` with the options rather than guessing",
           "in" : "query",
@@ -25584,7 +23128,7 @@
     "/api/v1/documents/ask" : {
       "post" : {
         "description" : "Agentic retrieval over the caller's documents, answered in prose with verified citations. An optional window object bounds the search by date: window.field is modified (default), created, or ingested, with window.from inclusive and window.to exclusive. topK defaults to 6 (clamped to 1..25); answer=false skips the composition call and returns sources only; history carries prior turns as Q:/A: lines.",
-        "operationId" : "ask",
+        "operationId" : "ask_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -25696,7 +23240,7 @@
     "/api/v1/documents/ingests" : {
       "get" : {
         "description" : "The caller's running jobs, and those finished within the retention window, newest first.",
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "responses" : {
           "200" : {
             "content" : {
@@ -26485,7 +24029,7 @@
     "/api/v1/handlers" : {
       "get" : {
         "description" : "Includes handlers that are installed but not adopted — the state that is otherwise invisible, and the usual reason a realm appears to do nothing.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "content" : {
@@ -26503,6 +24047,201 @@
           }
         },
         "summary" : "List the handlers in your world and whether each is switched on",
+        "tags" : [ "Handlers" ]
+      }
+    },
+    "/api/v1/handlers/delete" : {
+      "post" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "description" : "Name of a handler the caller authored. A realm-shipped handler is refused (disable it instead) and an unknown name finds nothing; both answer 200 with `ok: false`",
+          "in" : "query",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerMutationResponse"
+                }
+              }
+            },
+            "description" : "Whether it was deleted, and the server's own sentence about it"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Delete a user-authored handler (realm handlers can only be disabled)",
+        "tags" : [ "Handlers" ]
+      }
+    },
+    "/api/v1/handlers/dry-run" : {
+      "post" : {
+        "operationId" : "dryRun_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandlerDryRunRequest"
+              }
+            }
+          },
+          "description" : "The TypeScript `source` to run and what to run it against. A `sample` is bound as the signal when given, its `typeName` and `id` keys naming it; otherwise the most recent signal of `signalType` in the caller's graph is used, and with `signalType` omitted, `*`, or no such signal in the graph the handler runs against a cron tick. Observe-only: nothing is saved and nothing external changes",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerDryRunResponse"
+                }
+              }
+            },
+            "description" : "What the run saw, logged, and how it ended"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Run a TypeScript handler observe-only against a sample or the most recent matching signal",
+        "tags" : [ "Handlers" ]
+      }
+    },
+    "/api/v1/handlers/generate" : {
+      "post" : {
+        "operationId" : "generate_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandlerGenerateRequest"
+              }
+            }
+          },
+          "description" : "`english` describes the handler to write; when `current` is given, `english` is instead a change to make to that source. `skills` names skills handed to the writing model as references, prompt and tools both. Nothing is saved: the answer is the source with its tsc verdict",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerGenerateResponse"
+                }
+              }
+            },
+            "description" : "The generated source and whether it type-checks"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Generate (or, with `current`, refine) a TypeScript handler from English, with the tsc verdict",
+        "tags" : [ "Handlers" ]
+      }
+    },
+    "/api/v1/handlers/list" : {
+      "post" : {
+        "operationId" : "list_4",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerListResponse"
+                }
+              }
+            },
+            "description" : "The user's handlers, and the realm ones they could adopt"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "List the user's handlers plus inactive realm-shipped handlers available to adopt",
+        "tags" : [ "Handlers" ]
+      }
+    },
+    "/api/v1/handlers/open" : {
+      "post" : {
+        "operationId" : "open",
+        "parameters" : [ {
+          "description" : "Name of the handler, as `name` in the POST /handlers/list response; an exact match against every handler in the caller's world, realm-shipped ones included. 400 when none has that name",
+          "in" : "query",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerOpenResponse"
+                }
+              }
+            },
+            "description" : "The handler's source and its triggers"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No such handler"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Return one handler's source and metadata",
         "tags" : [ "Handlers" ]
       }
     },
@@ -26775,7 +24514,7 @@
     "/api/v1/handlers/realms/{realmName}/api-approvals" : {
       "get" : {
         "description" : "Never shows a credential value.",
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "description" : "Name of the admitted Realm",
           "in" : "path",
@@ -26983,6 +24722,46 @@
         "tags" : [ "Realm API approvals" ]
       }
     },
+    "/api/v1/handlers/save" : {
+      "post" : {
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandlerSaveRequest"
+              }
+            }
+          },
+          "description" : "The handler to create, or to replace when the caller's world already has one of that `name`; persisted only when `source` passes the tsc gate, else `ok: false` with the reason. `signalType` `*` (the default) means no signal trigger, `schedule` is an optional 6-field cron expression, `autonomous` marks a handler that writes, and `inputTypeNames` with `outputTypeName` make it planner-chainable. A blank `description` falls back to the name",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerMutationResponse"
+                }
+              }
+            },
+            "description" : "Whether it was persisted, and the server's own sentence about it"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Create or update a handler, gated on TypeScript compilation",
+        "tags" : [ "Handlers" ]
+      }
+    },
     "/api/v1/handlers/set-enabled" : {
       "post" : {
         "description" : "Adopting a realm-shipped handler that writes. Scoped to the authenticated user's world; no parameter can name another.",
@@ -27015,6 +24794,16 @@
             },
             "description" : "Set"
           },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
           "404" : {
             "content" : {
               "application/json" : {
@@ -27027,6 +24816,92 @@
           }
         },
         "summary" : "Switch a handler in your own world on or off",
+        "tags" : [ "Handlers" ]
+      }
+    },
+    "/api/v1/handlers/set-schedule" : {
+      "post" : {
+        "operationId" : "setSchedule",
+        "parameters" : [ {
+          "description" : "Name of the handler to schedule, as listed by POST /handlers/list. Not checked against the world: an unknown name is recorded and reported as set",
+          "in" : "query",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Spring 6-field cron expression (seconds minutes hours day-of-month month day-of-week) recorded as this user's schedule for the handler; not validated here. Optional: omitted or blank clears the per-user schedule, keeping the handler's enabled state",
+          "in" : "query",
+          "name" : "schedule",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerScheduleResponse"
+                }
+              }
+            },
+            "description" : "The schedule now in force, or null when cleared"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Set or clear a per-user cron schedule for a handler",
+        "tags" : [ "Handlers" ]
+      }
+    },
+    "/api/v1/handlers/validate" : {
+      "post" : {
+        "operationId" : "validate_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandlerValidateRequest"
+              }
+            }
+          },
+          "description" : "The TypeScript handler body in `source`, type-checked by the same tsc gate a save applies. Nothing is saved or run",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerValidateResponse"
+                }
+              }
+            },
+            "description" : "The tsc verdict, with its errors in source coordinates"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Type-check a handler body without saving or running it",
         "tags" : [ "Handlers" ]
       }
     },
@@ -27353,6 +25228,785 @@
         "tags" : [ "Images" ]
       }
     },
+    "/api/v1/kg/annotations/dry-run" : {
+      "post" : {
+        "operationId" : "dryRun",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnnotateDryRunRequest"
+              }
+            }
+          },
+          "description" : "The annotation statement to validate and select with, writing nothing: a read prefix, `WITH DISTINCT <target> ORDER BY … LIMIT n`, then exactly one `SET <target>.<property> = <value>` on a property the world declares annotatable. `params` binds the statement's `$name` parameters and may be omitted. 409 when the statement falls outside that grammar",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgAnnotationDryRunResponse"
+                }
+              }
+            },
+            "description" : "The frozen plan and the diffs it would write"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Plan rejected, expired, or frozen for another user"
+          }
+        },
+        "summary" : "Freeze an annotation plan: validate and select matching nodes, writing nothing",
+        "tags" : [ "KG Annotations" ]
+      }
+    },
+    "/api/v1/kg/annotations/{planId}/apply" : {
+      "post" : {
+        "operationId" : "apply",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The `planId` a dry-run returned. One-shot: a second apply, an unknown id, a plan past its `expiresAt` (300 seconds by default) or one frozen for another user or world is a 409",
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgAnnotationOutcomeResponse"
+                }
+              }
+            },
+            "description" : "The outcome: committed counts and post-images"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Plan rejected, expired, or frozen for another user"
+          }
+        },
+        "summary" : "Apply a frozen annotation plan once, returning committed counts and post-images",
+        "tags" : [ "KG Annotations" ]
+      }
+    },
+    "/api/v1/kg/annotations/{planId}/undo" : {
+      "post" : {
+        "operationId" : "undo",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The `planId` of an applied plan, looked up in the acting user's annotation audit journal for this world rather than the plan store, so it works after the plan is consumed or expired; 409 when nothing under it is left to undo",
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgAnnotationOutcomeResponse"
+                }
+              }
+            },
+            "description" : "The outcome: what the undo reverted"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Plan rejected, expired, or frozen for another user"
+          }
+        },
+        "summary" : "Conditionally undo an applied plan; a later edit wins and reports as a conflict",
+        "tags" : [ "KG Annotations" ]
+      }
+    },
+    "/api/v1/kg/ask" : {
+      "post" : {
+        "description" : "`scope` names a declared scope (a focus) to answer WITHIN: generation and view selection see only that scope's realms, plus the spine. Not a captured query scope. Omitted, the question's own words decide what is shown; the whole world never is.",
+        "operationId" : "ask",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph.",
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgAskRequest"
+              }
+            }
+          },
+          "description" : "The natural-language question, in `question`: Cypher is generated for it (within `scope` when one is given), run scoped to the acting user, and answered with the rows, the Cypher that produced them and what it cost",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgQueryResult"
+                }
+              }
+            },
+            "description" : "The answer, with the cypher that produced it and what it cost"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgUnknownScopeResponse"
+                }
+              }
+            },
+            "description" : "Unknown scope; the declared names travel with the refusal"
+          }
+        },
+        "summary" : "Answer a natural-language question by generating and executing scoped Cypher",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/ask/scopes" : {
+      "get" : {
+        "operationId" : "askScopes",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/KgAskScopeInfo"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The world's declared scopes; empty when none are declared"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "List the named scopes the acting user's asks can be narrowed to",
+        "tags" : [ "Virtual Cypher" ]
+      },
+      "post" : {
+        "operationId" : "createAskScope",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgCreateScopeRequest"
+              }
+            }
+          },
+          "description" : "The scope to declare: `name`, a slug matching `[a-z0-9][a-z0-9-]*` (otherwise a 400; a name already declared is a 409), an optional `description`, and `realms`, at least one and every one installed or a 400 naming the unknown ones. Written as a world-tier focus and the world refreshed, so `scope=<name>` is accepted at once",
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgAskScopeInfo"
+                }
+              }
+            },
+            "description" : "The scope as declared; `scope=<name>` accepts it immediately"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgBadRealmsResponse"
+                }
+              }
+            },
+            "description" : "Bad name grammar, no realms, or realms not installed"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "A scope with that name already exists"
+          }
+        },
+        "summary" : "Create a named scope (a world-tier focus) asks can be narrowed to",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/ask/scopes/{name}" : {
+      "delete" : {
+        "operationId" : "deleteAskScope",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The world-tier scope to delete, by the name `GET /ask/scopes` lists it under. A realm-shipped scope is refused with 409",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgAskScopeInfo"
+                }
+              }
+            },
+            "description" : "The scope as it was before deletion"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgUnknownScopeResponse"
+                }
+              }
+            },
+            "description" : "Unknown scope; the declared names travel with the refusal"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "The scope is realm-shipped and is removed with its realm"
+          }
+        },
+        "summary" : "Delete a world-tier named scope",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/derive" : {
+      "post" : {
+        "description" : "The rule set's derived label is visible to the query as an ordinary label; nothing persists. Invalid rule sets are refused with the validator's messages.",
+        "operationId" : "derive",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgDeriveRequest"
+              }
+            }
+          },
+          "description" : "The rule set to evaluate for this one query, and the query that reads it: `cypher` (sees the derived label as an ordinary label), `derives` (the label the rules conclude), `rules` (each a `derive` head pattern and a RETURN-less Cypher `from` body), and optionally `name` (default `adhoc/<derives>`), `description`, `paramSpecs` (declared bind variables, referenced as `$name` in rule bodies), `params` (values for them; the whole map also binds the outer query) and `requires` (materialization demands run before the rules). Rule bodies are scoped to the acting user and nothing persists. An invalid rule set, a body label the world does not know, or a param that does not resolve answers 400",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgDeriveResponse"
+                }
+              }
+            },
+            "description" : "The query result over the derived overlay"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "The rule set failed validation; `error` carries every violation"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "Execute Cypher with a caller-supplied DERIVE rule set evaluated for this query only",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/examples" : {
+      "get" : {
+        "description" : "The examples this world ships — default-world's, the world's own and each installed realm's — and whether to show them over an empty editor. `show` is false once the person has dismissed them, saved a view of their own, or written `threshold` distinct queries of their own in Query Studio; `hiddenBecause` says which. Every example is returned either way, for a client that shows them on request.",
+        "operationId" : "queryExamples",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueryExamplesResponse"
+                }
+              }
+            },
+            "description" : "The examples and the verdict on offering them"
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          }
+        },
+        "summary" : "Query Studio's starter queries, and whether to offer them",
+        "tags" : [ "Virtual Cypher (user)" ]
+      }
+    },
+    "/api/v1/kg/examples/dismissed" : {
+      "put" : {
+        "description" : "Recorded once for the person, in their world, so another browser or another day does not bring the examples back. `dismissed: false` forgets the dismissal, and a reached query count with it; a saved view still hides them. Answers the examples and the new verdict.",
+        "operationId" : "dismissQueryExamples",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QueryExamplesDismissRequest"
+              }
+            }
+          },
+          "description" : "`dismissed: true` to stop offering the examples unasked; `false` to offer them again",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueryExamplesResponse"
+                }
+              }
+            },
+            "description" : "The examples and the verdict after the change"
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          }
+        },
+        "summary" : "Stop offering the examples to this person, or offer them again",
+        "tags" : [ "Virtual Cypher (user)" ]
+      }
+    },
+    "/api/v1/kg/execute" : {
+      "post" : {
+        "description" : "Three modes: background=true returns a run handle immediately and may park awaiting input; waitSeconds=N watches for that long then returns a run handle; with neither, the call is fully synchronous.",
+        "operationId" : "execute",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Return a run handle immediately instead of waiting, and allow the run to park awaiting input.",
+          "in" : "query",
+          "name" : "background",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Watch the run for this many seconds, then return a handle if it has not finished. Omitted with background=false means wait indefinitely.",
+          "in" : "query",
+          "name" : "waitSeconds",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgExecuteRequest"
+              }
+            }
+          },
+          "description" : "The Cypher to run, in `cypher`, scoped to the acting user. With `params`, each `$name` is first substituted from `args` merged over its default (a bad argument or declaration is a 400). `captureAs` also keeps the result set as that named scope and is synchronous-only: sent with `background=true` or `waitSeconds` it is a 400. `surface: studio` records the statement in the query log as one written in Query Studio, which is what counts toward retiring its starter examples",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/KgQueryResult"
+                  }, {
+                    "$ref" : "#/components/schemas/KgBackgroundHandle"
+                  } ]
+                }
+              }
+            },
+            "description" : "A finished result, or a run handle when `background=true`"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Bad params or args, or captureAs with background/waitSeconds"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "Execute verbatim Cypher through the virtual-cypher engine, synchronously, watched, or in the background",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/generate" : {
+      "post" : {
+        "operationId" : "generate",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph.",
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgGenerateRequest"
+              }
+            }
+          },
+          "description" : "The question, in `question`, and `preferViews` (default true): a question a saved view answers comes back as that view's invocation with `view` set, and no model is asked. The catalogue is skipped under `scope` or with `preferViews: false`, and Cypher is then generated and validated, never run",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgGenerateResponse"
+                }
+              }
+            },
+            "description" : "The generated cypher, its verdict, and what the engine will do"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Generation failed"
+          }
+        },
+        "summary" : "Generate Cypher and an execution explanation for a question, without running it",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
     "/api/v1/kg/graph-facts/refresh" : {
       "post" : {
         "description" : "Recomputes only if the graph the fact reads changed (or `force` is set), writes the derived results into the caller's own scope, and names only the communities that changed. Answers what was decided and why, what changed, and the top results.",
@@ -27414,168 +26068,19 @@
         "tags" : [ "Graph facts" ]
       }
     },
-    "/api/v1/kg/studio/examples" : {
-      "get" : {
-        "description" : "The examples this world ships — default-world's, the world's own and each installed realm's — and whether to show them over an empty editor. `show` is false once the person has dismissed them, saved a view of their own, or written `threshold` distinct queries of their own in Query Studio; `hiddenBecause` says which. Every example is returned either way, for a client that shows them on request.",
-        "operationId" : "queryExamples",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/QueryExamplesResponse"
-                }
-              }
-            },
-            "description" : "The examples and the verdict on offering them"
-          },
-          "401" : {
-            "description" : "Not authenticated"
-          }
-        },
-        "summary" : "Query Studio's starter queries, and whether to offer them",
-        "tags" : [ "Virtual Cypher (user)" ]
-      }
-    },
-    "/api/v1/kg/studio/examples/dismissed" : {
-      "put" : {
-        "description" : "Recorded once for the person, in their world, so another browser or another day does not bring the examples back. `dismissed: false` forgets the dismissal, and a reached query count with it; a saved view still hides them. Answers the examples and the new verdict.",
-        "operationId" : "dismissQueryExamples",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/QueryExamplesDismissRequest"
-              }
-            }
-          },
-          "description" : "`dismissed: true` to stop offering the examples unasked; `false` to offer them again",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/QueryExamplesResponse"
-                }
-              }
-            },
-            "description" : "The examples and the verdict after the change"
-          },
-          "401" : {
-            "description" : "Not authenticated"
-          }
-        },
-        "summary" : "Stop offering the examples to this person, or offer them again",
-        "tags" : [ "Virtual Cypher (user)" ]
-      }
-    },
-    "/api/v1/kg/studio/execute" : {
+    "/api/v1/kg/kill/{runId}" : {
       "post" : {
-        "operationId" : "studioExecute",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgExecuteRequest"
-              }
-            }
-          },
-          "description" : "The Cypher to run, in `cypher`, scope-rewritten to the caller and run synchronously. With `params`, each `$name` is first substituted from `args` merged over its default (a bad argument or declaration is a 400); with `captureAs`, the result set is also kept as that named scope, listed by `GET /kg/studio/scopes`. `surface: studio` records the statement in the query log as one written in Query Studio, which is what counts toward retiring its starter examples",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgQueryResult"
-                }
-              }
-            },
-            "description" : "The finished result"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Bad params or args"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "not authenticated"
-          }
-        },
-        "summary" : "Execute verbatim Cypher through the virtual-cypher engine, synchronously",
-        "tags" : [ "Virtual Cypher (user)" ]
-      }
-    },
-    "/api/v1/kg/studio/generate" : {
-      "post" : {
-        "operationId" : "studioGenerate",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KgAskRequest"
-              }
-            }
-          },
-          "description" : "The natural-language question, in `question`. Cypher is written for it and validated against the caller's schema, regenerating on failure, but never run; saved views are not consulted first as they are on the admin `/admin/kg/generate`",
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgGenerateResponse"
-                }
-              }
-            },
-            "description" : "The generated cypher, its verdict, and what the engine will do"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "not authenticated"
-          },
-          "500" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KgErrorResponse"
-                }
-              }
-            },
-            "description" : "Generation failed"
-          }
-        },
-        "summary" : "Generate Cypher and an execution explanation for a question, without running it",
-        "tags" : [ "Virtual Cypher (user)" ]
-      }
-    },
-    "/api/v1/kg/studio/kill/{runId}" : {
-      "post" : {
-        "operationId" : "studioKill",
+        "operationId" : "kill",
         "parameters" : [ {
-          "description" : "The run's id, as `GET /kg/studio/runs` lists it (the `queryId` its SSE stream carries); a run that has settled or is not the caller's answers `killed: false`",
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The run handle returned by a background or timed-out execution.",
           "in" : "path",
           "name" : "runId",
           "required" : true,
@@ -27602,16 +26107,183 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           }
         },
         "summary" : "Cancel an in-flight run by id (owner-guarded)",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "tags" : [ "Virtual Cypher" ]
       }
     },
-    "/api/v1/kg/studio/refine" : {
+    "/api/v1/kg/plan" : {
       "post" : {
-        "operationId" : "studioRefine",
+        "description" : "Introspects, plans, compiles and quotes. No step runs, no model is called and no source is read, so it is safe to call as the goal is typed — except that a `question` costs the one model call that writes its goal. Unreachable goals, ties and refusals are 200 answers, not errors.",
+        "operationId" : "planGoal",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgPlanRequest"
+              }
+            }
+          },
+          "description" : "Exactly one of `goal`, the final Cypher query to answer, or `question`, the same in plain English (one model call writes its goal); and optionally `inputs`, keyed by name: `{\"notes\": {\"type\": \"text\", \"value\": \"...\"}}` for text a view reads with ai.fromText, `{\"account\": {\"type\": \"CustomerAccount\", \"value\": \"acme.com\"}}` for one entity of a spine, or `{\"limit\": {\"type\": \"value\", \"value\": \"10\"}}` for the plain parameter it is named after. An input of any other type, or with a blank value, is answered as `refused`.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanAnswer"
+                }
+              }
+            },
+            "description" : "The plan, or why there is none: `outcome` says which"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Neither or both of `goal` and `question` were given"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "Plan a goal over the acting user's views and rules, without running anything",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/plan/run" : {
+      "post" : {
+        "description" : "Plans exactly as `/plan` does and, when the outcome is `planned`, executes the compiled statement through the same path views and queries take, adding its rows and warnings. Any other outcome comes back unchanged and nothing runs.",
+        "operationId" : "runGoalPlan",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgPlanRequest"
+              }
+            }
+          },
+          "description" : "Exactly one of `goal`, the final Cypher query to answer, or `question`, the same in plain English (one model call writes its goal); and optionally `inputs`, keyed by name: `{\"notes\": {\"type\": \"text\", \"value\": \"...\"}}` for text a view reads with ai.fromText, `{\"account\": {\"type\": \"CustomerAccount\", \"value\": \"acme.com\"}}` for one entity of a spine, or `{\"limit\": {\"type\": \"value\", \"value\": \"10\"}}` for the plain parameter it is named after. An input of any other type, or with a blank value, is answered as `refused`.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanAnswer"
+                }
+              }
+            },
+            "description" : "The plan with the run's rows and warnings, or why there is none"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Neither or both of `goal` and `question` were given"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "Plan a goal and run the compiled statement as the acting user",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/refine" : {
+      "post" : {
+        "operationId" : "refine",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph.",
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -27620,7 +26292,7 @@
               }
             }
           },
-          "description" : "The current, possibly hand-edited Cypher in `cypher` and what to change about it in `instruction`; the revision is validated but never run, and the response's `question` echoes the instruction",
+          "description" : "The current, possibly hand-edited Cypher in `cypher` and what to change about it in `instruction`; the revision is written within `scope` when one is given, validated but never run, and the response's `question` echoes the instruction",
           "required" : true
         },
         "responses" : {
@@ -27642,7 +26314,17 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           },
           "500" : {
             "content" : {
@@ -27656,12 +26338,21 @@
           }
         },
         "summary" : "Revise existing Cypher per an instruction, without running it",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "tags" : [ "Virtual Cypher" ]
       }
     },
-    "/api/v1/kg/studio/runs" : {
+    "/api/v1/kg/runs" : {
       "get" : {
-        "operationId" : "studioRuns",
+        "operationId" : "runs_1",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -27674,7 +26365,7 @@
                 }
               }
             },
-            "description" : "The caller's in-flight runs, newest first"
+            "description" : "The acting user's in-flight runs, newest first"
           },
           "401" : {
             "content" : {
@@ -27684,16 +26375,198 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           }
         },
-        "summary" : "List the caller's in-flight virtual-cypher runs",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "summary" : "List the acting user's in-flight virtual-cypher runs",
+        "tags" : [ "Virtual Cypher" ]
       }
     },
-    "/api/v1/kg/studio/schema" : {
+    "/api/v1/kg/runs/{runId}" : {
       "get" : {
-        "operationId" : "studioSchema",
+        "operationId" : "run_7",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The run handle returned by a background or timed-out execution.",
+          "in" : "path",
+          "name" : "runId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgRunState"
+                }
+              }
+            },
+            "description" : "The run's state, with its result once settled"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No such run or not yours"
+          }
+        },
+        "summary" : "Get the state and, once settled, the result of a background run",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/runs/{runId}/answer" : {
+      "post" : {
+        "operationId" : "answer",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The run handle returned by a background or timed-out execution.",
+          "in" : "path",
+          "name" : "runId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgAnswerRequest"
+              }
+            }
+          },
+          "description" : "The owner's pick, in `choice`: one of the options the parked run's question offers — `proceed`, `narrow`, `background` or `cancel` for a cost-gate park, or the offered values for any other question — matched trimmed and case-insensitively; anything else is a 400 listing the accepted values. `proceed` and `background` resume the run; `narrow` and `cancel` settle it CANCELLED without running",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgAnswerAccepted"
+                }
+              }
+            },
+            "description" : "The choice was accepted; the run's new state travels back"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgBadChoiceResponse"
+                }
+              }
+            },
+            "description" : "Unknown choice"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No such run or not yours"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgRunConflictResponse"
+                }
+              }
+            },
+            "description" : "Run not awaiting input"
+          }
+        },
+        "summary" : "Answer a run parked awaiting input: proceed, narrow, background or cancel",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/schema" : {
+      "get" : {
+        "operationId" : "schema",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -27713,16 +26586,99 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           }
         },
-        "summary" : "The caller's own graph schema — labels, properties, relationship triples",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "summary" : "The acting user's graph schema — labels, properties, relationship triples",
+        "tags" : [ "Virtual Cypher" ]
       }
     },
-    "/api/v1/kg/studio/scopes" : {
+    "/api/v1/kg/schema/{label}/{property}/values" : {
       "get" : {
-        "operationId" : "studioScopes",
+        "operationId" : "propertyValues",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The node label to read the property from.",
+          "in" : "path",
+          "name" : "label",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The property name on that label.",
+          "in" : "path",
+          "name" : "property",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgPropertyValuesResponse"
+                }
+              }
+            },
+            "description" : "The value domain in one of its three states"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "The legal values of a property: the set, or its size when too wide, or why it cannot be enumerated",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/scopes" : {
+      "get" : {
+        "operationId" : "list_13",
+        "parameters" : [ {
+          "description" : "Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -27742,18 +26698,26 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal and no resolvable username"
           }
         },
-        "summary" : "List the caller's live captured scopes, newest first",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "summary" : "List the acting user's live captured scopes, newest first",
+        "tags" : [ "KG Scopes" ]
       }
     },
-    "/api/v1/kg/studio/scopes/{name}" : {
+    "/api/v1/kg/scopes/{name}" : {
       "delete" : {
-        "operationId" : "studioDeleteScope",
+        "operationId" : "delete_4",
         "parameters" : [ {
-          "description" : "The captured scope's name, as given in `captureAs` and listed by `GET /kg/studio/scopes`; an unknown or expired name is not an error and answers `deleted: false`",
+          "description" : "Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The scope's name as given in `captureAs` (the identifier referenced as `$name` in a query, without the `$`), among the acting user's scopes; a name that matches nothing answers `deleted: false`, not an error",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -27770,7 +26734,7 @@
                 }
               }
             },
-            "description" : "Whether anything was deleted"
+            "description" : "Whether anything was deleted — false is an honest no-op, not an error"
           },
           "401" : {
             "content" : {
@@ -27780,18 +26744,26 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal and no resolvable username"
           }
         },
-        "summary" : "Delete one of the caller's captured scopes",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "summary" : "Delete a captured scope",
+        "tags" : [ "KG Scopes" ]
       }
     },
-    "/api/v1/kg/studio/scopes/{name}/pin" : {
+    "/api/v1/kg/scopes/{name}/pin" : {
       "post" : {
-        "operationId" : "studioPinScope",
+        "operationId" : "pin",
         "parameters" : [ {
-          "description" : "The captured scope's name, as listed by `GET /kg/studio/scopes`; pinning removes its expiry, and a name with no live scope behind it is a 404",
+          "description" : "Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The scope's name as given in `captureAs` (the identifier referenced as `$name` in a query, without the `$`), among the acting user's scopes; 404 when there is no such live scope, including one that has already expired",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -27818,7 +26790,7 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal and no resolvable username"
           },
           "404" : {
             "content" : {
@@ -27828,16 +26800,25 @@
                 }
               }
             },
-            "description" : "No such scope"
+            "description" : "No such scope (or it already expired)"
           }
         },
-        "summary" : "Pin one of the caller's captured scopes",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "summary" : "Pin a captured scope: clear its expiry so it survives until explicitly deleted",
+        "tags" : [ "KG Scopes" ]
       }
     },
-    "/api/v1/kg/studio/validate" : {
+    "/api/v1/kg/validate" : {
       "post" : {
-        "operationId" : "studioValidate",
+        "operationId" : "validate",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -27846,7 +26827,7 @@
               }
             }
           },
-          "description" : "The Cypher to check, in `cypher`, preflighted against the caller's schema exactly as strict execution would; only `cypher` is read, so `params`/`args` are not substituted and `captureAs` is ignored",
+          "description" : "The Cypher to check, in `cypher`, against the acting user's schema with the same preflight strict execution runs; only `cypher` is read, so `params`/`args` are not substituted and `captureAs` is ignored",
           "required" : true
         },
         "responses" : {
@@ -27868,16 +26849,35 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           }
         },
         "summary" : "Validate Cypher against the schema without executing it",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "tags" : [ "Virtual Cypher" ]
       }
     },
-    "/api/v1/kg/studio/views" : {
+    "/api/v1/kg/views" : {
       "get" : {
-        "operationId" : "studioViews",
+        "operationId" : "views_1",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -27900,14 +26900,33 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           }
         },
-        "summary" : "List the caller's saved views with their cache state",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "summary" : "List the acting user's saved views with their cache state",
+        "tags" : [ "Virtual Cypher" ]
       },
       "post" : {
-        "operationId" : "studioSaveView",
+        "operationId" : "saveView",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -27916,7 +26935,7 @@
               }
             }
           },
-          "description" : "The view to store in the caller's world: `name`, `cypher` and an optional `description`. `params` declares the `$name` bind variables the body uses (an absent default makes the argument required on invocation); `materialized` caches the result for `ttl` (default `1h`) under `outputLabel`, or as a row snapshot when that is omitted, and cannot be combined with `params`. The body is preflighted with defaults substituted before it is stored; a same-named view the caller saved is replaced, and a name a shipped view owns is a 400",
+          "description" : "The view to store in the acting user's world: `name`, `cypher` (or `goal`, for a goal view) and an optional `description`. `params` declares the `$name` bind variables the body uses (an absent default makes the argument required on invocation); `materialized` caches the result for `ttl` (default `1h`) under `outputLabel`, or as a row snapshot when that is omitted, and cannot be combined with `params`. The body is preflighted with defaults substituted before it is stored; a body written against captured scopes is stored with them inlined, which `savedCypher` then shows. A same-named view the user saved is replaced; a name a shipped view owns is a 400",
           "required" : true
         },
         "responses" : {
@@ -27948,18 +26967,36 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           }
         },
-        "summary" : "Save a user-authored view (optionally parameterized) into the caller's world",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "summary" : "Save a user-authored view (optionally parameterized) into the acting user's world",
+        "tags" : [ "Virtual Cypher" ]
       }
     },
-    "/api/v1/kg/studio/views/{name}" : {
+    "/api/v1/kg/views/{name}" : {
       "delete" : {
-        "operationId" : "studioDeleteView",
+        "operationId" : "deleteView",
         "parameters" : [ {
-          "description" : "The name of a view the caller saved, as `GET /kg/studio/views` lists it; a shipped or realm view is not the caller's to remove and, like an unknown name, is a 404",
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The view's name, as `GET /views` lists it.",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -27986,7 +27023,17 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           },
           "404" : {
             "content" : {
@@ -27999,15 +27046,99 @@
             "description" : "No saved view of that name"
           }
         },
-        "summary" : "Delete a user-authored view from the caller's world",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "summary" : "Delete a user-authored view from the acting user's world",
+        "tags" : [ "Virtual Cypher" ]
       }
     },
-    "/api/v1/kg/studio/views/{name}/invocation" : {
+    "/api/v1/kg/views/{name}/contract" : {
       "post" : {
-        "operationId" : "studioViewInvocation",
+        "operationId" : "generateViewContract",
         "parameters" : [ {
-          "description" : "The view's name, as `GET /kg/studio/views` lists it — a world or realm view, saved or shipped; no view of that name is a 404",
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The view's name, as `GET /views` lists it.",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgGenerateContractRequest"
+              }
+            }
+          },
+          "description" : "Optional; omitted is a declaration-only preview that reads no data and writes nothing. `sample` runs the view under a row cap (with `args` for a parameterized view) to infer types; `persist` writes the draft into the world; `bind` also pins the view to it in `observe` mode and needs `persist`. Each defaults to false"
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgGenerateContractResponse"
+                }
+              }
+            },
+            "description" : "The drafted contract and what was done with it"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgContractRefusal"
+                }
+              }
+            },
+            "description" : "The view's output shape is not contractable, or the draft could not be saved"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "Draft an ODCS contract for a saved view, optionally sampling, saving and binding it",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/views/{name}/invocation" : {
+      "post" : {
+        "operationId" : "viewInvocation",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The view's name, as `GET /views` lists it.",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -28023,7 +27154,7 @@
               }
             }
           },
-          "description" : "Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty runs on the defaults. A missing required or uncoercible argument is a 400. Keys sent beside `args` rather than inside it are ignored here"
+          "description" : "Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty resolves it on the defaults. A missing required or uncoercible argument is a 400. Keys sent beside `args` rather than inside it are ignored here"
         },
         "responses" : {
           "200" : {
@@ -28054,7 +27185,17 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           },
           "404" : {
             "content" : {
@@ -28068,14 +27209,22 @@
           }
         },
         "summary" : "Return the runnable Cypher for a saved view invoked with the given arguments",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "tags" : [ "Virtual Cypher" ]
       }
     },
-    "/api/v1/kg/studio/views/{name}/refresh" : {
+    "/api/v1/kg/views/{name}/refresh" : {
       "post" : {
-        "operationId" : "studioRefreshView",
+        "operationId" : "refreshView",
         "parameters" : [ {
-          "description" : "The materialised view's name, as `GET /kg/studio/views` lists it; a regular or unknown view is not an error and answers `refreshed: false`",
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The view's name, as `GET /views` lists it.",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -28102,11 +27251,173 @@
                 }
               }
             },
-            "description" : "not authenticated"
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
           }
         },
         "summary" : "Force-recompute a materialised view's cache now, ignoring its TTL",
-        "tags" : [ "Virtual Cypher (user)" ]
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/views/{name}/replan" : {
+      "post" : {
+        "operationId" : "replanView",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The goal view's name, as `GET /views` lists it.",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgSaveViewResponse"
+                }
+              }
+            },
+            "description" : "The goal was planned and its compiled statement pinned; `savedCypher` is that statement"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgSaveViewRejection"
+                }
+              }
+            },
+            "description" : "Not a goal view, an unknown view, or a goal that no longer plans — unreachable, a tie, or refused"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "Replan a goal view over the world's current steps and pin the compiled statement",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
+    "/api/v1/kg/views/{name}/run" : {
+      "post" : {
+        "operationId" : "runView",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The view's name, as `GET /views` lists it.",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgInvokeViewRequest"
+              }
+            }
+          },
+          "description" : "Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty runs it on the defaults. A missing required or uncoercible argument is a 400, and so is any key sent beside `args` instead of inside it"
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgQueryResult"
+                }
+              }
+            },
+            "description" : "The view's rows, with any producer warnings"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Bad view arguments"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "Unknown view"
+          }
+        },
+        "summary" : "Run a saved view with the given arguments and return its rows",
+        "tags" : [ "Virtual Cypher" ]
       }
     },
     "/api/v1/learn/apis" : {
@@ -34527,7 +33838,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34319"
+    "url" : "http://localhost:38367"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
