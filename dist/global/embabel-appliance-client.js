@@ -215,8 +215,7 @@ var EmbabelApplianceClient = (() => {
   }
 
   // src/client/kg.ts
-  var KG = "/api/v1/admin/kg";
-  var USER_KG = "/api/v1/kg/studio";
+  var KG = "/api/v1/kg";
   var TIMEOUTS = {
     execute: 18e4,
     /* A dry run introspects, plans and quotes; it reads the graph for the quote and calls nothing else. */
@@ -254,14 +253,14 @@ var EmbabelApplianceClient = (() => {
      * Any signed-in user may ask, about themselves only.
      */
     examples() {
-      return this.transport.send({ method: "GET", path: `${USER_KG}/examples` });
+      return this.transport.send({ method: "GET", path: `${KG}/examples` });
     }
     /**
      * Stop offering the examples to this person (`true`), or offer them again (`false`). Recorded
      * once for the person by the appliance, so another browser or another day does not undo it.
      */
     setExamplesDismissed(dismissed) {
-      return this.transport.send({ method: "PUT", path: `${USER_KG}/examples/dismissed`, body: { dismissed } });
+      return this.transport.send({ method: "PUT", path: `${KG}/examples/dismissed`, body: { dismissed } });
     }
     /**
      * The acting user's reachable schema — the SAME snapshot the preflight validates against, so
@@ -349,7 +348,7 @@ var EmbabelApplianceClient = (() => {
     userExecute(cypher, options = {}) {
       return this.transport.send({
         method: "POST",
-        path: `${USER_KG}/execute`,
+        path: `${KG}/execute`,
         body: executeBody(cypher, options),
         timeoutMs: TIMEOUTS.execute
       });
@@ -1420,7 +1419,7 @@ var EmbabelApplianceClient = (() => {
   };
 
   // src/client/handlers.ts
-  var HANDLERS = "/api/v1/admin/handlers";
+  var HANDLERS = "/api/v1/handlers";
   var TIMEOUTS2 = {
     dryRun: 18e4,
     generate: 12e4,

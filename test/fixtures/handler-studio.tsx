@@ -61,7 +61,7 @@ const services: HandlerStudioServices = {
         }
       }
       note(`${name}: ${enabled ? 'watching' : 'stood down'}`)
-      return ok({ ok: true, name, enabled })
+      return ok({ status: 'ok' as const, ok: true, name, enabled })
     },
     delete: async () => ok({ ok: true, message: 'deleted' }),
   },

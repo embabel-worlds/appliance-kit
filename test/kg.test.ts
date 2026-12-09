@@ -29,17 +29,18 @@ const client = (reply: unknown = {}) => {
 }
 
 describe('KgClient request shaping', () => {
-  it('reads the schema', async () => {
+  /* The user tree: the admin one refuses anybody without the admin role, and an editor needs the schema. */
+  it('reads the schema from the signed-in user\'s tree', async () => {
     const { kg, transport } = client()
     await kg.schema()
-    assert.deepEqual(transport.last, { method: 'GET', path: '/api/v1/admin/kg/schema' })
+    assert.deepEqual(transport.last, { method: 'GET', path: '/api/v1/kg/schema' })
   })
 
   it('validates without executing', async () => {
     const { kg, transport } = client()
     await kg.validate('MATCH (n) RETURN n')
     assert.equal(transport.last.method, 'POST')
-    assert.equal(transport.last.path, '/api/v1/admin/kg/validate')
+    assert.equal(transport.last.path, '/api/v1/kg/validate')
     assert.deepEqual(transport.last.body, { cypher: 'MATCH (n) RETURN n' })
   })
 
@@ -72,9 +73,9 @@ describe('KgClient request shaping', () => {
   it('reads the starter examples and records a dismissal on the signed-in user\'s own surface', async () => {
     const { kg, transport } = client()
     await kg.examples()
-    assert.deepEqual(transport.last, { method: 'GET', path: '/api/v1/kg/studio/examples' })
+    assert.deepEqual(transport.last, { method: 'GET', path: '/api/v1/kg/examples' })
     await kg.setExamplesDismissed(true)
-    assert.deepEqual(transport.last, { method: 'PUT', path: '/api/v1/kg/studio/examples/dismissed', body: { dismissed: true } })
+    assert.deepEqual(transport.last, { method: 'PUT', path: '/api/v1/kg/examples/dismissed', body: { dismissed: true } })
   })
 
   it('asks for a background run', async () => {
@@ -105,7 +106,7 @@ describe('KgClient request shaping', () => {
     await kg.userExecute('MATCH (n) RETURN n LIMIT $limit', { params: { limit: { type: 'int', default: 10 } }, args: { limit: '5' } })
     assert.deepEqual(transport.last, {
       method: 'POST',
-      path: '/api/v1/kg/studio/execute',
+      path: '/api/v1/kg/execute',
       body: {
         cypher: 'MATCH (n) RETURN n LIMIT $limit',
         params: { limit: { type: 'int', default: 10 } },
@@ -118,10 +119,10 @@ describe('KgClient request shaping', () => {
   it('encodes run and view names into the path', async () => {
     const { kg, transport } = client()
     await kg.run('run/with slash')
-    assert.equal(transport.last.path, '/api/v1/admin/kg/runs/run%2Fwith%20slash')
+    assert.equal(transport.last.path, '/api/v1/kg/runs/run%2Fwith%20slash')
 
     await kg.deleteView('my view')
-    assert.equal(transport.last.path, '/api/v1/admin/kg/views/my%20view')
+    assert.equal(transport.last.path, '/api/v1/kg/views/my%20view')
     assert.equal(transport.last.method, 'DELETE')
   })
 
@@ -134,7 +135,7 @@ describe('KgClient request shaping', () => {
   it('answers a parked run', async () => {
     const { kg, transport } = client()
     await kg.answer('r1', 'proceed')
-    assert.equal(transport.last.path, '/api/v1/admin/kg/runs/r1/answer')
+    assert.equal(transport.last.path, '/api/v1/kg/runs/r1/answer')
     assert.deepEqual(transport.last.body, { choice: 'proceed' })
   })
 })
@@ -180,7 +181,7 @@ describe('the two shapes /execute can answer with', () => {
       error: null,
       cypher: 'MATCH (n) RETURN n',
       rows: [],
-      run: { runId: 'r9', state: 'RUNNING', poll: '/api/v1/admin/kg/runs/r9' },
+      run: { runId: 'r9', state: 'RUNNING', poll: '/api/v1/kg/runs/r9' },
     })
     const outcome = await kg.execute('MATCH (n) RETURN n', { waitSeconds: 5 })
     assert.ok(outcome.ok)
@@ -200,7 +201,7 @@ describe('KgClient — the later additions', () => {
   it('refines from the existing cypher rather than regenerating around it', async () => {
     const { kg, transport } = client()
     await kg.refine('MATCH (n) RETURN n', 'only since March')
-    assert.equal(transport.last.path, '/api/v1/admin/kg/refine')
+    assert.equal(transport.last.path, '/api/v1/kg/refine')
     assert.deepEqual(transport.last.body, { cypher: 'MATCH (n) RETURN n', instruction: 'only since March' })
     assert.equal(transport.last.timeoutMs, 120_000)
   })
@@ -210,20 +211,20 @@ describe('KgClient — the later additions', () => {
     await kg.propertyValues('Person', 'role')
     assert.deepEqual(transport.last, {
       method: 'GET',
-      path: '/api/v1/admin/kg/schema/Person/role/values',
+      path: '/api/v1/kg/schema/Person/role/values',
     })
   })
 
   it('encodes a label that would otherwise open a new path segment', async () => {
     const { kg, transport } = client()
     await kg.propertyValues('Odd/Label', 'a b')
-    assert.equal(transport.last.path, '/api/v1/admin/kg/schema/Odd%2FLabel/a%20b/values')
+    assert.equal(transport.last.path, '/api/v1/kg/schema/Odd%2FLabel/a%20b/values')
   })
 
   it('runs a view in one call, with the execute budget', async () => {
     const { kg, transport } = client()
     await kg.runView('recent-prs', { since: '2026-03-01' })
-    assert.equal(transport.last.path, '/api/v1/admin/kg/views/recent-prs/run')
+    assert.equal(transport.last.path, '/api/v1/kg/views/recent-prs/run')
     assert.deepEqual(transport.last.body, { args: { since: '2026-03-01' } })
     assert.equal(transport.last.timeoutMs, 180_000)
   })
@@ -261,11 +262,36 @@ describe('isBackgroundHandle identifies the handle, not the absence of a result'
   })
 })
 
+/*
+ * The appliance refuses its admin tree to anyone without the role, so a client that sent a
+ * signed-in user's own query there would be a studio most people cannot use. Every way of running
+ * one is checked, because the parked modes were once the exception.
+ */
+describe('KgClient runs a query outside the admin tree', () => {
+  it('sends every kind of run to the one path every signed-in user is answered on', async () => {
+    const { kg, transport } = client()
+    for (const options of [undefined, { surface: 'studio' }, { background: true }, { waitSeconds: 5 }, { waitSeconds: 0 }] as const) {
+      await kg.execute('MATCH (n) RETURN n', options)
+      assert.equal(transport.last.path, '/api/v1/kg/execute')
+    }
+  })
+
+  it('lists and kills the caller\'s runs, and generates, on the same tree', async () => {
+    const { kg, transport } = client()
+    await kg.runs()
+    assert.deepEqual(transport.last, { method: 'GET', path: '/api/v1/kg/runs' })
+    await kg.kill('run 1')
+    assert.deepEqual(transport.last, { method: 'POST', path: '/api/v1/kg/kill/run%201' })
+    await kg.generate('who is overdue')
+    assert.equal(transport.last.path, '/api/v1/kg/generate')
+  })
+})
+
 describe('KgClient captured scopes', () => {
   it('sends captureAs in the body of a synchronous execute', async () => {
     const { kg, transport } = client()
     await kg.execute('MATCH (b:Bill) RETURN b', { captureAs: 'bills' })
-    assert.equal(transport.last.path, '/api/v1/admin/kg/execute')
+    assert.equal(transport.last.path, '/api/v1/kg/execute')
     assert.deepEqual(transport.last.body, { cypher: 'MATCH (b:Bill) RETURN b', captureAs: 'bills' })
     assert.deepEqual(transport.last.query, {})
   })
@@ -276,20 +302,20 @@ describe('KgClient captured scopes', () => {
     assert.deepEqual(transport.last.body, { cypher: 'MATCH (b:Bill) RETURN b' })
   })
 
-  it('lists, deletes and pins scopes on the guarded prefix', async () => {
+  it('lists, deletes and pins scopes in the signed-in user\'s tree, where their owner is allowed', async () => {
     const { kg, transport } = client()
     await kg.scopes()
-    assert.deepEqual(transport.last, { method: 'GET', path: '/api/v1/admin/kg/scopes' })
+    assert.deepEqual(transport.last, { method: 'GET', path: '/api/v1/kg/scopes' })
     await kg.deleteScope('overdue')
-    assert.deepEqual(transport.last, { method: 'DELETE', path: '/api/v1/admin/kg/scopes/overdue' })
+    assert.deepEqual(transport.last, { method: 'DELETE', path: '/api/v1/kg/scopes/overdue' })
     await kg.pinScope('overdue')
-    assert.deepEqual(transport.last, { method: 'POST', path: '/api/v1/admin/kg/scopes/overdue/pin' })
+    assert.deepEqual(transport.last, { method: 'POST', path: '/api/v1/kg/scopes/overdue/pin' })
   })
 
   it('escapes a scope name in the path', async () => {
     const { kg, transport } = client()
     await kg.deleteScope('a b')
-    assert.equal(transport.last.path, '/api/v1/admin/kg/scopes/a%20b')
+    assert.equal(transport.last.path, '/api/v1/kg/scopes/a%20b')
   })
 })
 
@@ -301,7 +327,7 @@ describe('KgClient planning', () => {
     await kg.plan('MATCH (i:Issue) RETURN i', inputs)
     assert.deepEqual(transport.last, {
       method: 'POST',
-      path: '/api/v1/admin/kg/plan',
+      path: '/api/v1/kg/plan',
       body: { goal: 'MATCH (i:Issue) RETURN i', inputs },
       timeoutMs: 30_000,
     })
@@ -310,7 +336,7 @@ describe('KgClient planning', () => {
   it('runs a plan on a separate route, with the execution budget', async () => {
     const { kg, transport } = client()
     await kg.runPlan('MATCH (i:Issue) RETURN i')
-    assert.equal(transport.last.path, '/api/v1/admin/kg/plan/run')
+    assert.equal(transport.last.path, '/api/v1/kg/plan/run')
     assert.deepEqual(transport.last.body, { goal: 'MATCH (i:Issue) RETURN i', inputs: {} })
     assert.equal(transport.last.timeoutMs, 180_000)
   })
@@ -318,7 +344,7 @@ describe('KgClient planning', () => {
   it('saves a goal view through the views endpoint, with the goal and no cypher', async () => {
     const { kg, transport } = client()
     await kg.saveGoalView({ name: 'UntrackedIssues', goal: 'MATCH (i:Issue) RETURN i' })
-    assert.equal(transport.last.path, '/api/v1/admin/kg/views')
+    assert.equal(transport.last.path, '/api/v1/kg/views')
     assert.deepEqual(transport.last.body, { name: 'UntrackedIssues', goal: 'MATCH (i:Issue) RETURN i' })
   })
 

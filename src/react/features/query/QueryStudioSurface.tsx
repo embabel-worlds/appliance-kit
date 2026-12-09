@@ -131,6 +131,8 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
   const reportCypher = useRef(onCypherChange)
   reportCypher.current = onCypherChange
   const [schema, setSchema] = useState<KgSchema | null>(null)
+  /* Why the schema is not there, when it is not: a refusal has to read as one, never as loading. */
+  const [schemaError, setSchemaError] = useState('')
   const [validity, setValidity] = useState<{ tone: 'ok' | 'error' | null; text: string; violations: string[] }>(
     { tone: null, text: '', violations: [] },
   )
@@ -172,6 +174,12 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
   /* Bumped whenever a capture lands, so the Scopes rail re-reads without owning the execute path. */
   const [scopesVersion, setScopesVersion] = useState(0)
   const [fillsVersion, setFillsVersion] = useState(0)
+  /*
+   * Fills are an operator's tool: the appliance serves them from its admin tree only, by design.
+   * So for somebody it refuses there is no Fill button, rather than one that answers "you are not
+   * allowed" when pressed. Known from the list the panel already fetches, not from a second call.
+   */
+  const [fillsRefused, setFillsRefused] = useState(false)
   /*
    * THE STARTER QUERIES, and whether to offer them (QueryExamples.tsx). `undefined` until the
    * appliance has answered, so the starter query below waits for the answer rather than landing
@@ -235,7 +243,12 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     const generation = ++schemaGeneration.current
     const outcome = await services.kg.schema()
     if (!active.current || generation !== schemaGeneration.current || schemaOwner !== owner) return
-    if (!isOk(outcome)) return
+    /*
+     * A failed fetch is said, and whatever schema was already showing stays: it is still the best
+     * there is to complete against, and the message beside it says it may be stale.
+     */
+    if (!isOk(outcome)) return setSchemaError(failureMessage(outcome, 'load the graph schema'))
+    setSchemaError('')
     setSchema(outcome.value)
     schemaBox.current = outcome.value
   }, [owner, services])
@@ -247,6 +260,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     validateSupported.current = true
     validatedCypher.current = null
     setSchema(null)
+    setSchemaError('')
     void loadSchema()
     const onFocus = (): void => void loadSchema()
     window.addEventListener('focus', onFocus)
@@ -333,9 +347,17 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     const outcome = await services.kg.validate(cypher)
     if (!active.current || generation !== validationGeneration.current || completeQuery(handle.getText()).cypher !== cypher) return
     if (!isOk(outcome)) {
-      if (isAbsent(outcome)) validateSupported.current = false
       validatedCypher.current = null
-      return setValidity({ tone: null, text: '', violations: [] })
+      /*
+       * An appliance too old to validate is not a failure and says nothing. Any other failure is
+       * said: Run waits on a verdict, so a check that was refused or never arrived leaves a query
+       * that cannot be run, and without the reason that looks like a broken editor.
+       */
+      if (isAbsent(outcome)) {
+        validateSupported.current = false
+        return setValidity({ tone: null, text: '', violations: [] })
+      }
+      return setValidity({ tone: 'error', text: failureMessage(outcome, 'check the query'), violations: [] })
     }
     // `ok` IS the verdict on this endpoint — it means "this cypher passes the preflight", not
     // "the request worked". The handlers surface next door splits those into two booleans; this
@@ -685,9 +707,9 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
           views, the schema, what you ran before. Ask, the editor and the results are the work
           itself and share the wide column. */}
       <div className="studio-side">
-        <SchemaPanel schema={schema} onInsert={land} onReload={() => void loadSchema()} />
+        <SchemaPanel schema={schema} error={schemaError} onInsert={land} onReload={() => void loadSchema()} />
         <ScopesPanel version={scopesVersion} onInsert={land} />
-        <FillsPanel version={fillsVersion} />
+        <FillsPanel version={fillsVersion} onRefused={setFillsRefused} />
       </div>
 
       {/* Same as Views: the work column is the scroller. Tabs jump to Query / Results / Interactive. */}
@@ -786,7 +808,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
             )}
             <SaveView current={() => handle.getText()} />
             <CaptureScope current={() => handle.getText()} onCaptured={() => setScopesVersion((v) => v + 1)} />
-            <StartFill current={() => completeQuery(handle.getText()).cypher} onStarted={() => setFillsVersion((v) => v + 1)} />
+            {!fillsRefused && <StartFill current={() => completeQuery(handle.getText()).cypher} onStarted={() => setFillsVersion((v) => v + 1)} />}
             {examples && (
               <button
                 className="btn ghost tiny query-examples-toggle"
@@ -1040,8 +1062,10 @@ function useQuery(schema: KgSchema | null, label: { label: string; anchor?: bool
  * completion offers from. A hand-maintained list of labels would be a fourth reading of the graph
  * and the first to go stale.
  */
-function SchemaPanel({ schema, onInsert, onReload }: {
+function SchemaPanel({ schema, error, onInsert, onReload }: {
   schema: KgSchema | null
+  /** Why the last fetch failed; empty when it did not. */
+  error?: string
   onInsert(cypher: string): void
   onReload?(): void
 }) {
@@ -1064,7 +1088,8 @@ function SchemaPanel({ schema, onInsert, onReload }: {
       title="Schema"
       aside={
         <span className="schema-summary">
-          <span className="hint">{labels.length} labels</span>
+          {/* No count until there is a schema: "0 labels" beside a failure reads as an empty graph. */}
+          {schema && <span className="hint">{labels.length} labels</span>}
           {onReload && (
             <button
               className="btn ghost tiny schema-refresh"
@@ -1078,7 +1103,8 @@ function SchemaPanel({ schema, onInsert, onReload }: {
         </span>
       }
     >
-      {schema == null ? <p className="hint">loading…</p> : (
+      {error && <Status tone="error">{error}</Status>}
+      {schema == null ? (error ? null : <p className="hint">loading…</p>) : (
         <>
           <input
             className="schema-filter"
@@ -1280,7 +1306,7 @@ function StartFill({ current, onStarted }: { current(): string; onStarted(): voi
 
 /* EARN THE RAIL SPACE, same rule as Scopes: the panel exists only while fills exist. Polls while
  * any fill is RUNNING — progress is the point — and goes quiet once everything is DONE. */
-function FillsPanel({ version }: { version: number }) {
+function FillsPanel({ version, onRefused }: { version: number; onRefused?(refused: boolean): void }) {
   const { services } = useQueryRuntime()
   const [fills, setFills] = useState<KgFill[] | null>(null)
   const [supported, setSupported] = useState(true)
@@ -1293,14 +1319,17 @@ function FillsPanel({ version }: { version: number }) {
       if (stop) return
       if (!r.ok) {
         if (r.status === 404) setSupported(false)
+        /* 403 and not any failure: an appliance that is briefly unreachable has not refused anyone. */
+        if (r.status === 403) onRefused?.(true)
         return
       }
+      onRefused?.(false)
       setFills(r.value)
       if (r.value.some((f) => f.progress?.state === 'RUNNING')) setTimeout(() => { if (!stop) void load() }, 20000)
     }
     void load()
     return () => { stop = true }
-  }, [version, supported, services])
+  }, [version, supported, services, onRefused])
 
   if (!supported || fills == null || fills.length === 0) return null
 

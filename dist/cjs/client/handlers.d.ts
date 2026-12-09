@@ -12,7 +12,7 @@ export type HandlerAvailable = Schemas['HandlerAvailable'];
 export type HandlerSource = Schemas['HandlerOpenResponse'];
 export type HandlerSaveRequest = Schemas['HandlerSaveRequest'];
 export type HandlerMutationResult = Schemas['HandlerMutationResponse'];
-export type HandlerEnabledResult = Schemas['HandlerEnabledResponse'];
+export type HandlerEnabledResult = Schemas['HandlerAdoptionResult'];
 export type HandlerScheduleResult = Schemas['HandlerScheduleResponse'];
 export declare class HandlersClient {
     private readonly transport;

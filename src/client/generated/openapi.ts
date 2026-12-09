@@ -4,265 +4,6 @@
  */
 
 export interface paths {
-    "/api/v1/admin/handlers/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete a user-authored handler (realm handlers can only be disabled) */
-        post: operations["delete_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/handlers/dry-run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run a TypeScript handler observe-only against a sample or the most recent matching signal */
-        post: operations["dryRun_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/handlers/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Generate (or, with `current`, refine) a TypeScript handler from English, with the tsc verdict */
-        post: operations["generate_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/handlers/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** List the user's handlers plus inactive realm-shipped handlers available to adopt */
-        post: operations["list_6"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/handlers/open": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Return one handler's source and metadata */
-        post: operations["open"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/handlers/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create or update a handler, gated on TypeScript compilation */
-        post: operations["save"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/handlers/set-enabled": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Enable (adopt) or disable a handler for this user */
-        post: operations["setEnabled_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/handlers/set-schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Set or clear a per-user cron schedule for a handler */
-        post: operations["setSchedule"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/handlers/validate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Type-check a handler body without saving or running it */
-        post: operations["validate_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/annotations/dry-run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Freeze an annotation plan: validate and select matching nodes, writing nothing */
-        post: operations["dryRun"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/annotations/{planId}/apply": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Apply a frozen annotation plan once, returning committed counts and post-images */
-        post: operations["apply"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/annotations/{planId}/undo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Conditionally undo an applied plan; a later edit wins and reports as a conflict */
-        post: operations["undo"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/ask": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Answer a natural-language question by generating and executing scoped Cypher
-         * @description `scope` names a declared scope (a focus) to answer WITHIN: generation and view selection see only that scope's realms, plus the spine. Not a captured query scope. Omitted, the question's own words decide what is shown; the whole world never is.
-         */
-        post: operations["ask_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/ask/scopes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the named scopes the acting user's asks can be narrowed to */
-        get: operations["askScopes"];
-        put?: never;
-        /** Create a named scope (a world-tier focus) asks can be narrowed to */
-        post: operations["createAskScope"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/ask/scopes/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a world-tier named scope */
-        delete: operations["deleteAskScope"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/kg/decorate": {
         parameters: {
             query?: never;
@@ -271,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /** List the registered node decorators and their tick, batch and staleness settings */
-        get: operations["list_10"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -314,46 +55,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/kg/derive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Execute Cypher with a caller-supplied DERIVE rule set evaluated for this query only
-         * @description The rule set's derived label is visible to the query as an ordinary label; nothing persists. Invalid rule sets are refused with the validator's messages.
-         */
-        post: operations["derive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/execute": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Execute verbatim Cypher through the virtual-cypher engine, synchronously, watched, or in the background
-         * @description Three modes: background=true returns a run handle immediately and may park awaiting input; waitSeconds=N watches for that long then returns a run handle; with neither, the call is fully synchronous.
-         */
-        post: operations["execute"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/kg/fills": {
         parameters: {
             query?: never;
@@ -362,10 +63,10 @@ export interface paths {
             cookie?: never;
         };
         /** The acting user's fills, newest first, with key coverage, tick and live-call progress */
-        get: operations["list_5"];
+        get: operations["list_7"];
         put?: never;
         /** Start a slow, resumable fill of an expensive materialization */
-        post: operations["start"];
+        post: operations["start_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -389,97 +90,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/kg/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Generate Cypher and an execution explanation for a question, without running it */
-        post: operations["generate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/kill/{runId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel an in-flight run by id (owner-guarded) */
-        post: operations["kill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Plan a goal over the acting user's views and rules, without running anything
-         * @description Introspects, plans, compiles and quotes. No step runs, no model is called and no source is read, so it is safe to call as the goal is typed — except that a `question` costs the one model call that writes its goal. Unreachable goals, ties and refusals are 200 answers, not errors.
-         */
-        post: operations["planGoal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/plan/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Plan a goal and run the compiled statement as the acting user
-         * @description Plans exactly as `/plan` does and, when the outcome is `planned`, executes the compiled statement through the same path views and queries take, adding its rows and warnings. Any other outcome comes back unchanged and nothing runs.
-         */
-        post: operations["runGoalPlan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/refine": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Revise existing Cypher per an instruction, without running it */
-        post: operations["refine"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/kg/reproject": {
         parameters: {
             query?: never;
@@ -491,279 +101,6 @@ export interface paths {
         put?: never;
         /** Re-project a user's stored propositions into graph edges without re-extracting from source */
         post: operations["reproject"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the acting user's in-flight virtual-cypher runs */
-        get: operations["runs_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/runs/{runId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the state and, once settled, the result of a background run */
-        get: operations["run_7"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/runs/{runId}/answer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Answer a run parked awaiting input: proceed, narrow, background or cancel */
-        post: operations["answer_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/schema": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The acting user's graph schema — labels, properties, relationship triples */
-        get: operations["schema"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/schema/{label}/{property}/values": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The legal values of a property: the set, or its size when too wide, or why it cannot be enumerated */
-        get: operations["propertyValues"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/scopes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the acting user's live captured scopes, newest first */
-        get: operations["list_9"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/scopes/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a captured scope */
-        delete: operations["delete_4"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/scopes/{name}/pin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pin a captured scope: clear its expiry so it survives until explicitly deleted */
-        post: operations["pin"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/validate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Validate Cypher against the schema without executing it */
-        post: operations["validate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/views": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the acting user's saved views with their cache state */
-        get: operations["views_1"];
-        put?: never;
-        /** Save a user-authored view (optionally parameterized) into the acting user's world */
-        post: operations["saveView"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/views/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a user-authored view from the acting user's world */
-        delete: operations["deleteView"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/views/{name}/contract": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Draft an ODCS contract for a saved view, optionally sampling, saving and binding it */
-        post: operations["generateViewContract"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/views/{name}/invocation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Return the runnable Cypher for a saved view invoked with the given arguments */
-        post: operations["viewInvocation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/views/{name}/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Force-recompute a materialised view's cache now, ignoring its TTL */
-        post: operations["refreshView"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/views/{name}/replan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Replan a goal view over the world's current steps and pin the compiled statement */
-        post: operations["replanView"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/kg/views/{name}/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run a saved view with the given arguments and return its rows */
-        post: operations["runView"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1189,6 +526,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/handlers/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete a user-authored handler (realm handlers can only be disabled) */
+        post: operations["delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handlers/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a TypeScript handler observe-only against a sample or the most recent matching signal */
+        post: operations["dryRun_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handlers/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate (or, with `current`, refine) a TypeScript handler from English, with the tsc verdict */
+        post: operations["generate_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handlers/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List the user's handlers plus inactive realm-shipped handlers available to adopt */
+        post: operations["list_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handlers/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return one handler's source and metadata */
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handlers/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or update a handler, gated on TypeScript compilation */
+        post: operations["save"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handlers/set-enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch a handler in your own world on or off
+         * @description Adopting a realm-shipped handler that writes. Scoped to the authenticated user's world; no parameter can name another.
+         */
+        post: operations["setEnabled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handlers/set-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set or clear a per-user cron schedule for a handler */
+        post: operations["setSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handlers/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Type-check a handler body without saving or running it */
+        post: operations["validate_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hints": {
         parameters: {
             query?: never;
@@ -1267,7 +760,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/examples": {
+    "/api/v1/kg/annotations/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Freeze an annotation plan: validate and select matching nodes, writing nothing */
+        post: operations["dryRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/annotations/{planId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply a frozen annotation plan once, returning committed counts and post-images */
+        post: operations["apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/annotations/{planId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Conditionally undo an applied plan; a later edit wins and reports as a conflict */
+        post: operations["undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a natural-language question by generating and executing scoped Cypher
+         * @description `scope` names a declared scope (a focus) to answer WITHIN: generation and view selection see only that scope's realms, plus the spine. Not a captured query scope. Omitted, the question's own words decide what is shown; the whole world never is.
+         */
+        post: operations["ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/ask/scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the named scopes the acting user's asks can be narrowed to */
+        get: operations["askScopes"];
+        put?: never;
+        /** Create a named scope (a world-tier focus) asks can be narrowed to */
+        post: operations["createAskScope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/ask/scopes/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a world-tier named scope */
+        delete: operations["deleteAskScope"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/derive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Execute Cypher with a caller-supplied DERIVE rule set evaluated for this query only
+         * @description The rule set's derived label is visible to the query as an ordinary label; nothing persists. Invalid rule sets are refused with the validator's messages.
+         */
+        post: operations["derive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/examples": {
         parameters: {
             query?: never;
             header?: never;
@@ -1287,7 +906,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/examples/dismissed": {
+    "/api/v1/kg/examples/dismissed": {
         parameters: {
             query?: never;
             header?: never;
@@ -1307,7 +926,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/execute": {
+    "/api/v1/kg/execute": {
         parameters: {
             query?: never;
             header?: never;
@@ -1316,15 +935,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Execute verbatim Cypher through the virtual-cypher engine, synchronously */
-        post: operations["studioExecute"];
+        /**
+         * Execute verbatim Cypher through the virtual-cypher engine, synchronously, watched, or in the background
+         * @description Three modes: background=true returns a run handle immediately and may park awaiting input; waitSeconds=N watches for that long then returns a run handle; with neither, the call is fully synchronous.
+         */
+        post: operations["execute"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/generate": {
+    "/api/v1/kg/generate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1334,14 +956,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Generate Cypher and an execution explanation for a question, without running it */
-        post: operations["studioGenerate"];
+        post: operations["generate"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/kill/{runId}": {
+    "/api/v1/kg/kill/{runId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1351,14 +973,54 @@ export interface paths {
         get?: never;
         put?: never;
         /** Cancel an in-flight run by id (owner-guarded) */
-        post: operations["studioKill"];
+        post: operations["kill"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/refine": {
+    "/api/v1/kg/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a goal over the acting user's views and rules, without running anything
+         * @description Introspects, plans, compiles and quotes. No step runs, no model is called and no source is read, so it is safe to call as the goal is typed — except that a `question` costs the one model call that writes its goal. Unreachable goals, ties and refusals are 200 answers, not errors.
+         */
+        post: operations["planGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/plan/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a goal and run the compiled statement as the acting user
+         * @description Plans exactly as `/plan` does and, when the outcome is `planned`, executes the compiled statement through the same path views and queries take, adding its rows and warnings. Any other outcome comes back unchanged and nothing runs.
+         */
+        post: operations["runGoalPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/refine": {
         parameters: {
             query?: never;
             header?: never;
@@ -1368,22 +1030,22 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revise existing Cypher per an instruction, without running it */
-        post: operations["studioRefine"];
+        post: operations["refine"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/runs": {
+    "/api/v1/kg/runs": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List the caller's in-flight virtual-cypher runs */
-        get: operations["studioRuns"];
+        /** List the acting user's in-flight virtual-cypher runs */
+        get: operations["runs_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1392,15 +1054,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/schema": {
+    "/api/v1/kg/runs/{runId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The caller's own graph schema — labels, properties, relationship triples */
-        get: operations["studioSchema"];
+        /** Get the state and, once settled, the result of a background run */
+        get: operations["run_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1409,15 +1071,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/scopes": {
+    "/api/v1/kg/runs/{runId}/answer": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List the caller's live captured scopes, newest first */
-        get: operations["studioScopes"];
+        get?: never;
+        put?: never;
+        /** Answer a run parked awaiting input: proceed, narrow, background or cancel */
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The acting user's graph schema — labels, properties, relationship triples */
+        get: operations["schema"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1426,7 +1105,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/scopes/{name}": {
+    "/api/v1/kg/schema/{label}/{property}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The legal values of a property: the set, or its size when too wide, or why it cannot be enumerated */
+        get: operations["propertyValues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the acting user's live captured scopes, newest first */
+        get: operations["list_13"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/scopes/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1436,14 +1149,14 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete one of the caller's captured scopes */
-        delete: operations["studioDeleteScope"];
+        /** Delete a captured scope */
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/scopes/{name}/pin": {
+    "/api/v1/kg/scopes/{name}/pin": {
         parameters: {
             query?: never;
             header?: never;
@@ -1452,15 +1165,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pin one of the caller's captured scopes */
-        post: operations["studioPinScope"];
+        /** Pin a captured scope: clear its expiry so it survives until explicitly deleted */
+        post: operations["pin"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/validate": {
+    "/api/v1/kg/validate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1470,32 +1183,32 @@ export interface paths {
         get?: never;
         put?: never;
         /** Validate Cypher against the schema without executing it */
-        post: operations["studioValidate"];
+        post: operations["validate"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/views": {
+    "/api/v1/kg/views": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List the caller's saved views with their cache state */
-        get: operations["studioViews"];
+        /** List the acting user's saved views with their cache state */
+        get: operations["views_1"];
         put?: never;
-        /** Save a user-authored view (optionally parameterized) into the caller's world */
-        post: operations["studioSaveView"];
+        /** Save a user-authored view (optionally parameterized) into the acting user's world */
+        post: operations["saveView"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/views/{name}": {
+    "/api/v1/kg/views/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1505,14 +1218,31 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a user-authored view from the caller's world */
-        delete: operations["studioDeleteView"];
+        /** Delete a user-authored view from the acting user's world */
+        delete: operations["deleteView"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/views/{name}/invocation": {
+    "/api/v1/kg/views/{name}/contract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft an ODCS contract for a saved view, optionally sampling, saving and binding it */
+        post: operations["generateViewContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/views/{name}/invocation": {
         parameters: {
             query?: never;
             header?: never;
@@ -1522,14 +1252,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Return the runnable Cypher for a saved view invoked with the given arguments */
-        post: operations["studioViewInvocation"];
+        post: operations["viewInvocation"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kg/studio/views/{name}/refresh": {
+    "/api/v1/kg/views/{name}/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -1539,7 +1269,41 @@ export interface paths {
         get?: never;
         put?: never;
         /** Force-recompute a materialised view's cache now, ignoring its TTL */
-        post: operations["studioRefreshView"];
+        post: operations["refreshView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/views/{name}/replan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replan a goal view over the world's current steps and pin the compiled statement */
+        post: operations["replanView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/views/{name}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a saved view with the given arguments and return its rows */
+        post: operations["runView"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1578,7 +1342,7 @@ export interface paths {
          * Every tour this world offers
          * @description Shipped, realm-contributed and user-saved alike. `presentation` is whatever the tour's YAML declared, carried through untouched — the client owns that vocabulary.
          */
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1938,7 +1702,7 @@ export interface components {
              */
             version: number;
         };
-        /** @description An annotation statement to freeze into a plan, writing nothing; the body of POST /admin/kg/annotations/dry-run */
+        /** @description An annotation statement to freeze into a plan, writing nothing; the body of POST /kg/annotations/dry-run */
         AnnotateDryRunRequest: {
             /** @description Values for the statement's $parameters, by name, resolved when the plan freezes; empty when absent */
             params: {
@@ -1961,8 +1725,8 @@ export interface components {
         ApiError: {
             /** @description Machine-readable key to branch on, such as validation_failed, unknown_field, not_found or conflict. Open: a surface may answer codes of its own */
             code: string;
-            /** @description Extra context where there is some, such as the fields a body may carry; null otherwise */
-            detail?: string;
+            /** @description Extra context where there is some: a sentence, such as the fields a body may carry, or an object of machine fields in the server's own words, such as api_approval_unapprovable's reason (the declaration reader's code, MALFORMED or FIELD_INVALID), field (where it points, [0].headers[1] or apis/spec.json#/paths/~1things/post) and rule (the sentence the reader states for it), or a refused Realm capture's reason (SYMLINK, TOO_LARGE, ...) and file (the path relative to the Realm root); never the caller's or a Realm's text; null otherwise */
+            detail?: unknown;
             /** @description A plain-language explanation, written to be shown. Never carries an exception message */
             message: string;
         };
@@ -2359,7 +2123,7 @@ export interface components {
         };
         /** @description Why an OpenAI-compatible request was refused */
         ErrorDetail: {
-            /** @description model_not_found when no agent of that name may be talked to now, key_scope when the API key does not reach the agent or the world itself, invalid_request when there is no user message to answer or embabel_observing is asked of the world */
+            /** @description model_not_found when no agent of that name may be talked to now, key_scope when the API key does not reach the agent or the world itself, invalid_request when there is no user message to answer or embabel_observing is asked of the world, model_not_loaded when a Desktop chat's Fornax4j model is not loaded now */
             code: string;
             /** @description Human-readable reason, e.g. why the agent may not be talked to now */
             message: string;
@@ -2493,6 +2257,20 @@ export interface components {
             scheme?: string;
             type?: string;
         });
+        /** @description A handler in the caller's own world switched on or off, echoing the state now in force */
+        HandlerAdoptionResult: {
+            /** @description Whether it is now switched on */
+            enabled: boolean;
+            /** @description The handler switched */
+            name: string;
+            /** @description Always true */
+            ok: boolean;
+            /**
+             * @description Always `ok`
+             * @enum {string}
+             */
+            status: "ok";
+        };
         /** @description A realm-shipped handler available to adopt, which this user has not enabled. */
         HandlerAvailable: {
             /** @description The realm handler's name, to pass to set-enabled to adopt it. */
@@ -2523,15 +2301,6 @@ export interface components {
             ranAgainst: components["schemas"]["HandlerRanAgainst"];
             /** @description Everything the body logged. The brief tells a handler to log every effect, so this IS the feedback surface. */
             stdout: string;
-        };
-        /** @description Acknowledgement of an enable/disable, echoing the state now in force. */
-        HandlerEnabledResponse: {
-            /** @description The firing state the request set, echoed back. */
-            enabled: boolean;
-            /** @description The handler the request named. */
-            name: string;
-            /** @description Always true. It does not confirm that a handler of that name exists. */
-            ok: boolean;
         };
         /** @description A refusal carrying only a human-readable reason. */
         HandlerErrorResponse: {
@@ -2658,6 +2427,16 @@ export interface components {
             ok: boolean;
             /** @description The cron expression now in force, or null when the schedule was cleared. */
             schedule?: string;
+        };
+        /** @description A refusal from the cron or handler-adoption surface: the word `error` and the reason */
+        HandlerStatusRefusal: {
+            /** @description Why the request was refused, written to be shown. Names the job or handler where the refusal is about one */
+            message: string;
+            /**
+             * @description Always `error`
+             * @enum {string}
+             */
+            status: "error";
         };
         /** @description A handler body to type-check without saving or running it. */
         HandlerValidateRequest: {
@@ -2871,7 +2650,7 @@ export interface components {
             groups: string[];
             /** @description Groups named to the generator by one index line only — no labels, properties or examples. */
             indexed: string[];
-            /** @description Each named group -> the words that named it, tier first: name:, label:, weak: or keyword:. */
+            /** @description Each named group -> the words that named it, tier first: name:, label:, vocabulary:, shared:, weak:, keyword: or companion:. */
             matched?: {
                 [key: string]: string[];
             };
@@ -3061,7 +2840,7 @@ export interface components {
             /** @description Read-only Cypher, MATCH clauses and one RETURN (`RETURN 1` is enough), run after the query has materialized its anchors to deepen what it fetched, e.g. `MATCH (r:NpmRelease)-[:HAS_DEPENDENCY*1..3]->(:NpmDependency) RETURN 1`. May reference the rule set's declared params */
             materialize: string;
         };
-        /** @description Body of POST /admin/kg/derive: a DERIVE rule set to evaluate for this one query, and the Cypher that reads what it derives. Nothing persists; the world's installed rule sets are evaluated alongside it. */
+        /** @description Body of POST /kg/derive: a DERIVE rule set to evaluate for this one query, and the Cypher that reads what it derives. Nothing persists; the world's installed rule sets are evaluated alongside it. */
         KgDeriveRequest: {
             /** @description The Cypher query to run with the derived label or relationship type visible like any other */
             cypher: string;
@@ -3084,14 +2863,14 @@ export interface components {
             /** @description The rules: unordered clauses of one definition, at least one, all concluding `derives` and all of the same kind */
             rules: components["schemas"]["KgDeriveRuleWire"][];
         };
-        /** @description Answer of POST /admin/kg/derive: the query result, plus every rule set evaluated for it with its derivations */
+        /** @description Answer of POST /kg/derive: the query result, plus every rule set evaluated for it with its derivations */
         KgDeriveResponse: {
             /** @description Each rule set evaluated for the query, the ad-hoc one and any installed ones it reached, with members, rounds and why traces */
             derived: components["schemas"]["KgDerivedLabel"][];
             /** @description The Cypher query's result, run over the derived overlay */
             result: components["schemas"]["KgQueryResult"];
         };
-        /** @description One DERIVE rule in an ad-hoc rule set sent to POST /admin/kg/derive: what it concludes (the head) and when (the body) */
+        /** @description One DERIVE rule in an ad-hoc rule set sent to POST /kg/derive: what it concludes (the head) and when (the body) */
         KgDeriveRuleWire: {
             /** @description The head: a Cypher node pattern, or a relationship pattern for a rule set deriving a relationship, whose variable names the body binding that becomes a member, whose label or type is the rule set's `derives`, and whose property map defines derived properties from body-bound expressions, e.g. `(e:Blocked {blockedStake: stake})` */
             derive: string;
@@ -3151,6 +2930,16 @@ export interface components {
             captureAs?: string;
             /** @description The statement, run verbatim — or, when `params` is given, a view body whose `$name` references are substituted first. */
             cypher: string;
+            /**
+             * Format: int64
+             * @description The most distinct nodes and relationships this request will take across every row, as a whole number of one or more. As `maxRows`: it only tightens the server's own maximum (`assistant.virtual-cypher.max-returned-elements`), and a result past it is refused, never cut short. Synchronous mode only. Anything but a whole number of one or more is a 400.
+             */
+            maxElements?: number;
+            /**
+             * Format: int64
+             * @description The most rows this request will take, as a whole number of one or more. It can only tighten: the statement is held to the smaller of this and the server's own maximum (`assistant.virtual-cypher.max-returned-rows`), and a value past the server's is held to the server's. A result past the limit is refused — an error naming whose limit was met — and never cut short; for the first N rows write `LIMIT N`. Synchronous mode only. Anything but a whole number of one or more is a 400.
+             */
+            maxRows?: number;
             /** @description Declared parameters for the cypher, as a view declares them. Each `$name` is substituted from `args` merged over its default, exactly as when a saved view runs. */
             params?: {
                 [key: string]: components["schemas"]["ViewParamSpec"];
@@ -3345,7 +3134,7 @@ export interface components {
             materializedNodes?: number;
             /** @description The question asked, echoed back. Present only for `/ask`. */
             question?: string;
-            /** @description Typed outcome when this was not a clean answer — UNBOUNDED, NOT_IN_GRAPH, MISSING_ATTRIBUTE, FETCHED_NOT_MATCHED, PARTIAL_NOT_MATCHED, UNPUSHED_FILTER, DISCONNECTED, WORLD_REBUILDING or INTERNAL_ERROR. May accompany rows when a source failed, a read was refused, or a filter was not applied; absent on a clean answer, including a genuine zero. */
+            /** @description Typed outcome when this was not a clean answer — UNBOUNDED, NOT_IN_GRAPH, MISSING_ATTRIBUTE, FETCHED_NOT_MATCHED, PARTIAL_NOT_MATCHED, UNPUSHED_FILTER, DISCONNECTED, WORLD_REBUILDING or INTERNAL_ERROR. May accompany rows when a source failed, a read was refused, or a filter was not applied; absent on a clean answer, including a genuine zero — every read complete and nothing matched, however many records were fetched. FETCHED_NOT_MATCHED only when the engine showed the records it read could not match (a filter no stored value can meet, a source that did not answer). */
             reason?: string;
             /**
              * Format: int32
@@ -3365,6 +3154,8 @@ export interface components {
              * @description Relevance searches behind a semantic anchor: one embedding plus one similarity scan per anchor. The third call axis — a search of an index is neither a producer fetch nor a reduction, and a semantic query spends here and nowhere else.
              */
             semanticCalls: number;
+            /** @description Present only when the rows are a materialised view's row snapshot — the view run by name, or `MATCH (v:<view>) RETURN v`: where the acting user's snapshot came from. Absent on every answer that ran. */
+            snapshot?: components["schemas"]["ViewSnapshotMetadata"];
             /** @description Caveats on this result that do not make it an error — a producer that failed, rows that are partial or supporting context, an aggregate over mixed units. Absent when there are none. */
             warnings: string[];
         };
@@ -3379,7 +3170,9 @@ export interface components {
         KgRefreshViewResponse: {
             /** @description The view's name, as given in the path. */
             name: string;
-            /** @description False for a regular or unknown view — nothing was recomputed. */
+            /** @description Why a row snapshot's fresh run was not kept, when `refreshed` is false for that reason: the run failed or came back short, or was refused as any statement is — a result past what one statement may return is refused in the same words here as when the view's query is run directly. Absent otherwise. */
+            reason?: string;
+            /** @description True when a fresh cache was taken. False for a regular or unknown view, and for a run that failed or came back short: its result was not kept, and the cache from before stays. */
             refreshed: boolean;
         };
         /** @description How much of a user's stored propositions were re-projected into graph edges. */
@@ -3486,6 +3279,16 @@ export interface components {
             goal?: string;
             /** @description Cache the result and serve reads from the cache until `ttl` lapses. Defaults false: a regular view re-runs on every read. */
             materialized?: boolean;
+            /**
+             * Format: int64
+             * @description As `maxRows`, for the distinct nodes and relationships a snapshot that holds a graph may keep (`assistant.virtual-cypher.max-returned-elements`).
+             */
+            maxElements?: number;
+            /**
+             * Format: int64
+             * @description For a materialized view that keeps its rows as a snapshot: the most rows the snapshot may hold, as a whole number of one or more. The view's author is the snapshot's client, so this only tightens the server's own maximum (`assistant.virtual-cypher.max-returned-rows`). A run whose result is past it is refused and not kept — never cut short — the snapshot from before stays, and a read of the view meets the same refusal. Anything but a whole number of one or more, or on any other kind of view, is a 400.
+             */
+            maxRows?: number;
             /** @description A plain identifier — letters, digits and underscore, not starting with a digit — because a query uses it as a label. Trimmed before it is checked; a name a shipped view owns is refused. */
             name: string;
             /** @description The node label the view's rows are, e.g. `Person`. A materialized view with one caches its member nodes; without one it keeps its rows as a snapshot. A regular view does not need it. */
@@ -3532,8 +3335,14 @@ export interface components {
         KgSchemaProperty: {
             /** @description True when the realm's type declares this property as an ALTERNATE KEY: it identifies the same record as the identity does, in the vocabulary the source's own readers use. A policy's `policy_identifier` is its identity; its `policy_number` is what a view shows and what a client will try to join on. Both name the same policy. Unlike the identity, an alternate key is not the dedupe key and is not required on write, so a type may declare several. Defaults false. */
             alternateKey: boolean;
+            /** @description The ONE currency every value of this property is in, an ISO 4217 code such as `GBP`, when the declaration fixes it. Null when it does not, or when the currency varies by row — see `currencyProperty`. */
+            currency?: string;
+            /** @description The property, on the same node, that holds each row's currency code. Values in different currencies must never be summed together: group by this property first. Null when the currency is fixed or undeclared. */
+            currencyProperty?: string;
             /** @description The property's DECLARED description, verbatim from the realm's registry — for an editor to show on hover. Null where the declaration documents nothing. */
             description?: string;
+            /** @description The textual shape the value takes, as the declaration states it — `yyyy-MM-dd`, `E.164`. Null where the declaration states none. */
+            format?: string;
             /** @description True when the realm's type declares this property as the node's IDENTITY. Two columns denote the same thing only when both project the identity of the same label; matching names prove nothing, and a client that joins on them will relate records that are not related. Defaults false so an older client reading a newer appliance loses nothing, and so an undeclared property is never mistaken for a key. */
             identity: boolean;
             /** @description The property key, as a query writes it after the dot. */
@@ -3542,6 +3351,8 @@ export interface components {
             sparse: boolean;
             /** @description Type tag: string, long, double, boolean, datetime, list<string>, any, … — inferred from sampled values, or, where no value has been sampled, the type the property's declaration states. `any` means neither says. */
             type: string;
+            /** @description What one unit of the value is, as the realm's declaration states it — `cents`, `kWh`, `seconds`. Null where the declaration states none. */
+            unit?: string;
         };
         /** @description A (from, type, to) triple observed in the world subgraph. */
         KgSchemaRelationship: {
@@ -3734,6 +3545,8 @@ export interface components {
             error?: string;
             /** @description English mode only: the goal written from the question — absent from `refused`, and from `declined` or `needsInput` when none was written. */
             goal?: string;
+            /** @description A run with no rows: what the engine said about it, how to narrow it or when to ask again. */
+            hint?: string;
             /** @description `planned`: where each supplied input was bound. */
             inputs?: components["schemas"]["PlanAnswerBinding"][];
             /** @description `unreachable`, or `declined` when that is the reason: the facts no step on offer produces, or the names nothing in the world has (`node:Label`, `relationship:TYPE`, `property:Label.name`). `needsInput` on a goal: every input fact lacking. */
@@ -3761,12 +3574,19 @@ export interface components {
             reason?: string;
             /** @description `refused`: what to change for the request to plan — an untypable goal, a goal that writes, an input that binds ambiguously, a plan that does not compile. */
             reasons?: string[];
+            /**
+             * Format: int64
+             * @description A run refused while the world rebuilds (`runReason` WORLD_REBUILDING): about how many seconds until asking again is useful.
+             */
+            retryAfterSeconds?: number;
             /** @description `tie`: each rival plan, in the order of `plans`, with its steps and what only it makes, needs and consults. */
             rivals?: components["schemas"]["PlanAnswerRival"][];
             /** @description A run of a `planned` answer only: the rows the compiled statement returned, unchanged. Absent from `failed`. */
             rows?: {
                 [key: string]: unknown;
             }[];
+            /** @description A run only: the run's typed outcome, as a query result's `reason` states it. On `failed`, why it did not run: WORLD_REBUILDING, KILLED, TOO_EXPENSIVE, UNBOUNDED, DISCONNECTED or WRITE_IN_PROGRESS; on `planned`, why its rows are what they are (FETCHED_NOT_MATCHED, UNPUSHED_FILTER), absent on a clean answer. */
+            runReason?: string;
             /** @description `planned`: the chosen steps, in the order they run. */
             steps?: components["schemas"]["PlanAnswerStep"][];
             /** @description `tie`: what would choose one plan — a fact to read in the goal, an input to leave out — or, when nothing a caller sends can, that the world's steps have to change. */
@@ -3798,9 +3618,14 @@ export interface components {
         PlanAnswerQuote: {
             /**
              * Format: int32
-             * @description The estimated calls to outside APIs. Null when the statement could not be quoted.
+             * @description The calls to outside APIs the run will make: every page of every walk, a whole book nobody has sized at its walk's page ceiling. Null when the statement could not be quoted.
              */
             apiCalls?: number;
+            /**
+             * @description How to read `apiCalls`: `figure` (priced from sizes the sources said), `ceiling` (an upper bound — some book is priced at its page ceiling, or a fan-out at its cap) or `unknown` (a later hop or walk whose calls only the first fetch can count, so `apiCalls` is what is known and the rest is not bounded). Null when not quoted.
+             * @enum {string}
+             */
+            apiCallsAre?: "figure" | "ceiling" | "unknown";
             /**
              * Format: int32
              * @description Asked as a `question`: the model calls made writing the goal — usually one, more when a goal was refused and written again. Zero for a goal the caller wrote, and for a goal reused from an explain of the same question and inputs moments before.
@@ -4059,6 +3884,35 @@ export interface components {
             /** @description Names of the secrets the agent has its own value for, as the realm's keys declare them, sorted; the values are never returned */
             secrets: string[];
         };
+        /** @description One kind of note a snapshot's run carried. */
+        SnapshotNote: {
+            /** @description The engine's code for the kind of note, e.g. `FILTERED_IN_GRAPH`. */
+            code: string;
+            /**
+             * Format: int32
+             * @description How many notes of that kind the run carried.
+             */
+            count: number;
+        };
+        /** @description One producer a snapshot's run read. */
+        SnapshotSource: {
+            /**
+             * Format: int32
+             * @description Keys the run asked this producer for, this way.
+             */
+            keys: number;
+            /** @description ISO-8601 instant the source was actually read: for `cache`, the oldest read behind what was served. */
+            observedAt: string;
+            /** @description The producer's declared name. */
+            producer: string;
+            /**
+             * @description `live` when the source was read during the run, `cache` when the run was served records an earlier read had kept.
+             * @enum {string}
+             */
+            read: "live" | "cache";
+            /** @description The realm that declares the producer. Absent for one the world itself declares. */
+            realm?: string;
+        };
         /** @description The agent after a stage change or signature, or why the change was refused; answered by POST /agents/{name}/stage and POST /agents/{name}/sign */
         StageResponse: {
             /** @description The agent after the change; null when it was refused */
@@ -4209,9 +4063,24 @@ export interface components {
         ViewDebugInfo: {
             /**
              * Format: int64
+             * @description Epoch milliseconds the cached rows describe their source as at — the snapshot's age. Present only for a materialised view that keeps its rows as a snapshot and has one cached.
+             */
+            asOf?: number;
+            /**
+             * Format: int64
              * @description Nodes — or, for a row snapshot, rows — the cache holds. Null for a regular view, or a materialised one with nothing cached.
              */
             cachedMembers?: number;
+            /**
+             * Format: int64
+             * @description Distinct nodes a cached row snapshot holds. Present only when the view returns a graph: its rows hold nodes, relationships or paths. `cachedMembers` is still its rows.
+             */
+            cachedNodes?: number;
+            /**
+             * Format: int64
+             * @description Distinct relationships a cached row snapshot holds. Present only when the view returns a graph.
+             */
+            cachedRelationships?: number;
             /** @description The view's Cypher body, trimmed, with any `$name` parameter references as declared. */
             cypher: string;
             /** @description The ODCS contract the view is pinned to, and in which mode. Absent when it is not contracted. */
@@ -4237,6 +4106,8 @@ export interface components {
             params: {
                 [key: string]: components["schemas"]["ViewParamSpec"];
             };
+            /** @description Where the cached row snapshot came from: when it was taken, what was read to make it, and whether the view has been redefined since. Present only for a materialised view that keeps its rows as a snapshot and has one cached; the acting user's own, never another's. */
+            snapshot?: components["schemas"]["ViewSnapshotMetadata"];
             /** @description The realm that shipped the view. Null for a view of the world's own. */
             source?: string;
             /** @description Cache lifetime, e.g. `30m`, `2h`, `1d`. Null for a regular view. */
@@ -4259,6 +4130,48 @@ export interface components {
              */
             type: "string" | "int" | "number" | "float" | "double" | "boolean" | "date";
         };
+        /** @description The provenance of a materialised view's row snapshot: when it was taken, the moment its data describes, what was read to make it, and whether the view has been redefined since. Names, counts, instants and a digest only — never a source's address, credentials or error text, and nothing about arguments. */
+        ViewSnapshotMetadata: {
+            /** @description ISO-8601 instant the data describes: the oldest read behind it that was served from a cache, else `takenAt`. A snapshot taken now over records fetched an hour ago is as of an hour ago. */
+            asOf: string;
+            /** @description True when the view's body no longer matches `statement`: the snapshot is of an older definition, and stays so until it is refreshed or expires. Computed when the snapshot is read. */
+            definitionChanged: boolean;
+            /** @description ISO-8601 instant the snapshot stops being served and is taken again on the next read. */
+            expiresAt: string;
+            /**
+             * Format: int32
+             * @description Model calls the run made.
+             */
+            modelCalls: number;
+            /**
+             * Format: int64
+             * @description Distinct nodes the rows hold. 0 for a snapshot of values alone.
+             */
+            nodes: number;
+            /** @description What the run warned of that did not stop it being kept, as the engine's own code for each kind of note and how many there were. Never the note's text, which can quote a source. */
+            notes: components["schemas"]["SnapshotNote"][];
+            /**
+             * Format: int64
+             * @description Distinct relationships the rows hold. 0 for a snapshot of values alone.
+             */
+            relationships: number;
+            /**
+             * Format: int64
+             * @description Rows the snapshot holds.
+             */
+            rows: number;
+            /** @description What the run read: one entry per producer and way of reading it. Empty for a view over stored data alone. A producer some of whose keys were served warm appears once as `live` and once as `cache`. */
+            sources: components["schemas"]["SnapshotSource"][];
+            /** @description SHA-256, in hex, of the view body that was run. The body itself is not carried. */
+            statement: string;
+            /** @description ISO-8601 instant the run that produced the snapshot finished. */
+            takenAt: string;
+            /**
+             * Format: int64
+             * @description Milliseconds the run took.
+             */
+            tookMs: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -4268,698 +4181,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    delete_1: {
-        parameters: {
-            query: {
-                /** @description Name of a handler the caller authored. A realm-shipped handler is refused (disable it instead) and an unknown name finds nothing; both answer 200 with `ok: false` */
-                name: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Whether it was deleted, and the server's own sentence about it */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerMutationResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    dryRun_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The TypeScript `source` to run and what to run it against. A `sample` is bound as the signal when given, its `typeName` and `id` keys naming it; otherwise the most recent signal of `signalType` in the caller's graph is used, and with `signalType` omitted, `*`, or no such signal in the graph the handler runs against a cron tick. Observe-only: nothing is saved and nothing external changes */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HandlerDryRunRequest"];
-            };
-        };
-        responses: {
-            /** @description What the run saw, logged, and how it ended */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerDryRunResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    generate_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description `english` describes the handler to write; when `current` is given, `english` is instead a change to make to that source. `skills` names skills handed to the writing model as references, prompt and tools both. Nothing is saved: the answer is the source with its tsc verdict */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HandlerGenerateRequest"];
-            };
-        };
-        responses: {
-            /** @description The generated source and whether it type-checks */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerGenerateResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    list_6: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The user's handlers, and the realm ones they could adopt */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerListResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    open: {
-        parameters: {
-            query: {
-                /** @description Name of the handler, as `name` in the POST /admin/handlers/list response; an exact match against every handler in the caller's world, realm-shipped ones included. 400 when none has that name */
-                name: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The handler's source and its triggers */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerOpenResponse"];
-                };
-            };
-            /** @description No such handler */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    save: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The handler to create, or to replace when the caller's world already has one of that `name`; persisted only when `source` passes the tsc gate, else `ok: false` with the reason. `signalType` `*` (the default) means no signal trigger, `schedule` is an optional 6-field cron expression, `autonomous` marks a handler that writes, and `inputTypeNames` with `outputTypeName` make it planner-chainable. A blank `description` falls back to the name */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HandlerSaveRequest"];
-            };
-        };
-        responses: {
-            /** @description Whether it was persisted, and the server's own sentence about it */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerMutationResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    setEnabled_1: {
-        parameters: {
-            query: {
-                /** @description Name of the handler, as listed by POST /admin/handlers/list. Not checked against the world: an unknown name is recorded as an override all the same and reported as set */
-                name: string;
-                /** @description `true` adopts the handler so it fires, `false` stops it firing. Recorded as this user's override, keeping any per-user schedule, and the world is refreshed so schedules re-sync */
-                enabled: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The firing state now in force */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerEnabledResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    setSchedule: {
-        parameters: {
-            query: {
-                /** @description Name of the handler to schedule, as listed by POST /admin/handlers/list. Not checked against the world: an unknown name is recorded and reported as set */
-                name: string;
-                /** @description Spring 6-field cron expression (seconds minutes hours day-of-month month day-of-week) recorded as this user's schedule for the handler; not validated here. Optional: omitted or blank clears the per-user schedule, keeping the handler's enabled state */
-                schedule?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The schedule now in force, or null when cleared */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerScheduleResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    validate_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The TypeScript handler body in `source`, type-checked by the same tsc gate a save applies. Nothing is saved or run */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HandlerValidateRequest"];
-            };
-        };
-        responses: {
-            /** @description The tsc verdict, with its errors in source coordinates */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerValidateResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HandlerErrorResponse"];
-                };
-            };
-        };
-    };
-    dryRun: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The annotation statement to validate and select with, writing nothing: a read prefix, `WITH DISTINCT <target> ORDER BY … LIMIT n`, then exactly one `SET <target>.<property> = <value>` on a property the world declares annotatable. `params` binds the statement's `$name` parameters and may be omitted. 409 when the statement falls outside that grammar */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AnnotateDryRunRequest"];
-            };
-        };
-        responses: {
-            /** @description The frozen plan and the diffs it would write */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgAnnotationDryRunResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Plan rejected, expired, or frozen for another user */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    apply: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The `planId` a dry-run returned. One-shot: a second apply, an unknown id, a plan past its `expiresAt` (300 seconds by default) or one frozen for another user or world is a 409 */
-                planId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The outcome: committed counts and post-images */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgAnnotationOutcomeResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Plan rejected, expired, or frozen for another user */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    undo: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The `planId` of an applied plan, looked up in the acting user's annotation audit journal for this world rather than the plan store, so it works after the plan is consumed or expired; 409 when nothing under it is left to undo */
-                planId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The outcome: what the undo reverted */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgAnnotationOutcomeResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Plan rejected, expired, or frozen for another user */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    ask_1: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-                /** @description The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph. */
-                scope?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The natural-language question, in `question`: Cypher is generated for it (within `scope` when one is given), run scoped to the acting user, and answered with the rows, the Cypher that produced them and what it cost */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgAskRequest"];
-            };
-        };
-        responses: {
-            /** @description The answer, with the cypher that produced it and what it cost */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgQueryResult"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Unknown scope; the declared names travel with the refusal */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgUnknownScopeResponse"];
-                };
-            };
-        };
-    };
-    askScopes: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The world's declared scopes; empty when none are declared */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgAskScopeInfo"][];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    createAskScope: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The scope to declare: `name`, a slug matching `[a-z0-9][a-z0-9-]*` (otherwise a 400; a name already declared is a 409), an optional `description`, and `realms`, at least one and every one installed or a 400 naming the unknown ones. Written as a world-tier focus and the world refreshed, so `scope=<name>` is accepted at once */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgCreateScopeRequest"];
-            };
-        };
-        responses: {
-            /** @description The scope as declared; `scope=<name>` accepts it immediately */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgAskScopeInfo"];
-                };
-            };
-            /** @description Bad name grammar, no realms, or realms not installed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgBadRealmsResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description A scope with that name already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    deleteAskScope: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The world-tier scope to delete, by the name `GET /ask/scopes` lists it under. A realm-shipped scope is refused with 409 */
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The scope as it was before deletion */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgAskScopeInfo"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Unknown scope; the declared names travel with the refusal */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgUnknownScopeResponse"];
-                };
-            };
-            /** @description The scope is realm-shipped and is removed with its realm */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    list_10: {
+    list_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -5081,121 +4303,7 @@ export interface operations {
             };
         };
     };
-    derive: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The rule set to evaluate for this one query, and the query that reads it: `cypher` (sees the derived label as an ordinary label), `derives` (the label the rules conclude), `rules` (each a `derive` head pattern and a RETURN-less Cypher `from` body), and optionally `name` (default `adhoc/<derives>`), `description`, `paramSpecs` (declared bind variables, referenced as `$name` in rule bodies), `params` (values for them; the whole map also binds the outer query) and `requires` (materialization demands run before the rules). Rule bodies are scoped to the acting user and nothing persists. An invalid rule set, a body label the world does not know, or a param that does not resolve answers 400 */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgDeriveRequest"];
-            };
-        };
-        responses: {
-            /** @description The query result over the derived overlay */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgDeriveResponse"];
-                };
-            };
-            /** @description The rule set failed validation; `error` carries every violation */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    execute: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-                /** @description Return a run handle immediately instead of waiting, and allow the run to park awaiting input. */
-                background?: boolean;
-                /** @description Watch the run for this many seconds, then return a handle if it has not finished. Omitted with background=false means wait indefinitely. */
-                waitSeconds?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The Cypher to run, in `cypher`, scoped to the acting user. With `params`, each `$name` is first substituted from `args` merged over its default (a bad argument or declaration is a 400). `captureAs` also keeps the result set as that named scope and is synchronous-only: sent with `background=true` or `waitSeconds` it is a 400. `surface: studio` records the statement in the query log as one written in Query Studio, which is what counts toward retiring its starter examples */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgExecuteRequest"];
-            };
-        };
-        responses: {
-            /** @description A finished result, or a run handle when `background=true` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgQueryResult"] | components["schemas"]["KgBackgroundHandle"];
-                };
-            };
-            /** @description Bad params or args, or captureAs with background/waitSeconds */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    list_5: {
+    list_7: {
         parameters: {
             query?: {
                 /** @description Username to act as; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves */
@@ -5227,7 +4335,7 @@ export interface operations {
             };
         };
     };
-    start: {
+    start_2: {
         parameters: {
             query?: {
                 /** @description Username to act as; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves */
@@ -5308,274 +4416,6 @@ export interface operations {
             };
         };
     };
-    generate: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-                /** @description The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph. */
-                scope?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The question, in `question`, and `preferViews` (default true): a question a saved view answers comes back as that view's invocation with `view` set, and no model is asked. The catalogue is skipped under `scope` or with `preferViews: false`, and Cypher is then generated and validated, never run */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgGenerateRequest"];
-            };
-        };
-        responses: {
-            /** @description The generated cypher, its verdict, and what the engine will do */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgGenerateResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Generation failed */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    kill: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The run handle returned by a background or timed-out execution. */
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Whether the kill landed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgKillResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    planGoal: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Exactly one of `goal`, the final Cypher query to answer, or `question`, the same in plain English (one model call writes its goal); and optionally `inputs`, keyed by name: `{"notes": {"type": "text", "value": "..."}}` for text a view reads with ai.fromText, `{"account": {"type": "CustomerAccount", "value": "acme.com"}}` for one entity of a spine, or `{"limit": {"type": "value", "value": "10"}}` for the plain parameter it is named after. An input of any other type, or with a blank value, is answered as `refused`. */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgPlanRequest"];
-            };
-        };
-        responses: {
-            /** @description The plan, or why there is none: `outcome` says which */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanAnswer"];
-                };
-            };
-            /** @description Neither or both of `goal` and `question` were given */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    runGoalPlan: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Exactly one of `goal`, the final Cypher query to answer, or `question`, the same in plain English (one model call writes its goal); and optionally `inputs`, keyed by name: `{"notes": {"type": "text", "value": "..."}}` for text a view reads with ai.fromText, `{"account": {"type": "CustomerAccount", "value": "acme.com"}}` for one entity of a spine, or `{"limit": {"type": "value", "value": "10"}}` for the plain parameter it is named after. An input of any other type, or with a blank value, is answered as `refused`. */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgPlanRequest"];
-            };
-        };
-        responses: {
-            /** @description The plan with the run's rows and warnings, or why there is none */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanAnswer"];
-                };
-            };
-            /** @description Neither or both of `goal` and `question` were given */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    refine: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-                /** @description The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph. */
-                scope?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The current, possibly hand-edited Cypher in `cypher` and what to change about it in `instruction`; the revision is written within `scope` when one is given, validated but never run, and the response's `question` echoes the instruction */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgRefineRequest"];
-            };
-        };
-        responses: {
-            /** @description The revised cypher, its verdict, and what the engine will do */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgGenerateResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Refinement failed */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
     reproject: {
         parameters: {
             query: {
@@ -5610,858 +4450,6 @@ export interface operations {
             };
             /** @description No authenticated principal */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    runs_1: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The acting user's in-flight runs, newest first */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgInFlightRun"][];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    run_7: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The run handle returned by a background or timed-out execution. */
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The run's state, with its result once settled */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgRunState"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No such run or not yours */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    answer_1: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The run handle returned by a background or timed-out execution. */
-                runId: string;
-            };
-            cookie?: never;
-        };
-        /** @description The owner's pick, in `choice`: one of the options the parked run's question offers — `proceed`, `narrow`, `background` or `cancel` for a cost-gate park, or the offered values for any other question — matched trimmed and case-insensitively; anything else is a 400 listing the accepted values. `proceed` and `background` resume the run; `narrow` and `cancel` settle it CANCELLED without running */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgAnswerRequest"];
-            };
-        };
-        responses: {
-            /** @description The choice was accepted; the run's new state travels back */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgAnswerAccepted"];
-                };
-            };
-            /** @description Unknown choice */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgBadChoiceResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No such run or not yours */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Run not awaiting input */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgRunConflictResponse"];
-                };
-            };
-        };
-    };
-    schema: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The schema snapshot; empty lists and no `refreshedAt` when none exists */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgSchemaResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    propertyValues: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The node label to read the property from. */
-                label: string;
-                /** @description The property name on that label. */
-                property: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The value domain in one of its three states */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgPropertyValuesResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    list_9: {
-        parameters: {
-            query?: {
-                /** @description Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The scopes; an expired scope is already absent */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgScopeListResponse"];
-                };
-            };
-            /** @description No authenticated principal and no resolvable username */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    delete_4: {
-        parameters: {
-            query?: {
-                /** @description Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The scope's name as given in `captureAs` (the identifier referenced as `$name` in a query, without the `$`), among the acting user's scopes; a name that matches nothing answers `deleted: false`, not an error */
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Whether anything was deleted — false is an honest no-op, not an error */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgScopeDeleteResponse"];
-                };
-            };
-            /** @description No authenticated principal and no resolvable username */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    pin: {
-        parameters: {
-            query?: {
-                /** @description Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The scope's name as given in `captureAs` (the identifier referenced as `$name` in a query, without the `$`), among the acting user's scopes; 404 when there is no such live scope, including one that has already expired */
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The scope as stored, now with no expiry */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgScopeInfo"];
-                };
-            };
-            /** @description No authenticated principal and no resolvable username */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No such scope (or it already expired) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    validate: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The Cypher to check, in `cypher`, against the acting user's schema with the same preflight strict execution runs; only `cypher` is read, so `params`/`args` are not substituted and `captureAs` is ignored */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgExecuteRequest"];
-            };
-        };
-        responses: {
-            /** @description The verdict; `message` is present even when null */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgValidationResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    views_1: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Saved views across the world and realm tiers */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ViewDebugInfo"][];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    saveView: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The view to store in the acting user's world: `name`, `cypher` (or `goal`, for a goal view) and an optional `description`. `params` declares the `$name` bind variables the body uses (an absent default makes the argument required on invocation); `materialized` caches the result for `ttl` (default `1h`) under `outputLabel`, or as a row snapshot when that is omitted, and cannot be combined with `params`. The body is preflighted with defaults substituted before it is stored; a body written against captured scopes is stored with them inlined, which `savedCypher` then shows. A same-named view the user saved is replaced; a name a shipped view owns is a 400 */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KgSaveViewRequest"];
-            };
-        };
-        responses: {
-            /** @description View saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgSaveViewResponse"];
-                };
-            };
-            /** @description Invalid view — bad name, unrunnable body, or the name is taken */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgSaveViewRejection"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    deleteView: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The view's name, as `GET /views` lists it. */
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description View deleted */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgDeleteViewResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No saved view of that name */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    generateViewContract: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The view's name, as `GET /views` lists it. */
-                name: string;
-            };
-            cookie?: never;
-        };
-        /** @description Optional; omitted is a declaration-only preview that reads no data and writes nothing. `sample` runs the view under a row cap (with `args` for a parameterized view) to infer types; `persist` writes the draft into the world; `bind` also pins the view to it in `observe` mode and needs `persist`. Each defaults to false */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["KgGenerateContractRequest"];
-            };
-        };
-        responses: {
-            /** @description The drafted contract and what was done with it */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgGenerateContractResponse"];
-                };
-            };
-            /** @description The view's output shape is not contractable, or the draft could not be saved */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgContractRefusal"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    viewInvocation: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The view's name, as `GET /views` lists it. */
-                name: string;
-            };
-            cookie?: never;
-        };
-        /** @description Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty resolves it on the defaults. A missing required or uncoercible argument is a 400. Keys sent beside `args` rather than inside it are ignored here */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["KgInvokeViewRequest"];
-            };
-        };
-        responses: {
-            /** @description The runnable cypher for this invocation */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgViewInvocationResponse"];
-                };
-            };
-            /** @description Bad view arguments */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Unknown view */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    refreshView: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The view's name, as `GET /views` lists it. */
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Whether anything was recomputed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgRefreshViewResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    replanView: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The goal view's name, as `GET /views` lists it. */
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The goal was planned and its compiled statement pinned; `savedCypher` is that statement */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgSaveViewResponse"];
-                };
-            };
-            /** @description Not a goal view, an unknown view, or a goal that no longer plans — unreachable, a tie, or refused */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgSaveViewRejection"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-        };
-    };
-    runView: {
-        parameters: {
-            query?: {
-                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
-                username?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The view's name, as `GET /views` lists it. */
-                name: string;
-            };
-            cookie?: never;
-        };
-        /** @description Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty runs it on the defaults. A missing required or uncoercible argument is a 400, and so is any key sent beside `args` instead of inside it */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["KgInvokeViewRequest"];
-            };
-        };
-        responses: {
-            /** @description The view's rows, with any producer warnings */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgQueryResult"];
-                };
-            };
-            /** @description Bad view arguments */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description No authenticated principal */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description `username` names someone other than the signed-in principal */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KgErrorResponse"];
-                };
-            };
-            /** @description Unknown view */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7537,6 +5525,321 @@ export interface operations {
             };
         };
     };
+    delete: {
+        parameters: {
+            query: {
+                /** @description Name of a handler the caller authored. A realm-shipped handler is refused (disable it instead) and an unknown name finds nothing; both answer 200 with `ok: false` */
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether it was deleted, and the server's own sentence about it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerMutationResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+        };
+    };
+    dryRun_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The TypeScript `source` to run and what to run it against. A `sample` is bound as the signal when given, its `typeName` and `id` keys naming it; otherwise the most recent signal of `signalType` in the caller's graph is used, and with `signalType` omitted, `*`, or no such signal in the graph the handler runs against a cron tick. Observe-only: nothing is saved and nothing external changes */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandlerDryRunRequest"];
+            };
+        };
+        responses: {
+            /** @description What the run saw, logged, and how it ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerDryRunResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `english` describes the handler to write; when `current` is given, `english` is instead a change to make to that source. `skills` names skills handed to the writing model as references, prompt and tools both. Nothing is saved: the answer is the source with its tsc verdict */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandlerGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description The generated source and whether it type-checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerGenerateResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user's handlers, and the realm ones they could adopt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerListResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query: {
+                /** @description Name of the handler, as `name` in the POST /handlers/list response; an exact match against every handler in the caller's world, realm-shipped ones included. 400 when none has that name */
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The handler's source and its triggers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerOpenResponse"];
+                };
+            };
+            /** @description No such handler */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The handler to create, or to replace when the caller's world already has one of that `name`; persisted only when `source` passes the tsc gate, else `ok: false` with the reason. `signalType` `*` (the default) means no signal trigger, `schedule` is an optional 6-field cron expression, `autonomous` marks a handler that writes, and `inputTypeNames` with `outputTypeName` make it planner-chainable. A blank `description` falls back to the name */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandlerSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Whether it was persisted, and the server's own sentence about it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerMutationResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+        };
+    };
+    setEnabled: {
+        parameters: {
+            query: {
+                /** @description Name of a TypeScript handler in the caller's world, as `name` in GET /handlers; an exact match. 404 when the world has no handler of that name */
+                name: string;
+                /** @description `true` adopts the handler so it may fire, which a realm handler that writes needs because it defaults to off; `false` switches it off. Stored as the caller's own override, keeping any schedule already recorded for it */
+                enabled: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerAdoptionResult"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+            /** @description No such handler in your world */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerStatusRefusal"];
+                };
+            };
+        };
+    };
+    setSchedule: {
+        parameters: {
+            query: {
+                /** @description Name of the handler to schedule, as listed by POST /handlers/list. Not checked against the world: an unknown name is recorded and reported as set */
+                name: string;
+                /** @description Spring 6-field cron expression (seconds minutes hours day-of-month month day-of-week) recorded as this user's schedule for the handler; not validated here. Optional: omitted or blank clears the per-user schedule, keeping the handler's enabled state */
+                schedule?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The schedule now in force, or null when cleared */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerScheduleResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+        };
+    };
+    validate_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The TypeScript handler body in `source`, type-checked by the same tsc gate a save applies. Nothing is saved or run */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandlerValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description The tsc verdict, with its errors in source coordinates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerValidateResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandlerErrorResponse"];
+                };
+            };
+        };
+    };
     all: {
         parameters: {
             query?: {
@@ -7697,6 +6000,446 @@ export interface operations {
             };
         };
     };
+    dryRun: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The annotation statement to validate and select with, writing nothing: a read prefix, `WITH DISTINCT <target> ORDER BY … LIMIT n`, then exactly one `SET <target>.<property> = <value>` on a property the world declares annotatable. `params` binds the statement's `$name` parameters and may be omitted. 409 when the statement falls outside that grammar */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnotateDryRunRequest"];
+            };
+        };
+        responses: {
+            /** @description The frozen plan and the diffs it would write */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgAnnotationDryRunResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Plan rejected, expired, or frozen for another user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    apply: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `planId` a dry-run returned. One-shot: a second apply, an unknown id, a plan past its `expiresAt` (300 seconds by default) or one frozen for another user or world is a 409 */
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outcome: committed counts and post-images */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgAnnotationOutcomeResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Plan rejected, expired, or frozen for another user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    undo: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `planId` of an applied plan, looked up in the acting user's annotation audit journal for this world rather than the plan store, so it works after the plan is consumed or expired; 409 when nothing under it is left to undo */
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outcome: what the undo reverted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgAnnotationOutcomeResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Annotation writes disabled by feature flag, or `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Plan rejected, expired, or frozen for another user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+                /** @description The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph. */
+                scope?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The natural-language question, in `question`: Cypher is generated for it (within `scope` when one is given), run scoped to the acting user, and answered with the rows, the Cypher that produced them and what it cost */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KgAskRequest"];
+            };
+        };
+        responses: {
+            /** @description The answer, with the cypher that produced it and what it cost */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgQueryResult"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Unknown scope; the declared names travel with the refusal */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgUnknownScopeResponse"];
+                };
+            };
+        };
+    };
+    askScopes: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The world's declared scopes; empty when none are declared */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgAskScopeInfo"][];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    createAskScope: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The scope to declare: `name`, a slug matching `[a-z0-9][a-z0-9-]*` (otherwise a 400; a name already declared is a 409), an optional `description`, and `realms`, at least one and every one installed or a 400 naming the unknown ones. Written as a world-tier focus and the world refreshed, so `scope=<name>` is accepted at once */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KgCreateScopeRequest"];
+            };
+        };
+        responses: {
+            /** @description The scope as declared; `scope=<name>` accepts it immediately */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgAskScopeInfo"];
+                };
+            };
+            /** @description Bad name grammar, no realms, or realms not installed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgBadRealmsResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description A scope with that name already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteAskScope: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The world-tier scope to delete, by the name `GET /ask/scopes` lists it under. A realm-shipped scope is refused with 409 */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scope as it was before deletion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgAskScopeInfo"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Unknown scope; the declared names travel with the refusal */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgUnknownScopeResponse"];
+                };
+            };
+            /** @description The scope is realm-shipped and is removed with its realm */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    derive: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The rule set to evaluate for this one query, and the query that reads it: `cypher` (sees the derived label as an ordinary label), `derives` (the label the rules conclude), `rules` (each a `derive` head pattern and a RETURN-less Cypher `from` body), and optionally `name` (default `adhoc/<derives>`), `description`, `paramSpecs` (declared bind variables, referenced as `$name` in rule bodies), `params` (values for them; the whole map also binds the outer query) and `requires` (materialization demands run before the rules). Rule bodies are scoped to the acting user and nothing persists. An invalid rule set, a body label the world does not know, or a param that does not resolve answers 400 */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KgDeriveRequest"];
+            };
+        };
+        responses: {
+            /** @description The query result over the derived overlay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgDeriveResponse"];
+                };
+            };
+            /** @description The rule set failed validation; `error` carries every violation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
     queryExamples: {
         parameters: {
             query?: never;
@@ -7756,30 +6499,37 @@ export interface operations {
             };
         };
     };
-    studioExecute: {
+    execute: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+                /** @description Return a run handle immediately instead of waiting, and allow the run to park awaiting input. */
+                background?: boolean;
+                /** @description Watch the run for this many seconds, then return a handle if it has not finished. Omitted with background=false means wait indefinitely. */
+                waitSeconds?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The Cypher to run, in `cypher`, scope-rewritten to the caller and run synchronously. With `params`, each `$name` is first substituted from `args` merged over its default (a bad argument or declaration is a 400); with `captureAs`, the result set is also kept as that named scope, listed by `GET /kg/studio/scopes`. `surface: studio` records the statement in the query log as one written in Query Studio, which is what counts toward retiring its starter examples */
+        /** @description The Cypher to run, in `cypher`, scoped to the acting user. With `params`, each `$name` is first substituted from `args` merged over its default (a bad argument or declaration is a 400). `captureAs` also keeps the result set as that named scope and is synchronous-only: sent with `background=true` or `waitSeconds` it is a 400. `surface: studio` records the statement in the query log as one written in Query Studio, which is what counts toward retiring its starter examples */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["KgExecuteRequest"];
             };
         };
         responses: {
-            /** @description The finished result */
+            /** @description A finished result, or a run handle when `background=true` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["KgQueryResult"];
+                    "application/json": components["schemas"]["KgQueryResult"] | components["schemas"]["KgBackgroundHandle"];
                 };
             };
-            /** @description Bad params or args */
+            /** @description Bad params or args, or captureAs with background/waitSeconds */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7788,8 +6538,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgErrorResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7799,17 +6558,22 @@ export interface operations {
             };
         };
     };
-    studioGenerate: {
+    generate: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+                /** @description The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph. */
+                scope?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The natural-language question, in `question`. Cypher is written for it and validated against the caller's schema, regenerating on failure, but never run; saved views are not consulted first as they are on the admin `/admin/kg/generate` */
+        /** @description The question, in `question`, and `preferViews` (default true): a question a saved view answers comes back as that view's invocation with `view` set, and no model is asked. The catalogue is skipped under `scope` or with `preferViews: false`, and Cypher is then generated and validated, never run */
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KgAskRequest"];
+                "application/json": components["schemas"]["KgGenerateRequest"];
             };
         };
         responses: {
@@ -7822,8 +6586,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgGenerateResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7842,12 +6615,15 @@ export interface operations {
             };
         };
     };
-    studioKill: {
+    kill: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path: {
-                /** @description The run's id, as `GET /kg/studio/runs` lists it (the `queryId` its SSE stream carries); a run that has settled or is not the caller's answers `killed: false` */
+                /** @description The run handle returned by a background or timed-out execution. */
                 runId: string;
             };
             cookie?: never;
@@ -7863,8 +6639,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgKillResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7874,14 +6659,129 @@ export interface operations {
             };
         };
     };
-    studioRefine: {
+    planGoal: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The current, possibly hand-edited Cypher in `cypher` and what to change about it in `instruction`; the revision is validated but never run, and the response's `question` echoes the instruction */
+        /** @description Exactly one of `goal`, the final Cypher query to answer, or `question`, the same in plain English (one model call writes its goal); and optionally `inputs`, keyed by name: `{"notes": {"type": "text", "value": "..."}}` for text a view reads with ai.fromText, `{"account": {"type": "CustomerAccount", "value": "acme.com"}}` for one entity of a spine, or `{"limit": {"type": "value", "value": "10"}}` for the plain parameter it is named after. An input of any other type, or with a blank value, is answered as `refused`. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KgPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description The plan, or why there is none: `outcome` says which */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAnswer"];
+                };
+            };
+            /** @description Neither or both of `goal` and `question` were given */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    runGoalPlan: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Exactly one of `goal`, the final Cypher query to answer, or `question`, the same in plain English (one model call writes its goal); and optionally `inputs`, keyed by name: `{"notes": {"type": "text", "value": "..."}}` for text a view reads with ai.fromText, `{"account": {"type": "CustomerAccount", "value": "acme.com"}}` for one entity of a spine, or `{"limit": {"type": "value", "value": "10"}}` for the plain parameter it is named after. An input of any other type, or with a blank value, is answered as `refused`. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KgPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description The plan with the run's rows and warnings, or why there is none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAnswer"];
+                };
+            };
+            /** @description Neither or both of `goal` and `question` were given */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    refine: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+                /** @description The ask scope to use, as `GET /ask/scopes` lists them. Omitted means the whole graph. */
+                scope?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The current, possibly hand-edited Cypher in `cypher` and what to change about it in `instruction`; the revision is written within `scope` when one is given, validated but never run, and the response's `question` echoes the instruction */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["KgRefineRequest"];
@@ -7897,8 +6797,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgGenerateResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7917,16 +6826,19 @@ export interface operations {
             };
         };
     };
-    studioRuns: {
+    runs_1: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The caller's in-flight runs, newest first */
+            /** @description The acting user's in-flight runs, newest first */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7935,8 +6847,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgInFlightRun"][];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7946,9 +6867,141 @@ export interface operations {
             };
         };
     };
-    studioSchema: {
+    run_7: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The run handle returned by a background or timed-out execution. */
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run's state, with its result once settled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgRunState"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description No such run or not yours */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The run handle returned by a background or timed-out execution. */
+                runId: string;
+            };
+            cookie?: never;
+        };
+        /** @description The owner's pick, in `choice`: one of the options the parked run's question offers — `proceed`, `narrow`, `background` or `cancel` for a cost-gate park, or the offered values for any other question — matched trimmed and case-insensitively; anything else is a 400 listing the accepted values. `proceed` and `background` resume the run; `narrow` and `cancel` settle it CANCELLED without running */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KgAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description The choice was accepted; the run's new state travels back */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgAnswerAccepted"];
+                };
+            };
+            /** @description Unknown choice */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgBadChoiceResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description No such run or not yours */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Run not awaiting input */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgRunConflictResponse"];
+                };
+            };
+        };
+    };
+    schema: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7964,8 +7017,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgSchemaResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7975,9 +7037,58 @@ export interface operations {
             };
         };
     };
-    studioScopes: {
+    propertyValues: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The node label to read the property from. */
+                label: string;
+                /** @description The property name on that label. */
+                property: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The value domain in one of its three states */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgPropertyValuesResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    list_13: {
+        parameters: {
+            query?: {
+                /** @description Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user */
+                username?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7993,7 +7104,7 @@ export interface operations {
                     "application/json": components["schemas"]["KgScopeListResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal and no resolvable username */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8004,19 +7115,22 @@ export interface operations {
             };
         };
     };
-    studioDeleteScope: {
+    delete_4: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user */
+                username?: string;
+            };
             header?: never;
             path: {
-                /** @description The captured scope's name, as given in `captureAs` and listed by `GET /kg/studio/scopes`; an unknown or expired name is not an error and answers `deleted: false` */
+                /** @description The scope's name as given in `captureAs` (the identifier referenced as `$name` in a query, without the `$`), among the acting user's scopes; a name that matches nothing answers `deleted: false`, not an error */
                 name: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Whether anything was deleted */
+            /** @description Whether anything was deleted — false is an honest no-op, not an error */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8025,7 +7139,7 @@ export interface operations {
                     "application/json": components["schemas"]["KgScopeDeleteResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal and no resolvable username */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8036,12 +7150,15 @@ export interface operations {
             };
         };
     };
-    studioPinScope: {
+    pin: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Username whose scopes to act on, honoured only when the request has no authenticated principal (dev-mode calls); an authenticated caller always acts on its own scopes. 401 when neither resolves to a user */
+                username?: string;
+            };
             header?: never;
             path: {
-                /** @description The captured scope's name, as listed by `GET /kg/studio/scopes`; pinning removes its expiry, and a name with no live scope behind it is a 404 */
+                /** @description The scope's name as given in `captureAs` (the identifier referenced as `$name` in a query, without the `$`), among the acting user's scopes; 404 when there is no such live scope, including one that has already expired */
                 name: string;
             };
             cookie?: never;
@@ -8057,7 +7174,7 @@ export interface operations {
                     "application/json": components["schemas"]["KgScopeInfo"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal and no resolvable username */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8066,7 +7183,7 @@ export interface operations {
                     "application/json": components["schemas"]["KgErrorResponse"];
                 };
             };
-            /** @description No such scope */
+            /** @description No such scope (or it already expired) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8077,14 +7194,17 @@ export interface operations {
             };
         };
     };
-    studioValidate: {
+    validate: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The Cypher to check, in `cypher`, preflighted against the caller's schema exactly as strict execution would; only `cypher` is read, so `params`/`args` are not substituted and `captureAs` is ignored */
+        /** @description The Cypher to check, in `cypher`, against the acting user's schema with the same preflight strict execution runs; only `cypher` is read, so `params`/`args` are not substituted and `captureAs` is ignored */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["KgExecuteRequest"];
@@ -8100,8 +7220,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgValidationResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8111,9 +7240,12 @@ export interface operations {
             };
         };
     };
-    studioViews: {
+    views_1: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8129,8 +7261,17 @@ export interface operations {
                     "application/json": components["schemas"]["ViewDebugInfo"][];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8140,14 +7281,17 @@ export interface operations {
             };
         };
     };
-    studioSaveView: {
+    saveView: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The view to store in the caller's world: `name`, `cypher` and an optional `description`. `params` declares the `$name` bind variables the body uses (an absent default makes the argument required on invocation); `materialized` caches the result for `ttl` (default `1h`) under `outputLabel`, or as a row snapshot when that is omitted, and cannot be combined with `params`. The body is preflighted with defaults substituted before it is stored; a same-named view the caller saved is replaced, and a name a shipped view owns is a 400 */
+        /** @description The view to store in the acting user's world: `name`, `cypher` (or `goal`, for a goal view) and an optional `description`. `params` declares the `$name` bind variables the body uses (an absent default makes the argument required on invocation); `materialized` caches the result for `ttl` (default `1h`) under `outputLabel`, or as a row snapshot when that is omitted, and cannot be combined with `params`. The body is preflighted with defaults substituted before it is stored; a body written against captured scopes is stored with them inlined, which `savedCypher` then shows. A same-named view the user saved is replaced; a name a shipped view owns is a 400 */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["KgSaveViewRequest"];
@@ -8172,8 +7316,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgSaveViewRejection"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8183,12 +7336,15 @@ export interface operations {
             };
         };
     };
-    studioDeleteView: {
+    deleteView: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path: {
-                /** @description The name of a view the caller saved, as `GET /kg/studio/views` lists it; a shipped or realm view is not the caller's to remove and, like an unknown name, is a 404 */
+                /** @description The view's name, as `GET /views` lists it. */
                 name: string;
             };
             cookie?: never;
@@ -8204,8 +7360,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgDeleteViewResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8224,17 +7389,78 @@ export interface operations {
             };
         };
     };
-    studioViewInvocation: {
+    generateViewContract: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path: {
-                /** @description The view's name, as `GET /kg/studio/views` lists it — a world or realm view, saved or shipped; no view of that name is a 404 */
+                /** @description The view's name, as `GET /views` lists it. */
                 name: string;
             };
             cookie?: never;
         };
-        /** @description Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty runs on the defaults. A missing required or uncoercible argument is a 400. Keys sent beside `args` rather than inside it are ignored here */
+        /** @description Optional; omitted is a declaration-only preview that reads no data and writes nothing. `sample` runs the view under a row cap (with `args` for a parameterized view) to infer types; `persist` writes the draft into the world; `bind` also pins the view to it in `observe` mode and needs `persist`. Each defaults to false */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["KgGenerateContractRequest"];
+            };
+        };
+        responses: {
+            /** @description The drafted contract and what was done with it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgGenerateContractResponse"];
+                };
+            };
+            /** @description The view's output shape is not contractable, or the draft could not be saved */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgContractRefusal"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    viewInvocation: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The view's name, as `GET /views` lists it. */
+                name: string;
+            };
+            cookie?: never;
+        };
+        /** @description Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty resolves it on the defaults. A missing required or uncoercible argument is a 400. Keys sent beside `args` rather than inside it are ignored here */
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["KgInvokeViewRequest"];
@@ -8259,8 +7485,17 @@ export interface operations {
                     "application/json": components["schemas"]["KgErrorResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8279,19 +7514,22 @@ export interface operations {
             };
         };
     };
-    studioRefreshView: {
+    refreshView: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
             header?: never;
             path: {
-                /** @description The materialised view's name, as `GET /kg/studio/views` lists it; a regular or unknown view is not an error and answers `refreshed: false` */
+                /** @description The view's name, as `GET /views` lists it. */
                 name: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Whether anything was recomputed */
+            /** @description Whether a fresh cache was taken and kept */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8300,8 +7538,137 @@ export interface operations {
                     "application/json": components["schemas"]["KgRefreshViewResponse"];
                 };
             };
-            /** @description not authenticated */
+            /** @description No authenticated principal */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    replanView: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The goal view's name, as `GET /views` lists it. */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The goal was planned and its compiled statement pinned; `savedCypher` is that statement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgSaveViewResponse"];
+                };
+            };
+            /** @description Not a goal view, an unknown view, or a goal that no longer plans — unreachable, a tie, or refused */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgSaveViewRejection"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+        };
+    };
+    runView: {
+        parameters: {
+            query?: {
+                /** @description Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403. */
+                username?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The view's name, as `GET /views` lists it. */
+                name: string;
+            };
+            cookie?: never;
+        };
+        /** @description Optional. The view's arguments under `args` (name → value), merged over its declared defaults, coerced and substituted; omitted or empty runs it on the defaults. A missing required or uncoercible argument is a 400, and so is any key sent beside `args` instead of inside it */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["KgInvokeViewRequest"];
+            };
+        };
+        responses: {
+            /** @description The view's rows, with any producer warnings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgQueryResult"];
+                };
+            };
+            /** @description Bad view arguments */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description No authenticated principal */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description `username` names someone other than the signed-in principal */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KgErrorResponse"];
+                };
+            };
+            /** @description Unknown view */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8388,7 +7755,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 /** @description Username to act as, whose world holds the tours; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves */

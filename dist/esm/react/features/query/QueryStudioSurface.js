@@ -90,6 +90,8 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     const reportCypher = useRef(onCypherChange);
     reportCypher.current = onCypherChange;
     const [schema, setSchema] = useState(null);
+    /* Why the schema is not there, when it is not: a refusal has to read as one, never as loading. */
+    const [schemaError, setSchemaError] = useState('');
     const [validity, setValidity] = useState({ tone: null, text: '', violations: [] });
     /*
      * WHETHER THE VIOLATIONS ARE ON SCREEN, which is not the same question as whether the query is
@@ -127,6 +129,12 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     /* Bumped whenever a capture lands, so the Scopes rail re-reads without owning the execute path. */
     const [scopesVersion, setScopesVersion] = useState(0);
     const [fillsVersion, setFillsVersion] = useState(0);
+    /*
+     * Fills are an operator's tool: the appliance serves them from its admin tree only, by design.
+     * So for somebody it refuses there is no Fill button, rather than one that answers "you are not
+     * allowed" when pressed. Known from the list the panel already fetches, not from a second call.
+     */
+    const [fillsRefused, setFillsRefused] = useState(false);
     /*
      * THE STARTER QUERIES, and whether to offer them (QueryExamples.tsx). `undefined` until the
      * appliance has answered, so the starter query below waits for the answer rather than landing
@@ -187,8 +195,13 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         const outcome = await services.kg.schema();
         if (!active.current || generation !== schemaGeneration.current || schemaOwner !== owner)
             return;
+        /*
+         * A failed fetch is said, and whatever schema was already showing stays: it is still the best
+         * there is to complete against, and the message beside it says it may be stale.
+         */
         if (!isOk(outcome))
-            return;
+            return setSchemaError(failureMessage(outcome, 'load the graph schema'));
+        setSchemaError('');
         setSchema(outcome.value);
         schemaBox.current = outcome.value;
     }, [owner, services]);
@@ -200,6 +213,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         validateSupported.current = true;
         validatedCypher.current = null;
         setSchema(null);
+        setSchemaError('');
         void loadSchema();
         const onFocus = () => void loadSchema();
         window.addEventListener('focus', onFocus);
@@ -285,10 +299,17 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         if (!active.current || generation !== validationGeneration.current || completeQuery(handle.getText()).cypher !== cypher)
             return;
         if (!isOk(outcome)) {
-            if (isAbsent(outcome))
-                validateSupported.current = false;
             validatedCypher.current = null;
-            return setValidity({ tone: null, text: '', violations: [] });
+            /*
+             * An appliance too old to validate is not a failure and says nothing. Any other failure is
+             * said: Run waits on a verdict, so a check that was refused or never arrived leaves a query
+             * that cannot be run, and without the reason that looks like a broken editor.
+             */
+            if (isAbsent(outcome)) {
+                validateSupported.current = false;
+                return setValidity({ tone: null, text: '', violations: [] });
+            }
+            return setValidity({ tone: 'error', text: failureMessage(outcome, 'check the query'), violations: [] });
         }
         // `ok` IS the verdict on this endpoint — it means "this cypher passes the preflight", not
         // "the request worked". The handlers surface next door splits those into two booleans; this
@@ -644,13 +665,13 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     const columns = rowColumns(rows);
     const graph = useMemo(() => rowGraph(rows), [rows]);
     const views = graph.nodes.length > 0 ? ['table', 'graph', 'raw', 'stats', 'trace'] : ['table', 'raw', 'stats', 'trace'];
-    return (_jsxs("div", { className: "kit-feature kit-feature-query studio", children: [_jsxs("div", { className: "studio-side", children: [_jsx(SchemaPanel, { schema: schema, onInsert: land, onReload: () => void loadSchema() }), _jsx(ScopesPanel, { version: scopesVersion, onInsert: land }), _jsx(FillsPanel, { version: fillsVersion })] }), _jsxs("div", { className: "studio-tabbed", children: [_jsx("nav", { className: "studiotabs", "aria-label": "Query Studio sections", ref: paneNavRef, children: ['query', 'results', 'session'].map((p) => (_jsx("button", { "data-studio-pane": p, "aria-current": pane === p ? 'page' : undefined, className: `studiotab${pane === p ? ' is-on' : ''}`, onClick: () => showPane(p), children: p === 'query' ? 'Query' : p === 'session' ? 'Interactive' : progress.live ? 'Results ●' : 'Results' }, p))) }), _jsxs("div", { className: "studio-sections", ref: sectionsRef, children: [_jsxs("section", { className: `studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`, "data-studio-pane": "query", ref: (node) => { sectionRefs.current.query = node ?? undefined; }, children: [_jsx(Ask, { onLand: land, current: () => handle.getText() }), _jsxs("details", { className: "queryhistory", ref: historyRef, children: [_jsxs("summary", { className: "queryhistory-title", children: ["History ", _jsx("span", { className: "queryhistory-count", children: history.length })] }), history.length === 0 ? _jsx("p", { className: "hint", children: "Run a query to keep it here for quick recall." }) : (_jsx("div", { className: "historylist", children: history.map((entry) => {
+    return (_jsxs("div", { className: "kit-feature kit-feature-query studio", children: [_jsxs("div", { className: "studio-side", children: [_jsx(SchemaPanel, { schema: schema, error: schemaError, onInsert: land, onReload: () => void loadSchema() }), _jsx(ScopesPanel, { version: scopesVersion, onInsert: land }), _jsx(FillsPanel, { version: fillsVersion, onRefused: setFillsRefused })] }), _jsxs("div", { className: "studio-tabbed", children: [_jsx("nav", { className: "studiotabs", "aria-label": "Query Studio sections", ref: paneNavRef, children: ['query', 'results', 'session'].map((p) => (_jsx("button", { "data-studio-pane": p, "aria-current": pane === p ? 'page' : undefined, className: `studiotab${pane === p ? ' is-on' : ''}`, onClick: () => showPane(p), children: p === 'query' ? 'Query' : p === 'session' ? 'Interactive' : progress.live ? 'Results ●' : 'Results' }, p))) }), _jsxs("div", { className: "studio-sections", ref: sectionsRef, children: [_jsxs("section", { className: `studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`, "data-studio-pane": "query", ref: (node) => { sectionRefs.current.query = node ?? undefined; }, children: [_jsx(Ask, { onLand: land, current: () => handle.getText() }), _jsxs("details", { className: "queryhistory", ref: historyRef, children: [_jsxs("summary", { className: "queryhistory-title", children: ["History ", _jsx("span", { className: "queryhistory-count", children: history.length })] }), history.length === 0 ? _jsx("p", { className: "hint", children: "Run a query to keep it here for quick recall." }) : (_jsx("div", { className: "historylist", children: history.map((entry) => {
                                                     const firstLine = entry.cypher.split('\n').find((l) => l.trim() && !l.trim().startsWith('//')) ?? entry.cypher;
                                                     return (_jsxs("button", { className: "history-item", title: entry.cypher, onClick: () => recall(entry.cypher), children: [_jsx("span", { className: "history-cypher", children: firstLine }), _jsx("span", { className: "history-meta", children: entry.rows == null ? '· not run' : `· ${entry.rows} row(s)` })] }, entry.at));
                                                 }) }))] }), _jsxs(StudioPanel, { title: "Query", aside: validity.violations.length > 0 && !showViolations
                                             ? (_jsxs("button", { className: "status error as-link", onClick: () => setShowViolations(true), children: [validity.text, " \u2014 show"] }))
                                             : _jsx(Status, { tone: validity.tone, children: validity.text }), children: [examples && examplesShown && (_jsx(QueryExampleCards, { examples: examples.examples, requested: examplesMode === 'open', onRun: (example) => void runExample(example), onClose: () => setExamplesMode('closed'), onDismiss: services.kg.setExamplesDismissed && examples.show ? () => void dismissExamples() : undefined })), _jsxs("div", { className: `editor-wrap${editorExpanded ? ' is-expanded' : ''}`, children: [_jsxs("div", { className: "editor-toolbar", children: [_jsx(CopyButton, { label: "Copy", text: handle.getText() }), _jsx("button", { className: "btn ghost tiny", "aria-expanded": editorExpanded, onClick: () => setEditorExpanded((expanded) => !expanded), children: editorExpanded ? 'Collapse editor' : 'Expand editor' })] }), _jsx("div", { className: "editor-host", ref: editorRef })] }), showViolations && validity.violations.length > 0 && (_jsx("div", { className: "verdict", children: validity.violations.map((v, i) => _jsx("div", { className: "violation", children: v }, i)) })), _jsxs("div", { className: "row studio-actions", children: [_jsx("button", { className: "btn primary", disabled: running || validity.tone !== 'ok'
-                                                            || validatedCypher.current !== completeQuery(handle.getText()).cypher, onClick: () => void run(), title: "Run query (Ctrl+Enter or \u2318+Enter)", children: running ? 'running…' : 'Run (⌘/Ctrl+Enter)' }), running && (_jsx("button", { className: "btn ghost", onClick: () => void stop(), children: stopping ? 'stopping…' : 'Stop' })), _jsx(SaveView, { current: () => handle.getText() }), _jsx(CaptureScope, { current: () => handle.getText(), onCaptured: () => setScopesVersion((v) => v + 1) }), _jsx(StartFill, { current: () => completeQuery(handle.getText()).cypher, onStarted: () => setFillsVersion((v) => v + 1) }), examples && (_jsxs("button", { className: "btn ghost tiny query-examples-toggle", "aria-pressed": examplesShown, title: "Example queries, each showing one thing the query language can do", onClick: () => setExamplesMode(examplesShown ? 'closed' : 'open'), children: [_jsx(Lightbulb, { size: 14, weight: "bold", "aria-hidden": "true" }), "Examples"] })), _jsxs("details", { className: "editor-help", children: [_jsxs("summary", { className: "btn ghost tiny", children: [_jsx(Question, { size: 14, weight: "bold", "aria-hidden": "true" }), "Help"] }), _jsxs("p", { className: "editor-help-copy", children: [_jsx("kbd", { children: "\u2318" }), " + ", _jsx("kbd", { children: "Enter" }), " on Mac or ", _jsx("kbd", { children: "Ctrl" }), " + ", _jsx("kbd", { children: "Enter" }), " on other keyboards runs the query.", ' ', _jsx("kbd", { children: "Control" }), " + ", _jsx("kbd", { children: "Space" }), " completes from the schema."] })] })] }), stopStatus.text && _jsx(Status, { tone: stopStatus.tone, className: "query-stop-status", children: stopStatus.text })] })] }), _jsx("section", { className: "studio-pane", "data-studio-pane": "results", ref: (node) => { sectionRefs.current.results = node ?? undefined; }, children: _jsxs(StudioPanel, { title: "Results", aside: (ran || progress.lines.length > 0) && (_jsx("span", { className: "viewtabs", role: "tablist", children: views.map((v) => (_jsx("button", { role: "tab", "aria-selected": view === v, className: `viewtab${view === v ? ' is-on' : ''}`, onClick: () => setView(v), children: v === 'trace' && progress.live ? 'Trace ●' : v[0].toUpperCase() + v.slice(1) }, v))) })), children: [view === 'table' && (!ran ? _jsx("p", { className: "hint", children: "Nothing run yet." }) :
+                                                            || validatedCypher.current !== completeQuery(handle.getText()).cypher, onClick: () => void run(), title: "Run query (Ctrl+Enter or \u2318+Enter)", children: running ? 'running…' : 'Run (⌘/Ctrl+Enter)' }), running && (_jsx("button", { className: "btn ghost", onClick: () => void stop(), children: stopping ? 'stopping…' : 'Stop' })), _jsx(SaveView, { current: () => handle.getText() }), _jsx(CaptureScope, { current: () => handle.getText(), onCaptured: () => setScopesVersion((v) => v + 1) }), !fillsRefused && _jsx(StartFill, { current: () => completeQuery(handle.getText()).cypher, onStarted: () => setFillsVersion((v) => v + 1) }), examples && (_jsxs("button", { className: "btn ghost tiny query-examples-toggle", "aria-pressed": examplesShown, title: "Example queries, each showing one thing the query language can do", onClick: () => setExamplesMode(examplesShown ? 'closed' : 'open'), children: [_jsx(Lightbulb, { size: 14, weight: "bold", "aria-hidden": "true" }), "Examples"] })), _jsxs("details", { className: "editor-help", children: [_jsxs("summary", { className: "btn ghost tiny", children: [_jsx(Question, { size: 14, weight: "bold", "aria-hidden": "true" }), "Help"] }), _jsxs("p", { className: "editor-help-copy", children: [_jsx("kbd", { children: "\u2318" }), " + ", _jsx("kbd", { children: "Enter" }), " on Mac or ", _jsx("kbd", { children: "Ctrl" }), " + ", _jsx("kbd", { children: "Enter" }), " on other keyboards runs the query.", ' ', _jsx("kbd", { children: "Control" }), " + ", _jsx("kbd", { children: "Space" }), " completes from the schema."] })] })] }), stopStatus.text && _jsx(Status, { tone: stopStatus.tone, className: "query-stop-status", children: stopStatus.text })] })] }), _jsx("section", { className: "studio-pane", "data-studio-pane": "results", ref: (node) => { sectionRefs.current.results = node ?? undefined; }, children: _jsxs(StudioPanel, { title: "Results", aside: (ran || progress.lines.length > 0) && (_jsx("span", { className: "viewtabs", role: "tablist", children: views.map((v) => (_jsx("button", { role: "tab", "aria-selected": view === v, className: `viewtab${view === v ? ' is-on' : ''}`, onClick: () => setView(v), children: v === 'trace' && progress.live ? 'Trace ●' : v[0].toUpperCase() + v.slice(1) }, v))) })), children: [view === 'table' && (!ran ? _jsx("p", { className: "hint", children: "Nothing run yet." }) :
                                             rows.length === 0 ? _jsx("p", { className: "hint", children: "No rows." }) :
                                                 _jsx(RowTable, { rows: rows, columns: columns })), view === 'graph' && (!ran ? _jsx("p", { className: "hint", children: "Nothing run yet." }) :
                                             graph.nodes.length === 0 ? _jsx("p", { className: "hint", children: "These rows hold no nodes to draw. The table has them." }) :
@@ -777,7 +798,7 @@ function useQuery(schema, label) {
  * completion offers from. A hand-maintained list of labels would be a fourth reading of the graph
  * and the first to go stale.
  */
-function SchemaPanel({ schema, onInsert, onReload }) {
+function SchemaPanel({ schema, error, onInsert, onReload }) {
     const [filter, setFilter] = useState('');
     const [open, setOpen] = useState(null);
     const labels = (schema?.labels ?? []);
@@ -785,7 +806,7 @@ function SchemaPanel({ schema, onInsert, onReload }) {
     // Alphabetical, not server order: the panel is a lookup, and lookups sort.
     const shown = (needle ? labels.filter((l) => l.label.toLowerCase().includes(needle)) : labels)
         .slice().sort((a, b) => a.label.localeCompare(b.label));
-    return (_jsx(StudioPanel, { title: "Schema", aside: _jsxs("span", { className: "schema-summary", children: [_jsxs("span", { className: "hint", children: [labels.length, " labels"] }), onReload && (_jsx("button", { className: "btn ghost tiny schema-refresh", "aria-label": "Refresh schema", title: "Refresh schema after installing a realm", onClick: onReload, children: _jsx(ArrowClockwise, { size: 14, weight: "bold", "aria-hidden": "true" }) }))] }), children: schema == null ? _jsx("p", { className: "hint", children: "loading\u2026" }) : (_jsxs(_Fragment, { children: [_jsx("input", { className: "schema-filter", type: "search", value: filter, placeholder: "filter labels", "aria-label": "Filter schema labels", onChange: (e) => setFilter(e.target.value) }), _jsxs("div", { className: "schemalist", children: [shown.map((label) => (_jsxs("div", { className: "schemarow", children: [_jsxs("button", { className: "schemaname", onClick: () => setOpen((o) => (o === label.label ? null : label.label)), children: [_jsx("strong", { children: definitionTitle(label) }), label.anchor === false && _jsx("span", { className: "viewtag", children: "reach-only" })] }), _jsx("button", { className: "btn ghost tiny", title: useQuery(schema, label), onClick: () => onInsert(useQuery(schema, label)), children: "Query" }), open === label.label && label.description && _jsx("small", { className: "schemadesc", children: label.description }), open === label.label && (_jsxs("ul", { className: "proplist", children: [(label.properties ?? []).map((p) => (_jsxs("li", { children: [_jsx("code", { children: p.name }), p.description && _jsxs("span", { children: [" \u2014 ", p.description] })] }, p.name))), (label.properties ?? []).length === 0 && _jsx("li", { className: "hint", children: "no declared properties" })] }))] }, label.label))), shown.length === 0 && _jsxs("p", { className: "hint", children: ["nothing matches \"", filter, "\""] })] })] })) }));
+    return (_jsxs(StudioPanel, { title: "Schema", aside: _jsxs("span", { className: "schema-summary", children: [schema && _jsxs("span", { className: "hint", children: [labels.length, " labels"] }), onReload && (_jsx("button", { className: "btn ghost tiny schema-refresh", "aria-label": "Refresh schema", title: "Refresh schema after installing a realm", onClick: onReload, children: _jsx(ArrowClockwise, { size: 14, weight: "bold", "aria-hidden": "true" }) }))] }), children: [error && _jsx(Status, { tone: "error", children: error }), schema == null ? (error ? null : _jsx("p", { className: "hint", children: "loading\u2026" })) : (_jsxs(_Fragment, { children: [_jsx("input", { className: "schema-filter", type: "search", value: filter, placeholder: "filter labels", "aria-label": "Filter schema labels", onChange: (e) => setFilter(e.target.value) }), _jsxs("div", { className: "schemalist", children: [shown.map((label) => (_jsxs("div", { className: "schemarow", children: [_jsxs("button", { className: "schemaname", onClick: () => setOpen((o) => (o === label.label ? null : label.label)), children: [_jsx("strong", { children: definitionTitle(label) }), label.anchor === false && _jsx("span", { className: "viewtag", children: "reach-only" })] }), _jsx("button", { className: "btn ghost tiny", title: useQuery(schema, label), onClick: () => onInsert(useQuery(schema, label)), children: "Query" }), open === label.label && label.description && _jsx("small", { className: "schemadesc", children: label.description }), open === label.label && (_jsxs("ul", { className: "proplist", children: [(label.properties ?? []).map((p) => (_jsxs("li", { children: [_jsx("code", { children: p.name }), p.description && _jsxs("span", { children: [" \u2014 ", p.description] })] }, p.name))), (label.properties ?? []).length === 0 && _jsx("li", { className: "hint", children: "no declared properties" })] }))] }, label.label))), shown.length === 0 && _jsxs("p", { className: "hint", children: ["nothing matches \"", filter, "\""] })] })] }))] }));
 }
 // ── keeping what you wrote ────────────────────────────────────────────────────────────────────
 /**
@@ -896,7 +917,7 @@ function StartFill({ current, onStarted }) {
 }
 /* EARN THE RAIL SPACE, same rule as Scopes: the panel exists only while fills exist. Polls while
  * any fill is RUNNING — progress is the point — and goes quiet once everything is DONE. */
-function FillsPanel({ version }) {
+function FillsPanel({ version, onRefused }) {
     const { services } = useQueryRuntime();
     const [fills, setFills] = useState(null);
     const [supported, setSupported] = useState(true);
@@ -911,8 +932,12 @@ function FillsPanel({ version }) {
             if (!r.ok) {
                 if (r.status === 404)
                     setSupported(false);
+                /* 403 and not any failure: an appliance that is briefly unreachable has not refused anyone. */
+                if (r.status === 403)
+                    onRefused?.(true);
                 return;
             }
+            onRefused?.(false);
             setFills(r.value);
             if (r.value.some((f) => f.progress?.state === 'RUNNING'))
                 setTimeout(() => { if (!stop)
@@ -920,7 +945,7 @@ function FillsPanel({ version }) {
         };
         void load();
         return () => { stop = true; };
-    }, [version, supported, services]);
+    }, [version, supported, services, onRefused]);
     if (!supported || fills == null || fills.length === 0)
         return null;
     const cancel = async (id) => {

@@ -13,7 +13,7 @@ import type { Transport } from './transport.ts'
  * was given real response types these nine endpoints answered `Map<String, Any?>` and generated as
  * `unknown` — so the Handler Studio parsed them from a hand-written reading instead, which is
  * exactly the drift this package exists to end. `OpenApiClientContractTest` now guards this prefix
- * alongside `/admin/kg`; these cannot move without that test failing first.
+ * alongside `/kg`; these cannot move without that test failing first.
  *
  * ONE ASYMMETRY WORTH KNOWING. Everything here is POST, including the reads (`list`, `open`).
  * That is the server's shape, not a choice made here — `dry-run` executes submitted code, so the
@@ -33,10 +33,11 @@ export type HandlerAvailable = Schemas['HandlerAvailable']
 export type HandlerSource = Schemas['HandlerOpenResponse']
 export type HandlerSaveRequest = Schemas['HandlerSaveRequest']
 export type HandlerMutationResult = Schemas['HandlerMutationResponse']
-export type HandlerEnabledResult = Schemas['HandlerEnabledResponse']
+export type HandlerEnabledResult = Schemas['HandlerAdoptionResult']
 export type HandlerScheduleResult = Schemas['HandlerScheduleResponse']
 
-const HANDLERS = '/api/v1/admin/handlers'
+/* Authoring acts only in the caller's own world, so it is served beside adoption, outside the admin tree. */
+const HANDLERS = '/api/v1/handlers'
 
 /**
  * Generation runs a model and then a compile; a dry run executes the handler. Neither is
