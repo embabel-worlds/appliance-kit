@@ -12420,7 +12420,7 @@
         "type" : "object"
       },
       "RoleModelRequest" : {
-        "description" : "Body of PUT /config/router/roles/{id}: the model a role uses in this world",
+        "description" : "Body of PUT /config/router/roles/{id}, the model a role uses in this world, and of PUT /config/router/default, the model every role no world assigns uses",
         "properties" : {
           "model" : {
             "description" : "The model the role uses in this world; blank for the deployment's choice",
@@ -12527,6 +12527,10 @@
               "$ref" : "#/components/schemas/RoleView"
             },
             "type" : "array"
+          },
+          "routerDefault" : {
+            "$ref" : "#/components/schemas/ResolvedModel",
+            "description" : "The router default, installation-wide: the model that answers EVERY role no world assigns, ahead of the deployment's own defaults; null when none is set. Set by an administrator with PUT /config/router/default (#4670)"
           }
         },
         "required" : [ "contexts", "deploymentUses", "models", "roles" ],
@@ -24560,6 +24564,57 @@
         "tags" : [ "Model Router" ]
       }
     },
+    "/api/v1/config/router/default" : {
+      "put" : {
+        "description" : "Installation-wide, administrators only: the model answers every role a world does not assign, in every world, ahead of the deployment's own defaults. A blank `model` clears it, so the deployment's defaults answer again. A world's own role choices still win.",
+        "operationId" : "setDefault",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoleModelRequest"
+              }
+            }
+          },
+          "description" : "`model`: one of the chat models GET /config/router lists, trimmed, which then answers every role no world assigns. Blank or omitted clears the router default. An unknown model answers 400 and nothing is saved",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouterChangeApplied"
+                }
+              }
+            },
+            "description" : "Changed; takes effect on the next request"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouterChangeRefused"
+                }
+              }
+            },
+            "description" : "A model this appliance cannot serve"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouterChangeRefused"
+                }
+              }
+            },
+            "description" : "Not an administrator"
+          }
+        },
+        "summary" : "Set the router default, for every role no world assigns",
+        "tags" : [ "Model Router" ]
+      }
+    },
     "/api/v1/config/router/roles" : {
       "post" : {
         "description" : "A role of this world's own: a name, what it is for, and the model it uses. A context can then use it.",
@@ -34472,7 +34527,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:42639"
+    "url" : "http://localhost:41343"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
