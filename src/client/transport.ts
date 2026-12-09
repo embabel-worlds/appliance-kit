@@ -18,7 +18,7 @@ import { type Outcome, failure, ok } from './outcome.ts'
 
 export interface RequestSpec {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE'
-  /** Absolute path from the appliance root, e.g. `/api/v1/admin/kg/schema`. */
+  /** Absolute path from the appliance root, e.g. `/api/v1/kg/schema`. */
   path: string
   query?: Record<string, string | number | boolean | undefined>
   body?: unknown

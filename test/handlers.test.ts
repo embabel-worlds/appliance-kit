@@ -37,7 +37,7 @@ describe('HandlersClient request shaping', () => {
   it('lists over POST, like every read on this surface', async () => {
     const { handlers, transport } = client()
     await handlers.list()
-    assert.deepEqual(transport.last, { method: 'POST', path: '/api/v1/admin/handlers/list', body: {} })
+    assert.deepEqual(transport.last, { method: 'POST', path: '/api/v1/handlers/list', body: {} })
   })
 
   it('names the handler in the query, not the body, for open and delete', async () => {
@@ -45,12 +45,12 @@ describe('HandlersClient request shaping', () => {
     await handlers.open('greet')
     assert.deepEqual(transport.last, {
       method: 'POST',
-      path: '/api/v1/admin/handlers/open',
+      path: '/api/v1/handlers/open',
       query: { name: 'greet' },
       body: {},
     })
     await handlers.delete('greet')
-    assert.equal(transport.last.path, '/api/v1/admin/handlers/delete')
+    assert.equal(transport.last.path, '/api/v1/handlers/delete')
     assert.deepEqual(transport.last.query, { name: 'greet' })
   })
 
@@ -64,7 +64,7 @@ describe('HandlersClient request shaping', () => {
   it('validates with the body the server documents', async () => {
     const { handlers, transport } = client()
     await handlers.validate('await gateway.notify("hi")')
-    assert.equal(transport.last.path, '/api/v1/admin/handlers/validate')
+    assert.equal(transport.last.path, '/api/v1/handlers/validate')
     assert.deepEqual(transport.last.body, { source: 'await gateway.notify("hi")' })
   })
 

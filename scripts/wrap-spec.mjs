@@ -4,7 +4,7 @@
  * `spec/client-surface.json` is copied verbatim from the assistant repo, where
  * `OpenApiClientContractTest` regenerates it and fails the build when the published surface moves.
  * It is deliberately NOT a whole OpenAPI document — it is `{paths, schemas}`, the slice that test
- * guards: virtual Cypher (`/admin/kg`) and handler authoring (`/admin/handlers`), the two surfaces
+ * guards: virtual Cypher (`/kg`) and handler authoring (`/handlers`), the two surfaces
  * the studios are built on. Generating from it means this client's types can only drift from the
  * server if that test was updated on purpose. That is the property worth having; a full
  * `/v3/api-docs` dump would include the parts of the API nothing yet guards.

@@ -234,6 +234,65 @@ describe('the public browser feature entry point', () => {
     return { calls, props: { services, host, handedOver: null, initialCypher: 'MATCH (n) RETURN n LIMIT 25' } }
   }
 
+  /*
+   * A refused schema used to leave "loading…" on screen for good, with "0 labels" beside it: a
+   * failure that looked like a slow server and an empty graph at once.
+   */
+  it('says why the schema could not be read instead of loading for ever, and recovers on refresh', async () => {
+    const { props } = studioWithExamples()
+    let answer = { ok: false, kind: 'unauthorized', status: 403, message: 'Forbidden' }
+    props.services.kg.schema = async () => answer
+    const rendered = await render(h(features.QueryStudioSurface, props))
+    await flush()
+    const panel = () => rendered.container.querySelector('.schema-summary').closest('section, .studio-panel, div')
+    const alert = rendered.container.querySelector('.status.error[role="alert"]')
+    assert.match(alert?.textContent ?? '', /not allowed to load the graph schema \(HTTP 403\)/)
+    assert.doesNotMatch(rendered.container.textContent, /loading…/, 'a refusal is not shown as loading')
+    assert.doesNotMatch(rendered.container.querySelector('.schema-summary').textContent, /labels/, 'no label count without a schema')
+
+    answer = ok({ labels: [{ label: 'Person', properties: [] }], relationships: [] })
+    await act(async () => rendered.container.querySelector('.schema-refresh').click())
+    await flush()
+    assert.equal(rendered.container.querySelector('.status.error[role="alert"]'), null, 'the message goes when the schema arrives')
+    assert.match(rendered.container.querySelector('.schema-summary').textContent, /1 labels/)
+    assert.ok(panel())
+  })
+
+  /* Fills are served to operators only. Somebody the appliance refuses is not shown a button it would refuse. */
+  it('offers Fill to somebody who may list fills and not to somebody the appliance refuses', async () => {
+    const fillButton = (rendered) => [...rendered.container.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Fill')
+    const allowed = studioWithExamples()
+    const first = await render(h(features.QueryStudioSurface, allowed.props))
+    await flush()
+    assert.ok(fillButton(first), 'an operator sees Fill')
+
+    const refusedStudio = studioWithExamples()
+    refusedStudio.props.services.fills = { list: async () => ({ ok: false, kind: 'unauthorized', status: 403, message: 'Forbidden' }) }
+    const second = await render(h(features.QueryStudioSurface, refusedStudio.props))
+    await flush()
+    assert.equal(fillButton(second), undefined, 'no Fill button for somebody the appliance refuses')
+
+    const down = studioWithExamples()
+    down.props.services.fills = { list: async () => ({ ok: false, kind: 'unreachable', message: 'offline' }) }
+    const third = await render(h(features.QueryStudioSurface, down.props))
+    await flush()
+    assert.ok(fillButton(third), 'an appliance that is merely unreachable has refused nobody')
+  })
+
+  /*
+   * Run waits on the preflight's verdict. A check that was refused used to clear the verdict and
+   * say nothing, which left a query that could not be run and no word of why.
+   */
+  it('says why a query could not be checked, since without a verdict it cannot be run', async () => {
+    const { props } = studioWithExamples()
+    props.services.kg.validate = async () => ({ ok: false, kind: 'unauthorized', status: 403, message: 'Forbidden' })
+    const rendered = await render(h(features.QueryStudioSurface, props))
+    // An example puts a query in the editor, which is what gets a verdict asked for.
+    await act(async () => rendered.container.querySelector('.query-example').click())
+    await flush()
+    assert.match(rendered.container.textContent, /not allowed to check the query \(HTTP 403\)/)
+  })
+
   it('offers the starter examples over an empty editor instead of landing a starter query under them', async () => {
     const { props } = studioWithExamples()
     const rendered = await render(h(features.QueryStudioSurface, props))

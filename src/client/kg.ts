@@ -8,7 +8,7 @@ import type { Transport } from './transport.ts'
  * Shaped as methods rather than as URLs on purpose. The Me app's renderer cannot make HTTP calls
  * at all — it reaches the appliance only through a narrow preload bridge — so the thing that has
  * to cross that boundary is a fixed set of named operations. `schema()` forwards over IPC in one
- * line; `get('/api/v1/admin/kg/schema')` would hand the renderer a URL builder and, with it, the
+ * line; `get('/api/v1/kg/schema')` would hand the renderer a URL builder and, with it, the
  * ability to call anything.
  *
  * Every type below comes from `src/generated/openapi.ts`, which is generated from the snapshot
@@ -68,14 +68,13 @@ export interface KgSaveGoalViewRequest {
 /** The owner's answer to a run that parked awaiting input. */
 export type KgRunChoice = 'proceed' | 'narrow' | 'background' | 'cancel'
 
-const KG = '/api/v1/admin/kg'
-
 /*
- * The signed-in user's twin of `KG`. The admin tree answers 403 to anyone without the admin role;
- * this one runs the same engine, scoped the same way, for every signed-in user — synchronously
- * only, since a parked run's links point back into the admin tree.
+ * Where the appliance serves a signed-in user's own graph. Every call here acts only as the
+ * caller, so none of it is under `/api/v1/admin`, which the appliance keeps for what an operator
+ * does and refuses to everybody else. A studio pointed at the admin tree is one an ordinary user
+ * cannot use.
  */
-const USER_KG = '/api/v1/kg/studio'
+const KG = '/api/v1/kg'
 
 /**
  * Generation and execution are not interactive-fast. A cold extract or aggregate materializes on
@@ -187,7 +186,7 @@ export class KgClient {
    * Any signed-in user may ask, about themselves only.
    */
   examples(): Promise<Outcome<KgQueryExamples>> {
-    return this.transport.send({ method: 'GET', path: `${USER_KG}/examples` })
+    return this.transport.send({ method: 'GET', path: `${KG}/examples` })
   }
 
   /**
@@ -195,7 +194,7 @@ export class KgClient {
    * once for the person by the appliance, so another browser or another day does not undo it.
    */
   setExamplesDismissed(dismissed: boolean): Promise<Outcome<KgQueryExamples>> {
-    return this.transport.send({ method: 'PUT', path: `${USER_KG}/examples/dismissed`, body: { dismissed } })
+    return this.transport.send({ method: 'PUT', path: `${KG}/examples/dismissed`, body: { dismissed } })
   }
 
   /**
@@ -291,7 +290,7 @@ export class KgClient {
   userExecute(cypher: string, options: UserExecuteOptions = {}): Promise<Outcome<KgQueryResult>> {
     return this.transport.send({
       method: 'POST',
-      path: `${USER_KG}/execute`,
+      path: `${KG}/execute`,
       body: executeBody(cypher, options),
       timeoutMs: TIMEOUTS.execute,
     })

@@ -1,10 +1,10 @@
-const KG = '/api/v1/admin/kg';
 /*
- * The signed-in user's twin of `KG`. The admin tree answers 403 to anyone without the admin role;
- * this one runs the same engine, scoped the same way, for every signed-in user — synchronously
- * only, since a parked run's links point back into the admin tree.
+ * Where the appliance serves a signed-in user's own graph. Every call here acts only as the
+ * caller, so none of it is under `/api/v1/admin`, which the appliance keeps for what an operator
+ * does and refuses to everybody else. A studio pointed at the admin tree is one an ordinary user
+ * cannot use.
  */
-const USER_KG = '/api/v1/kg/studio';
+const KG = '/api/v1/kg';
 /**
  * Generation and execution are not interactive-fast. A cold extract or aggregate materializes on
  * first traversal, so a 30s default would time out calls that were going to succeed.
@@ -82,14 +82,14 @@ export class KgClient {
      * Any signed-in user may ask, about themselves only.
      */
     examples() {
-        return this.transport.send({ method: 'GET', path: `${USER_KG}/examples` });
+        return this.transport.send({ method: 'GET', path: `${KG}/examples` });
     }
     /**
      * Stop offering the examples to this person (`true`), or offer them again (`false`). Recorded
      * once for the person by the appliance, so another browser or another day does not undo it.
      */
     setExamplesDismissed(dismissed) {
-        return this.transport.send({ method: 'PUT', path: `${USER_KG}/examples/dismissed`, body: { dismissed } });
+        return this.transport.send({ method: 'PUT', path: `${KG}/examples/dismissed`, body: { dismissed } });
     }
     /**
      * The acting user's reachable schema — the SAME snapshot the preflight validates against, so
@@ -179,7 +179,7 @@ export class KgClient {
     userExecute(cypher, options = {}) {
         return this.transport.send({
             method: 'POST',
-            path: `${USER_KG}/execute`,
+            path: `${KG}/execute`,
             body: executeBody(cypher, options),
             timeoutMs: TIMEOUTS.execute,
         });

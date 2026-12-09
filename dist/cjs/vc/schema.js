@@ -3,7 +3,7 @@
  * READING THE SCHEMA, for an editor that completes against it.
  *
  * The snapshot these work on is the SAME one the engine's preflight validates
- * against (`GET /api/v1/admin/kg/schema`), which is what lets an editor promise
+ * against (`GET /api/v1/kg/schema`), which is what lets an editor promise
  * that what it offers and what validation accepts cannot disagree. Suggesting
  * from a generic word list would break that promise quietly.
  */

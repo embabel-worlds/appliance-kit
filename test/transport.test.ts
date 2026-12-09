@@ -25,21 +25,21 @@ describe('HttpTransport request shaping', () => {
 
     await transport.send({
       method: 'POST',
-      path: '/api/v1/admin/kg/execute',
+      path: '/api/v1/kg/execute',
       query: { background: true, waitSeconds: undefined, username: 'alice' },
       body: { cypher: 'MATCH (n) RETURN n' },
     })
 
     assert.equal(
       calls[0]!.url,
-      'http://localhost:4342/api/v1/admin/kg/execute?background=true&username=alice',
+      'http://localhost:4342/api/v1/kg/execute?background=true&username=alice',
     )
   })
 
   it('sends relative URLs when baseUrl is empty, which is how the console stays same-origin', async () => {
     const { fetch, calls } = stubFetch({ status: 200, body: {} })
-    await new HttpTransport({ baseUrl: '', fetch }).send({ method: 'GET', path: '/api/v1/admin/kg/schema' })
-    assert.equal(calls[0]!.url, '/api/v1/admin/kg/schema')
+    await new HttpTransport({ baseUrl: '', fetch }).send({ method: 'GET', path: '/api/v1/kg/schema' })
+    assert.equal(calls[0]!.url, '/api/v1/kg/schema')
   })
 
   it('applies headers per request, so a rotated credential needs no new transport', async () => {
@@ -68,7 +68,7 @@ describe('HttpTransport request shaping', () => {
 })
 
 describe('HttpTransport outcome classification', () => {
-  const send = (reply: Parameters<typeof stubFetch>[0], path = '/api/v1/admin/kg/runs/r1') =>
+  const send = (reply: Parameters<typeof stubFetch>[0], path = '/api/v1/kg/runs/r1') =>
     new HttpTransport({ baseUrl: '', fetch: stubFetch(reply).fetch }).send({ method: 'GET', path })
 
   it('reads a success body', async () => {
@@ -100,7 +100,7 @@ describe('HttpTransport outcome classification', () => {
   it('reads Spring’s unmapped-path 404 as an appliance that predates this client', async () => {
     const outcome = await send({
       status: 404,
-      body: { timestamp: '2026-08-10T00:00:00Z', status: 404, error: 'Not Found', path: '/api/v1/admin/kg/runs/r1' },
+      body: { timestamp: '2026-08-10T00:00:00Z', status: 404, error: 'Not Found', path: '/api/v1/kg/runs/r1' },
     })
     assert.equal(!outcome.ok && outcome.kind, 'unsupported')
     assert.match(!outcome.ok ? outcome.message : '', /older than this client/)

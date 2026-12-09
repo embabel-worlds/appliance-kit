@@ -1,4 +1,5 @@
-const HANDLERS = '/api/v1/admin/handlers';
+/* Authoring acts only in the caller's own world, so it is served beside adoption, outside the admin tree. */
+const HANDLERS = '/api/v1/handlers';
 /**
  * Generation runs a model and then a compile; a dry run executes the handler. Neither is
  * interactive-fast, and the transport's 30s default would time out calls that were going to

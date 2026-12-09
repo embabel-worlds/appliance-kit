@@ -127,6 +127,8 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     const reportCypher = (0, react_2.useRef)(onCypherChange);
     reportCypher.current = onCypherChange;
     const [schema, setSchema] = (0, react_2.useState)(null);
+    /* Why the schema is not there, when it is not: a refusal has to read as one, never as loading. */
+    const [schemaError, setSchemaError] = (0, react_2.useState)('');
     const [validity, setValidity] = (0, react_2.useState)({ tone: null, text: '', violations: [] });
     /*
      * WHETHER THE VIOLATIONS ARE ON SCREEN, which is not the same question as whether the query is
@@ -164,6 +166,12 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     /* Bumped whenever a capture lands, so the Scopes rail re-reads without owning the execute path. */
     const [scopesVersion, setScopesVersion] = (0, react_2.useState)(0);
     const [fillsVersion, setFillsVersion] = (0, react_2.useState)(0);
+    /*
+     * Fills are an operator's tool: the appliance serves them from its admin tree only, by design.
+     * So for somebody it refuses there is no Fill button, rather than one that answers "you are not
+     * allowed" when pressed. Known from the list the panel already fetches, not from a second call.
+     */
+    const [fillsRefused, setFillsRefused] = (0, react_2.useState)(false);
     /*
      * THE STARTER QUERIES, and whether to offer them (QueryExamples.tsx). `undefined` until the
      * appliance has answered, so the starter query below waits for the answer rather than landing
@@ -224,8 +232,13 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         const outcome = await services.kg.schema();
         if (!active.current || generation !== schemaGeneration.current || schemaOwner !== owner)
             return;
+        /*
+         * A failed fetch is said, and whatever schema was already showing stays: it is still the best
+         * there is to complete against, and the message beside it says it may be stale.
+         */
         if (!(0, outcome_ts_1.isOk)(outcome))
-            return;
+            return setSchemaError((0, chrome_tsx_1.failureMessage)(outcome, 'load the graph schema'));
+        setSchemaError('');
         setSchema(outcome.value);
         schemaBox.current = outcome.value;
     }, [owner, services]);
@@ -237,6 +250,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         validateSupported.current = true;
         validatedCypher.current = null;
         setSchema(null);
+        setSchemaError('');
         void loadSchema();
         const onFocus = () => void loadSchema();
         window.addEventListener('focus', onFocus);
@@ -322,10 +336,17 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         if (!active.current || generation !== validationGeneration.current || (0, index_ts_1.completeQuery)(handle.getText()).cypher !== cypher)
             return;
         if (!(0, outcome_ts_1.isOk)(outcome)) {
-            if ((0, chrome_tsx_1.isAbsent)(outcome))
-                validateSupported.current = false;
             validatedCypher.current = null;
-            return setValidity({ tone: null, text: '', violations: [] });
+            /*
+             * An appliance too old to validate is not a failure and says nothing. Any other failure is
+             * said: Run waits on a verdict, so a check that was refused or never arrived leaves a query
+             * that cannot be run, and without the reason that looks like a broken editor.
+             */
+            if ((0, chrome_tsx_1.isAbsent)(outcome)) {
+                validateSupported.current = false;
+                return setValidity({ tone: null, text: '', violations: [] });
+            }
+            return setValidity({ tone: 'error', text: (0, chrome_tsx_1.failureMessage)(outcome, 'check the query'), violations: [] });
         }
         // `ok` IS the verdict on this endpoint — it means "this cypher passes the preflight", not
         // "the request worked". The handlers surface next door splits those into two booleans; this
@@ -681,13 +702,13 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     const columns = (0, index_ts_1.rowColumns)(rows);
     const graph = (0, react_2.useMemo)(() => (0, index_ts_1.rowGraph)(rows), [rows]);
     const views = graph.nodes.length > 0 ? ['table', 'graph', 'raw', 'stats', 'trace'] : ['table', 'raw', 'stats', 'trace'];
-    return ((0, jsx_runtime_1.jsxs)("div", { className: "kit-feature kit-feature-query studio", children: [(0, jsx_runtime_1.jsxs)("div", { className: "studio-side", children: [(0, jsx_runtime_1.jsx)(SchemaPanel, { schema: schema, onInsert: land, onReload: () => void loadSchema() }), (0, jsx_runtime_1.jsx)(ScopesPanel, { version: scopesVersion, onInsert: land }), (0, jsx_runtime_1.jsx)(FillsPanel, { version: fillsVersion })] }), (0, jsx_runtime_1.jsxs)("div", { className: "studio-tabbed", children: [(0, jsx_runtime_1.jsx)("nav", { className: "studiotabs", "aria-label": "Query Studio sections", ref: paneNavRef, children: ['query', 'results', 'session'].map((p) => ((0, jsx_runtime_1.jsx)("button", { "data-studio-pane": p, "aria-current": pane === p ? 'page' : undefined, className: `studiotab${pane === p ? ' is-on' : ''}`, onClick: () => showPane(p), children: p === 'query' ? 'Query' : p === 'session' ? 'Interactive' : progress.live ? 'Results ●' : 'Results' }, p))) }), (0, jsx_runtime_1.jsxs)("div", { className: "studio-sections", ref: sectionsRef, children: [(0, jsx_runtime_1.jsxs)("section", { className: `studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`, "data-studio-pane": "query", ref: (node) => { sectionRefs.current.query = node ?? undefined; }, children: [(0, jsx_runtime_1.jsx)(Ask, { onLand: land, current: () => handle.getText() }), (0, jsx_runtime_1.jsxs)("details", { className: "queryhistory", ref: historyRef, children: [(0, jsx_runtime_1.jsxs)("summary", { className: "queryhistory-title", children: ["History ", (0, jsx_runtime_1.jsx)("span", { className: "queryhistory-count", children: history.length })] }), history.length === 0 ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Run a query to keep it here for quick recall." }) : ((0, jsx_runtime_1.jsx)("div", { className: "historylist", children: history.map((entry) => {
+    return ((0, jsx_runtime_1.jsxs)("div", { className: "kit-feature kit-feature-query studio", children: [(0, jsx_runtime_1.jsxs)("div", { className: "studio-side", children: [(0, jsx_runtime_1.jsx)(SchemaPanel, { schema: schema, error: schemaError, onInsert: land, onReload: () => void loadSchema() }), (0, jsx_runtime_1.jsx)(ScopesPanel, { version: scopesVersion, onInsert: land }), (0, jsx_runtime_1.jsx)(FillsPanel, { version: fillsVersion, onRefused: setFillsRefused })] }), (0, jsx_runtime_1.jsxs)("div", { className: "studio-tabbed", children: [(0, jsx_runtime_1.jsx)("nav", { className: "studiotabs", "aria-label": "Query Studio sections", ref: paneNavRef, children: ['query', 'results', 'session'].map((p) => ((0, jsx_runtime_1.jsx)("button", { "data-studio-pane": p, "aria-current": pane === p ? 'page' : undefined, className: `studiotab${pane === p ? ' is-on' : ''}`, onClick: () => showPane(p), children: p === 'query' ? 'Query' : p === 'session' ? 'Interactive' : progress.live ? 'Results ●' : 'Results' }, p))) }), (0, jsx_runtime_1.jsxs)("div", { className: "studio-sections", ref: sectionsRef, children: [(0, jsx_runtime_1.jsxs)("section", { className: `studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`, "data-studio-pane": "query", ref: (node) => { sectionRefs.current.query = node ?? undefined; }, children: [(0, jsx_runtime_1.jsx)(Ask, { onLand: land, current: () => handle.getText() }), (0, jsx_runtime_1.jsxs)("details", { className: "queryhistory", ref: historyRef, children: [(0, jsx_runtime_1.jsxs)("summary", { className: "queryhistory-title", children: ["History ", (0, jsx_runtime_1.jsx)("span", { className: "queryhistory-count", children: history.length })] }), history.length === 0 ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Run a query to keep it here for quick recall." }) : ((0, jsx_runtime_1.jsx)("div", { className: "historylist", children: history.map((entry) => {
                                                     const firstLine = entry.cypher.split('\n').find((l) => l.trim() && !l.trim().startsWith('//')) ?? entry.cypher;
                                                     return ((0, jsx_runtime_1.jsxs)("button", { className: "history-item", title: entry.cypher, onClick: () => recall(entry.cypher), children: [(0, jsx_runtime_1.jsx)("span", { className: "history-cypher", children: firstLine }), (0, jsx_runtime_1.jsx)("span", { className: "history-meta", children: entry.rows == null ? '· not run' : `· ${entry.rows} row(s)` })] }, entry.at));
                                                 }) }))] }), (0, jsx_runtime_1.jsxs)(chrome_tsx_1.StudioPanel, { title: "Query", aside: validity.violations.length > 0 && !showViolations
                                             ? ((0, jsx_runtime_1.jsxs)("button", { className: "status error as-link", onClick: () => setShowViolations(true), children: [validity.text, " \u2014 show"] }))
                                             : (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: validity.tone, children: validity.text }), children: [examples && examplesShown && ((0, jsx_runtime_1.jsx)(QueryExamples_tsx_1.QueryExampleCards, { examples: examples.examples, requested: examplesMode === 'open', onRun: (example) => void runExample(example), onClose: () => setExamplesMode('closed'), onDismiss: services.kg.setExamplesDismissed && examples.show ? () => void dismissExamples() : undefined })), (0, jsx_runtime_1.jsxs)("div", { className: `editor-wrap${editorExpanded ? ' is-expanded' : ''}`, children: [(0, jsx_runtime_1.jsxs)("div", { className: "editor-toolbar", children: [(0, jsx_runtime_1.jsx)(chrome_tsx_1.CopyButton, { label: "Copy", text: handle.getText() }), (0, jsx_runtime_1.jsx)("button", { className: "btn ghost tiny", "aria-expanded": editorExpanded, onClick: () => setEditorExpanded((expanded) => !expanded), children: editorExpanded ? 'Collapse editor' : 'Expand editor' })] }), (0, jsx_runtime_1.jsx)("div", { className: "editor-host", ref: editorRef })] }), showViolations && validity.violations.length > 0 && ((0, jsx_runtime_1.jsx)("div", { className: "verdict", children: validity.violations.map((v, i) => (0, jsx_runtime_1.jsx)("div", { className: "violation", children: v }, i)) })), (0, jsx_runtime_1.jsxs)("div", { className: "row studio-actions", children: [(0, jsx_runtime_1.jsx)("button", { className: "btn primary", disabled: running || validity.tone !== 'ok'
-                                                            || validatedCypher.current !== (0, index_ts_1.completeQuery)(handle.getText()).cypher, onClick: () => void run(), title: "Run query (Ctrl+Enter or \u2318+Enter)", children: running ? 'running…' : 'Run (⌘/Ctrl+Enter)' }), running && ((0, jsx_runtime_1.jsx)("button", { className: "btn ghost", onClick: () => void stop(), children: stopping ? 'stopping…' : 'Stop' })), (0, jsx_runtime_1.jsx)(SaveView, { current: () => handle.getText() }), (0, jsx_runtime_1.jsx)(CaptureScope, { current: () => handle.getText(), onCaptured: () => setScopesVersion((v) => v + 1) }), (0, jsx_runtime_1.jsx)(StartFill, { current: () => (0, index_ts_1.completeQuery)(handle.getText()).cypher, onStarted: () => setFillsVersion((v) => v + 1) }), examples && ((0, jsx_runtime_1.jsxs)("button", { className: "btn ghost tiny query-examples-toggle", "aria-pressed": examplesShown, title: "Example queries, each showing one thing the query language can do", onClick: () => setExamplesMode(examplesShown ? 'closed' : 'open'), children: [(0, jsx_runtime_1.jsx)(react_1.Lightbulb, { size: 14, weight: "bold", "aria-hidden": "true" }), "Examples"] })), (0, jsx_runtime_1.jsxs)("details", { className: "editor-help", children: [(0, jsx_runtime_1.jsxs)("summary", { className: "btn ghost tiny", children: [(0, jsx_runtime_1.jsx)(react_1.Question, { size: 14, weight: "bold", "aria-hidden": "true" }), "Help"] }), (0, jsx_runtime_1.jsxs)("p", { className: "editor-help-copy", children: [(0, jsx_runtime_1.jsx)("kbd", { children: "\u2318" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Enter" }), " on Mac or ", (0, jsx_runtime_1.jsx)("kbd", { children: "Ctrl" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Enter" }), " on other keyboards runs the query.", ' ', (0, jsx_runtime_1.jsx)("kbd", { children: "Control" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Space" }), " completes from the schema."] })] })] }), stopStatus.text && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: stopStatus.tone, className: "query-stop-status", children: stopStatus.text })] })] }), (0, jsx_runtime_1.jsx)("section", { className: "studio-pane", "data-studio-pane": "results", ref: (node) => { sectionRefs.current.results = node ?? undefined; }, children: (0, jsx_runtime_1.jsxs)(chrome_tsx_1.StudioPanel, { title: "Results", aside: (ran || progress.lines.length > 0) && ((0, jsx_runtime_1.jsx)("span", { className: "viewtabs", role: "tablist", children: views.map((v) => ((0, jsx_runtime_1.jsx)("button", { role: "tab", "aria-selected": view === v, className: `viewtab${view === v ? ' is-on' : ''}`, onClick: () => setView(v), children: v === 'trace' && progress.live ? 'Trace ●' : v[0].toUpperCase() + v.slice(1) }, v))) })), children: [view === 'table' && (!ran ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Nothing run yet." }) :
+                                                            || validatedCypher.current !== (0, index_ts_1.completeQuery)(handle.getText()).cypher, onClick: () => void run(), title: "Run query (Ctrl+Enter or \u2318+Enter)", children: running ? 'running…' : 'Run (⌘/Ctrl+Enter)' }), running && ((0, jsx_runtime_1.jsx)("button", { className: "btn ghost", onClick: () => void stop(), children: stopping ? 'stopping…' : 'Stop' })), (0, jsx_runtime_1.jsx)(SaveView, { current: () => handle.getText() }), (0, jsx_runtime_1.jsx)(CaptureScope, { current: () => handle.getText(), onCaptured: () => setScopesVersion((v) => v + 1) }), !fillsRefused && (0, jsx_runtime_1.jsx)(StartFill, { current: () => (0, index_ts_1.completeQuery)(handle.getText()).cypher, onStarted: () => setFillsVersion((v) => v + 1) }), examples && ((0, jsx_runtime_1.jsxs)("button", { className: "btn ghost tiny query-examples-toggle", "aria-pressed": examplesShown, title: "Example queries, each showing one thing the query language can do", onClick: () => setExamplesMode(examplesShown ? 'closed' : 'open'), children: [(0, jsx_runtime_1.jsx)(react_1.Lightbulb, { size: 14, weight: "bold", "aria-hidden": "true" }), "Examples"] })), (0, jsx_runtime_1.jsxs)("details", { className: "editor-help", children: [(0, jsx_runtime_1.jsxs)("summary", { className: "btn ghost tiny", children: [(0, jsx_runtime_1.jsx)(react_1.Question, { size: 14, weight: "bold", "aria-hidden": "true" }), "Help"] }), (0, jsx_runtime_1.jsxs)("p", { className: "editor-help-copy", children: [(0, jsx_runtime_1.jsx)("kbd", { children: "\u2318" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Enter" }), " on Mac or ", (0, jsx_runtime_1.jsx)("kbd", { children: "Ctrl" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Enter" }), " on other keyboards runs the query.", ' ', (0, jsx_runtime_1.jsx)("kbd", { children: "Control" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Space" }), " completes from the schema."] })] })] }), stopStatus.text && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: stopStatus.tone, className: "query-stop-status", children: stopStatus.text })] })] }), (0, jsx_runtime_1.jsx)("section", { className: "studio-pane", "data-studio-pane": "results", ref: (node) => { sectionRefs.current.results = node ?? undefined; }, children: (0, jsx_runtime_1.jsxs)(chrome_tsx_1.StudioPanel, { title: "Results", aside: (ran || progress.lines.length > 0) && ((0, jsx_runtime_1.jsx)("span", { className: "viewtabs", role: "tablist", children: views.map((v) => ((0, jsx_runtime_1.jsx)("button", { role: "tab", "aria-selected": view === v, className: `viewtab${view === v ? ' is-on' : ''}`, onClick: () => setView(v), children: v === 'trace' && progress.live ? 'Trace ●' : v[0].toUpperCase() + v.slice(1) }, v))) })), children: [view === 'table' && (!ran ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Nothing run yet." }) :
                                             rows.length === 0 ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "No rows." }) :
                                                 (0, jsx_runtime_1.jsx)(chrome_tsx_1.RowTable, { rows: rows, columns: columns })), view === 'graph' && (!ran ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Nothing run yet." }) :
                                             graph.nodes.length === 0 ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "These rows hold no nodes to draw. The table has them." }) :
@@ -814,7 +835,7 @@ function useQuery(schema, label) {
  * completion offers from. A hand-maintained list of labels would be a fourth reading of the graph
  * and the first to go stale.
  */
-function SchemaPanel({ schema, onInsert, onReload }) {
+function SchemaPanel({ schema, error, onInsert, onReload }) {
     const [filter, setFilter] = (0, react_2.useState)('');
     const [open, setOpen] = (0, react_2.useState)(null);
     const labels = (schema?.labels ?? []);
@@ -822,7 +843,7 @@ function SchemaPanel({ schema, onInsert, onReload }) {
     // Alphabetical, not server order: the panel is a lookup, and lookups sort.
     const shown = (needle ? labels.filter((l) => l.label.toLowerCase().includes(needle)) : labels)
         .slice().sort((a, b) => a.label.localeCompare(b.label));
-    return ((0, jsx_runtime_1.jsx)(chrome_tsx_1.StudioPanel, { title: "Schema", aside: (0, jsx_runtime_1.jsxs)("span", { className: "schema-summary", children: [(0, jsx_runtime_1.jsxs)("span", { className: "hint", children: [labels.length, " labels"] }), onReload && ((0, jsx_runtime_1.jsx)("button", { className: "btn ghost tiny schema-refresh", "aria-label": "Refresh schema", title: "Refresh schema after installing a realm", onClick: onReload, children: (0, jsx_runtime_1.jsx)(react_1.ArrowClockwise, { size: 14, weight: "bold", "aria-hidden": "true" }) }))] }), children: schema == null ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "loading\u2026" }) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("input", { className: "schema-filter", type: "search", value: filter, placeholder: "filter labels", "aria-label": "Filter schema labels", onChange: (e) => setFilter(e.target.value) }), (0, jsx_runtime_1.jsxs)("div", { className: "schemalist", children: [shown.map((label) => ((0, jsx_runtime_1.jsxs)("div", { className: "schemarow", children: [(0, jsx_runtime_1.jsxs)("button", { className: "schemaname", onClick: () => setOpen((o) => (o === label.label ? null : label.label)), children: [(0, jsx_runtime_1.jsx)("strong", { children: (0, index_ts_2.definitionTitle)(label) }), label.anchor === false && (0, jsx_runtime_1.jsx)("span", { className: "viewtag", children: "reach-only" })] }), (0, jsx_runtime_1.jsx)("button", { className: "btn ghost tiny", title: useQuery(schema, label), onClick: () => onInsert(useQuery(schema, label)), children: "Query" }), open === label.label && label.description && (0, jsx_runtime_1.jsx)("small", { className: "schemadesc", children: label.description }), open === label.label && ((0, jsx_runtime_1.jsxs)("ul", { className: "proplist", children: [(label.properties ?? []).map((p) => ((0, jsx_runtime_1.jsxs)("li", { children: [(0, jsx_runtime_1.jsx)("code", { children: p.name }), p.description && (0, jsx_runtime_1.jsxs)("span", { children: [" \u2014 ", p.description] })] }, p.name))), (label.properties ?? []).length === 0 && (0, jsx_runtime_1.jsx)("li", { className: "hint", children: "no declared properties" })] }))] }, label.label))), shown.length === 0 && (0, jsx_runtime_1.jsxs)("p", { className: "hint", children: ["nothing matches \"", filter, "\""] })] })] })) }));
+    return ((0, jsx_runtime_1.jsxs)(chrome_tsx_1.StudioPanel, { title: "Schema", aside: (0, jsx_runtime_1.jsxs)("span", { className: "schema-summary", children: [schema && (0, jsx_runtime_1.jsxs)("span", { className: "hint", children: [labels.length, " labels"] }), onReload && ((0, jsx_runtime_1.jsx)("button", { className: "btn ghost tiny schema-refresh", "aria-label": "Refresh schema", title: "Refresh schema after installing a realm", onClick: onReload, children: (0, jsx_runtime_1.jsx)(react_1.ArrowClockwise, { size: 14, weight: "bold", "aria-hidden": "true" }) }))] }), children: [error && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: "error", children: error }), schema == null ? (error ? null : (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "loading\u2026" })) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("input", { className: "schema-filter", type: "search", value: filter, placeholder: "filter labels", "aria-label": "Filter schema labels", onChange: (e) => setFilter(e.target.value) }), (0, jsx_runtime_1.jsxs)("div", { className: "schemalist", children: [shown.map((label) => ((0, jsx_runtime_1.jsxs)("div", { className: "schemarow", children: [(0, jsx_runtime_1.jsxs)("button", { className: "schemaname", onClick: () => setOpen((o) => (o === label.label ? null : label.label)), children: [(0, jsx_runtime_1.jsx)("strong", { children: (0, index_ts_2.definitionTitle)(label) }), label.anchor === false && (0, jsx_runtime_1.jsx)("span", { className: "viewtag", children: "reach-only" })] }), (0, jsx_runtime_1.jsx)("button", { className: "btn ghost tiny", title: useQuery(schema, label), onClick: () => onInsert(useQuery(schema, label)), children: "Query" }), open === label.label && label.description && (0, jsx_runtime_1.jsx)("small", { className: "schemadesc", children: label.description }), open === label.label && ((0, jsx_runtime_1.jsxs)("ul", { className: "proplist", children: [(label.properties ?? []).map((p) => ((0, jsx_runtime_1.jsxs)("li", { children: [(0, jsx_runtime_1.jsx)("code", { children: p.name }), p.description && (0, jsx_runtime_1.jsxs)("span", { children: [" \u2014 ", p.description] })] }, p.name))), (label.properties ?? []).length === 0 && (0, jsx_runtime_1.jsx)("li", { className: "hint", children: "no declared properties" })] }))] }, label.label))), shown.length === 0 && (0, jsx_runtime_1.jsxs)("p", { className: "hint", children: ["nothing matches \"", filter, "\""] })] })] }))] }));
 }
 // ── keeping what you wrote ────────────────────────────────────────────────────────────────────
 /**
@@ -933,7 +954,7 @@ function StartFill({ current, onStarted }) {
 }
 /* EARN THE RAIL SPACE, same rule as Scopes: the panel exists only while fills exist. Polls while
  * any fill is RUNNING — progress is the point — and goes quiet once everything is DONE. */
-function FillsPanel({ version }) {
+function FillsPanel({ version, onRefused }) {
     const { services } = (0, runtime_tsx_1.useQueryRuntime)();
     const [fills, setFills] = (0, react_2.useState)(null);
     const [supported, setSupported] = (0, react_2.useState)(true);
@@ -948,8 +969,12 @@ function FillsPanel({ version }) {
             if (!r.ok) {
                 if (r.status === 404)
                     setSupported(false);
+                /* 403 and not any failure: an appliance that is briefly unreachable has not refused anyone. */
+                if (r.status === 403)
+                    onRefused?.(true);
                 return;
             }
+            onRefused?.(false);
             setFills(r.value);
             if (r.value.some((f) => f.progress?.state === 'RUNNING'))
                 setTimeout(() => { if (!stop)
@@ -957,7 +982,7 @@ function FillsPanel({ version }) {
         };
         void load();
         return () => { stop = true; };
-    }, [version, supported, services]);
+    }, [version, supported, services, onRefused]);
     if (!supported || fills == null || fills.length === 0)
         return null;
     const cancel = async (id) => {
