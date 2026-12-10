@@ -14728,6 +14728,10 @@
       "VoiceSessionView" : {
         "description" : "The credential a browser opens its Deepgram audio socket with and the settings that go with it, answered by GET /voice/session",
         "properties" : {
+          "baseUrl" : {
+            "description" : "Base URL of the voice service, without a trailing slash, such as https://api.deepgram.com: open the listen and speak sockets under it, with wss for https and ws for http. http is only ever a loopback host",
+            "type" : "string"
+          },
           "effects" : {
             "description" : "Audio effect presets the user chose for spoken replies, such as warm, radio or echo. Empty for none",
             "items" : {
@@ -14760,7 +14764,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "effects", "replacements", "speed", "token", "transcriber", "voice" ],
+        "required" : [ "baseUrl", "effects", "replacements", "speed", "token", "transcriber", "voice" ],
         "type" : "object"
       },
       "VoiceUpdateBody" : {
@@ -32146,7 +32150,7 @@
     },
     "/api/v1/voice/session" : {
       "get" : {
-        "description" : "Returns a short-lived Deepgram token and the settings it is for. The durable key never leaves this appliance. Ask again for each socket.",
+        "description" : "Returns the voice key, the voice service to open the sockets under and the settings they are for. Ask again for each socket.",
         "operationId" : "session",
         "responses" : {
           "200" : {
@@ -33838,7 +33842,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41829"
+    "url" : "http://localhost:38141"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
