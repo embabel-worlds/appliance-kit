@@ -14711,7 +14711,7 @@
             "type" : "array"
           },
           "voiceName" : {
-            "description" : "The chosen voice id, or null for the deployment's default voice",
+            "description" : "The voice id chosen for the voice service in use, or null for the default voice, including when that service does not offer the chosen one",
             "type" : "string"
           },
           "voices" : {
@@ -14821,7 +14821,7 @@
             "type" : "string"
           },
           "voice" : {
-            "description" : "Deepgram voice that speaks replies, such as aura-2-phoebe-en: the user's chosen voice, else the deployment's default",
+            "description" : "Voice that speaks replies, such as aura-2-phoebe-en: the user's choice for this voice service when the service offers it, else the deployment's default when offered, else the first voice the service lists",
             "type" : "string"
           }
         },
@@ -14839,7 +14839,7 @@
             "type" : "array"
           },
           "voiceName" : {
-            "description" : "Voice id from the voices list; absent or blank resets to the deployment's default voice",
+            "description" : "Voice id from the voices list, kept for the voice service in use; absent or blank resets that service to its default voice",
             "type" : "string"
           }
         },
@@ -29672,7 +29672,7 @@
               }
             }
           },
-          "description" : "The voice preference, replacing the stored one: `voiceName` is a voice `id` from GET /profile/voice, blank or omitted clearing it, and `effects` the effect names to apply, omitted or empty clearing them. Neither is checked against what GET /profile/voice offers",
+          "description" : "The voice preference, replacing the stored one: `voiceName` is a voice `id` from GET /profile/voice, kept for the voice service in use (each service keeps its own), blank or omitted clearing it, and `effects` the effect names to apply, omitted or empty clearing them. Neither is checked against what GET /profile/voice offers",
           "required" : true
         },
         "responses" : {
@@ -33975,7 +33975,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:42047"
+    "url" : "http://localhost:39237"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
