@@ -14725,8 +14725,69 @@
         "required" : [ "available", "effects", "selectedEffects", "voices" ],
         "type" : "object"
       },
+      "VoiceProviderBody" : {
+        "description" : "Body of PUT /voice/provider",
+        "properties" : {
+          "provider" : {
+            "description" : "`local` for the voice server on this computer, or `deepgram`",
+            "type" : "string"
+          }
+        },
+        "required" : [ "provider" ],
+        "type" : "object"
+      },
+      "VoiceProviderResult" : {
+        "description" : "What a change in Settings → Voice came to, answered by PUT /voice/provider and POST /voice/provider/key/reset",
+        "properties" : {
+          "detail" : {
+            "description" : "What happened, or why nothing did, in words to show",
+            "type" : "string"
+          },
+          "ok" : {
+            "description" : "Whether the change was made",
+            "type" : "boolean"
+          },
+          "voice" : {
+            "$ref" : "#/components/schemas/VoiceProviderView",
+            "description" : "Where voice stands afterwards"
+          }
+        },
+        "required" : [ "detail", "ok", "voice" ],
+        "type" : "object"
+      },
+      "VoiceProviderView" : {
+        "description" : "Where a user's voice goes, answered by GET /voice/provider. Never carries a key",
+        "properties" : {
+          "deepgramKeyHeld" : {
+            "description" : "Whether a Deepgram key reaches this user: their own, this installation's or this deployment's",
+            "type" : "boolean"
+          },
+          "localAvailable" : {
+            "description" : "Whether voice can run on this computer now",
+            "type" : "boolean"
+          },
+          "localKeyHeld" : {
+            "description" : "Whether this user holds a voice key for the voice server on this computer",
+            "type" : "boolean"
+          },
+          "localReason" : {
+            "description" : "Why voice can't run on this computer, in words to show; null when it can",
+            "type" : "string"
+          },
+          "provider" : {
+            "description" : "The voice service in use: `local`, `deepgram`, or null when voice is off",
+            "type" : "string"
+          },
+          "suggested" : {
+            "description" : "What to offer first: `local` when voice can run on this computer, else `deepgram`",
+            "type" : "string"
+          }
+        },
+        "required" : [ "deepgramKeyHeld", "localAvailable", "localKeyHeld", "suggested" ],
+        "type" : "object"
+      },
       "VoiceSessionView" : {
-        "description" : "The credential a browser opens its Deepgram audio socket with and the settings that go with it, answered by GET /voice/session",
+        "description" : "The credential a browser opens its voice sockets with and the settings that go with it, answered by GET /voice/session",
         "properties" : {
           "baseUrl" : {
             "description" : "Base URL of the voice service, without a trailing slash, such as https://api.deepgram.com: open the listen and speak sockets under it, with wss for https and ws for http. http is only ever a loopback host",
@@ -14752,7 +14813,7 @@
             "type" : "number"
           },
           "token" : {
-            "description" : "The Deepgram credential for this session: the user's own key if their world stores one, else this installation's or deployment's. Ask again for each socket rather than caching it",
+            "description" : "The credential for this session's sockets: for Deepgram the user's own key if their world stores one, else this installation's or deployment's; for the voice server on this computer, the user's voice-only key. Ask again for each socket rather than caching it",
             "type" : "string"
           },
           "transcriber" : {
@@ -32148,6 +32209,78 @@
         "tags" : [ "Headless Invocation" ]
       }
     },
+    "/api/v1/voice/provider" : {
+      "get" : {
+        "description" : "The voice service in use, whether voice can run on this computer and why not, and which keys are held. Never a key itself. With no choice made and no Deepgram key, voice is first turned on with the voice server on this computer when it can run now: a key may be issued and the choice saved by this read, so it is not cached.",
+        "operationId" : "provider",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoiceProviderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Where this user's voice goes",
+        "tags" : [ "Voice" ]
+      },
+      "put" : {
+        "description" : "`local` issues a voice-only key for the voice server on this computer and keeps the choice only when it is issued; `deepgram` revokes that key. The answer says where voice stands afterwards.",
+        "operationId" : "choose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoiceProviderBody"
+              }
+            }
+          },
+          "description" : "`provider`: `local` for the voice server on this computer, or `deepgram`",
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "`provider` is neither `local` nor `deepgram`"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoiceProviderResult"
+                }
+              }
+            },
+            "description" : "Voice can't run on this computer now; `detail` says why and nothing changed"
+          }
+        },
+        "summary" : "Choose where this user's voice goes",
+        "tags" : [ "Voice" ]
+      }
+    },
+    "/api/v1/voice/provider/key/reset" : {
+      "post" : {
+        "description" : "Revokes the key and issues a new one, so a copy of the old key stops working. Only while voice runs on this computer.",
+        "operationId" : "resetKey",
+        "responses" : {
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoiceProviderResult"
+                }
+              }
+            },
+            "description" : "Voice isn't running on this computer for this user, or a new key could not be issued; `detail` says which"
+          }
+        },
+        "summary" : "Reset this user's voice key for the voice server on this computer",
+        "tags" : [ "Voice" ]
+      }
+    },
     "/api/v1/voice/session" : {
       "get" : {
         "description" : "Returns the voice key, the voice service to open the sockets under and the settings they are for. Ask again for each socket.",
@@ -32164,7 +32297,7 @@
             "description" : "The credential and the settings it is for"
           },
           "409" : {
-            "description" : "This world has no Deepgram key — voice is not set up"
+            "description" : "No voice service is set up for this user (after turning on the voice server on this computer when nothing was chosen, no Deepgram key is set and it can run now), or the one they chose is unavailable now"
           }
         },
         "summary" : "Open a voice session",
@@ -33842,7 +33975,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:33377"
+    "url" : "http://localhost:42533"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
