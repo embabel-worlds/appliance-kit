@@ -2639,6 +2639,59 @@
         "required" : [ "verbs" ],
         "type" : "object"
       },
+      "CapabilityRoleModel" : {
+        "description" : "A model on this computer that can fill a capability role, and whether it is loaded now",
+        "properties" : {
+          "loaded" : {
+            "description" : "Whether it is loaded now. A role on one not loaded is kept, and using it answers that it is unavailable until it is loaded in Fornax4j Studio; Worlds never loads it",
+            "type" : "boolean"
+          },
+          "name" : {
+            "description" : "The model's exact name, as its provider lists it, such as `qwen3-vl-4b`",
+            "type" : "string"
+          }
+        },
+        "required" : [ "loaded", "name" ],
+        "type" : "object"
+      },
+      "CapabilityRoleView" : {
+        "description" : "A role for a job beyond chat, such as finding the objects in a picture, with the model on this computer that fills it. Answered by GET /config/router/capabilities",
+        "properties" : {
+          "deploymentModel" : {
+            "description" : "The model the deployment chooses for the role; null when it chooses none",
+            "type" : "string"
+          },
+          "description" : {
+            "description" : "What the role does",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "The role's id, such as `find_objects`; the {id} in PUT /config/router/capabilities/{id}",
+            "type" : "string"
+          },
+          "models" : {
+            "description" : "Every model a provider on this computer lists that could fill the role, by name",
+            "items" : {
+              "$ref" : "#/components/schemas/CapabilityRoleModel"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "description" : "The role's name as a person reads it, such as `Find objects`",
+            "type" : "string"
+          },
+          "resolved" : {
+            "$ref" : "#/components/schemas/CapabilityRoleModel",
+            "description" : "The model that fills the role now: this world's choice, else the deployment's, when a provider on this computer lists it; null when none does, and then chat does not offer the role's tool"
+          },
+          "worldModel" : {
+            "description" : "The model this world chose for the role; null when it chose none",
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "id", "models", "name" ],
+        "type" : "object"
+      },
       "CatchupRefusal" : {
         "description" : "A catchup run that was refused or failed. Carries only the reason",
         "properties" : {
@@ -18993,7 +19046,7 @@
     "/api/v1/artifacts/serve/**" : {
       "get" : {
         "description" : "Serves a raw file from the app artifact directories — scoped (serve/{scope}/{path}, where the path may include subfolders) or by flat-name precedence (serve/{name}) — with a content type derived from its extension (html, css, js, json, svg; anything else is octet-stream).",
-        "operationId" : "serve_1",
+        "operationId" : "serve_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -19891,7 +19944,7 @@
     "/api/v1/channels/consumers/{realmName}/{consumerName}/assistant" : {
       "get" : {
         "description" : "Whether the realm declared it, whether the owner granted it, and the paired sender threads.",
-        "operationId" : "view_1",
+        "operationId" : "view_2",
         "parameters" : [ {
           "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 404 when it has no live installation",
           "in" : "path",
@@ -21476,7 +21529,7 @@
     },
     "/api/v1/chat/stream" : {
       "get" : {
-        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, and progress updates. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
+        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`) and each turn's start and end (`turn`). Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
         "operationId" : "stream",
         "parameters" : [ {
           "description" : "Id of one of the caller's persisted sessions to open, or switch to from the one attached, as listed in `sessionId` by GET /api/v1/chat/sessions. Omitted, the session already attached is reused, or a new one is created when there is none. An id that is unknown or not the caller's attaches nothing: the stream still opens, and says so with a `session-error` event rather than an HTTP error",
@@ -22120,6 +22173,79 @@
           }
         },
         "summary" : "The whole routing chain for this world",
+        "tags" : [ "Model Router" ]
+      }
+    },
+    "/api/v1/config/router/capabilities" : {
+      "get" : {
+        "description" : "Each role with this world's and the deployment's model for it, the model that fills it now, and every model on this computer that could. A role no listed model fills offers no tool in chat.",
+        "operationId" : "view_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CapabilityRoleView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The roles"
+          }
+        },
+        "summary" : "The roles for jobs beyond chat, in this world",
+        "tags" : [ "Model Router" ]
+      }
+    },
+    "/api/v1/config/router/capabilities/{id}" : {
+      "put" : {
+        "description" : "A blank `model` returns the role to the deployment's choice.",
+        "operationId" : "choose_1",
+        "parameters" : [ {
+          "description" : "A role id, as `GET /config/router/capabilities` lists it: `find_objects`",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoleModelRequest"
+              }
+            }
+          },
+          "description" : "`model`: one of the role's `models`, by name, trimmed, which the role then uses in this world. Blank or omitted returns the role to the deployment's choice. A model the role does not list answers 400 and nothing is saved",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouterChangeApplied"
+                }
+              }
+            },
+            "description" : "Changed; takes effect on the next turn"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouterChangeRefused"
+                }
+              }
+            },
+            "description" : "Unknown role, or a model on this computer that cannot fill it"
+          }
+        },
+        "summary" : "Choose the model a role beyond chat uses in this world",
         "tags" : [ "Model Router" ]
       }
     },
@@ -25254,7 +25380,7 @@
     "/api/v1/images/{filename}" : {
       "get" : {
         "description" : "Scoped to the authenticated user. The content type is derived from the file extension.",
-        "operationId" : "serve",
+        "operationId" : "serve_1",
         "parameters" : [ {
           "description" : "The image's stored file name with its extension, which sets the content type: `jpg`, `jpeg`, `png`, `gif`, `webp` or `bmp`, case-insensitive; any other extension is a 403. Looked up among the caller's own chat images, then the world's legacy `data/images/`",
           "in" : "path",
@@ -28960,6 +29086,39 @@
         },
         "summary" : "Invoke a named lens",
         "tags" : [ "Headless Invocation" ]
+      }
+    },
+    "/api/v1/media/{id}" : {
+      "get" : {
+        "description" : "Scoped to the signed-in person's world. The content type is the picture's own: PNG, JPEG or GIF.",
+        "operationId" : "serve",
+        "parameters" : [ {
+          "description" : "The id the world saved the media under, as a chat message's media `url` ends with: a UUID and an extension, `png`, `jpg` or `gif`; anything else is a 404",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The picture's bytes, with its own content type"
+          },
+          "404" : {
+            "description" : "No media by that id in this world"
+          }
+        },
+        "summary" : "Serve a picture from this world's media",
+        "tags" : [ "Media" ]
       }
     },
     "/api/v1/memory/remember" : {
@@ -33975,7 +34134,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:35425"
+    "url" : "http://localhost:39005"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
@@ -34157,6 +34316,9 @@
   }, {
     "description" : "What the server is doing while it starts: the boot phase, its timestamps, and how many worlds it has built since — counts only, answered without signing in",
     "name" : "Boot"
+  }, {
+    "description" : "Serve a world's media",
+    "name" : "Media"
   }, {
     "description" : "List and delete the user's persisted chat sessions",
     "name" : "Chat sessions"
