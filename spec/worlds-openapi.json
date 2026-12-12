@@ -2651,7 +2651,7 @@
             "type" : "string"
           },
           "pinned" : {
-            "description" : "Whether it is pinned in Fornax4j Studio. A role offers the pinned models that can do its job; one chosen for the role that is not pinned is still listed and used, with this false, so it can be shown as not pinned in Studio",
+            "description" : "Whether it is pinned in Fornax4j Studio. A role offers the pinned models that can do its job; one chosen for the role, or the deployment's model, that is not pinned is still listed, with this false, so it can be shown as not pinned in Studio",
             "type" : "boolean"
           }
         },
@@ -2674,7 +2674,7 @@
             "type" : "string"
           },
           "models" : {
-            "description" : "The models the role offers, by name: those pinned in Fornax4j Studio that can do its job, and the one chosen for it, pinned or not",
+            "description" : "The models the role offers, by name: those pinned in Fornax4j Studio that can do its job, and the one chosen for it and the deployment's model, pinned or not",
             "items" : {
               "$ref" : "#/components/schemas/CapabilityRoleModel"
             },
@@ -2688,12 +2688,16 @@
             "$ref" : "#/components/schemas/CapabilityRoleModel",
             "description" : "The model that fills the role now: this world's choice, else the deployment's, when a provider on this computer lists it; with neither, a model that is loaded, pinned in Fornax4j Studio and can do the job. Null when none does, and then chat does not offer the role's tool"
           },
+          "section" : {
+            "description" : "The part of Settings → Models the role is shown in, lowercase, such as `vision`, so a client can group roles without knowing them by id",
+            "type" : "string"
+          },
           "worldModel" : {
             "description" : "The model this world chose for the role; null when it chose none",
             "type" : "string"
           }
         },
-        "required" : [ "description", "id", "models", "name" ],
+        "required" : [ "description", "id", "models", "name", "section" ],
         "type" : "object"
       },
       "CatchupRefusal" : {
@@ -22182,7 +22186,7 @@
     },
     "/api/v1/config/router/capabilities" : {
       "get" : {
-        "description" : "Each role with this world's and the deployment's model for it, the model that fills it now, and the models it offers: those pinned in Fornax4j Studio that can do its job, and the one chosen for it. A role no listed model fills offers no tool in chat.",
+        "description" : "Each role with its section of Settings, this world's and the deployment's model for it, the model that fills it now, and the models it offers: those pinned in Fornax4j Studio that can do its job, the one chosen for it and the deployment's model, each marked whether it is pinned. A role no listed model fills offers no tool in chat.",
         "operationId" : "view_1",
         "responses" : {
           "200" : {
@@ -34138,7 +34142,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:43409"
+    "url" : "http://localhost:37845"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
