@@ -2640,7 +2640,7 @@
         "type" : "object"
       },
       "CapabilityRoleModel" : {
-        "description" : "A model on this computer that can fill a capability role, and whether it is loaded now",
+        "description" : "A model on this computer that can fill a capability role, whether it is loaded now, and whether it is pinned in Fornax4j Studio",
         "properties" : {
           "loaded" : {
             "description" : "Whether it is loaded now. A role on one not loaded is kept, and using it answers that it is unavailable until it is loaded in Fornax4j Studio; Worlds never loads it",
@@ -2649,9 +2649,13 @@
           "name" : {
             "description" : "The model's exact name, as its provider lists it, such as `qwen3-vl-4b`",
             "type" : "string"
+          },
+          "pinned" : {
+            "description" : "Whether it is pinned in Fornax4j Studio. A role offers the pinned models that can do its job; one chosen for the role that is not pinned is still listed and used, with this false, so it can be shown as not pinned in Studio",
+            "type" : "boolean"
           }
         },
-        "required" : [ "loaded", "name" ],
+        "required" : [ "loaded", "name", "pinned" ],
         "type" : "object"
       },
       "CapabilityRoleView" : {
@@ -2670,7 +2674,7 @@
             "type" : "string"
           },
           "models" : {
-            "description" : "Every model a provider on this computer lists that could fill the role, by name",
+            "description" : "The models the role offers, by name: those pinned in Fornax4j Studio that can do its job, and the one chosen for it, pinned or not",
             "items" : {
               "$ref" : "#/components/schemas/CapabilityRoleModel"
             },
@@ -2682,7 +2686,7 @@
           },
           "resolved" : {
             "$ref" : "#/components/schemas/CapabilityRoleModel",
-            "description" : "The model that fills the role now: this world's choice, else the deployment's, when a provider on this computer lists it; null when none does, and then chat does not offer the role's tool"
+            "description" : "The model that fills the role now: this world's choice, else the deployment's, when a provider on this computer lists it; with neither, a model that is loaded, pinned in Fornax4j Studio and can do the job. Null when none does, and then chat does not offer the role's tool"
           },
           "worldModel" : {
             "description" : "The model this world chose for the role; null when it chose none",
@@ -22178,7 +22182,7 @@
     },
     "/api/v1/config/router/capabilities" : {
       "get" : {
-        "description" : "Each role with this world's and the deployment's model for it, the model that fills it now, and every model on this computer that could. A role no listed model fills offers no tool in chat.",
+        "description" : "Each role with this world's and the deployment's model for it, the model that fills it now, and the models it offers: those pinned in Fornax4j Studio that can do its job, and the one chosen for it. A role no listed model fills offers no tool in chat.",
         "operationId" : "view_1",
         "responses" : {
           "200" : {
@@ -22242,7 +22246,7 @@
                 }
               }
             },
-            "description" : "Unknown role, or a model on this computer that cannot fill it"
+            "description" : "Unknown role, a model on this computer that cannot fill it, or one not pinned in Fornax4j Studio"
           }
         },
         "summary" : "Choose the model a role beyond chat uses in this world",
@@ -34134,7 +34138,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:35585"
+    "url" : "http://localhost:43409"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
