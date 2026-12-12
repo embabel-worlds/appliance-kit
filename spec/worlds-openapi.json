@@ -22212,7 +22212,7 @@
         "description" : "A blank `model` returns the role to the deployment's choice.",
         "operationId" : "choose_1",
         "parameters" : [ {
-          "description" : "A role id, as `GET /config/router/capabilities` lists it: `find_objects`",
+          "description" : "A role id, as `GET /config/router/capabilities` lists it: `find_objects` or `draw`",
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -34202,7 +34202,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:46715"
+    "url" : "http://localhost:43195"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
