@@ -1084,6 +1084,13 @@
             "description" : "\"Ask me about...\": when people and other agents should come to it",
             "type" : "string"
           },
+          "rules" : {
+            "description" : "Its hard rules, each a short statement it keeps to. At most 24, each at most 400 characters, none blank; empty for none",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "sponsor" : {
             "description" : "Username of the person who answers for it. Required to go on duty; dropped from a realm-shipped agent, which the world adopts",
             "type" : "string"
@@ -1109,9 +1116,13 @@
             "description" : "A version number as written in the file; the catalogue shows the latest signed version instead",
             "format" : "int32",
             "type" : "integer"
+          },
+          "voice" : {
+            "description" : "How it sounds, in a short paragraph: its tone and how it puts things. At most 2,000 characters; null for none",
+            "type" : "string"
           }
         },
-        "required" : [ "disclosesAsAgent", "duties", "identity", "job", "models", "name", "operators", "owners", "routines", "routing", "stage", "state", "sweeps", "version" ],
+        "required" : [ "disclosesAsAgent", "duties", "identity", "job", "models", "name", "operators", "owners", "routines", "routing", "rules", "stage", "state", "sweeps", "version" ],
         "type" : "object"
       },
       "AgentSuggestion" : {
@@ -34202,7 +34213,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34423"
+    "url" : "http://localhost:33229"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
