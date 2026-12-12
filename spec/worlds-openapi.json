@@ -9340,7 +9340,7 @@
             "type" : "string"
           },
           "reasoningEffort" : {
-            "description" : "Reasoning effort: none, minimal, low, medium, high or xhigh (none turns a thinking model's reasoning off); null leaves the provider's default",
+            "description" : "Reasoning effort: none, minimal, low, medium, high, xhigh or max (none turns a thinking model's reasoning off); null leaves the provider's default",
             "type" : "string"
           },
           "role" : {
@@ -21909,7 +21909,7 @@
     },
     "/api/v1/config/llm-roles/{roleId}" : {
       "put" : {
-        "description" : "Maps a role (e.g. code_best) to a model for this world, with an optional reasoning effort every call naming the role runs at (none, minimal, low, medium, high, xhigh; `none` turns a thinking model's reasoning off). The effort changes only when the body names reasoningEffort: a value sets it, an empty string clears it, omitting it keeps it. Send a body with model, role and effort all blank to clear the override (inherit the deployment default).",
+        "description" : "Maps a role (e.g. code_best) to a model for this world, with an optional reasoning effort every call naming the role runs at (none, minimal, low, medium, high, xhigh, max; `none` turns a thinking model's reasoning off). The effort changes only when the body names reasoningEffort: a value sets it, an empty string clears it, omitting it keeps it. Send a body with model, role and effort all blank to clear the override (inherit the deployment default).",
         "operationId" : "updateLlmRole",
         "parameters" : [ {
           "description" : "The role to override, such as code_best — the name realms resolve a model by",
@@ -34213,7 +34213,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40367"
+    "url" : "http://localhost:38261"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
