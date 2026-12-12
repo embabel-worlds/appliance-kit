@@ -29125,7 +29125,67 @@
             "description" : "No media by that id in this world"
           }
         },
-        "summary" : "Serve a picture from this world's media",
+        "summary" : "Serve a picture this world kept before media went with its conversation",
+        "tags" : [ "Media" ]
+      }
+    },
+    "/api/v1/media/{world}/{conversation}/{file}" : {
+      "get" : {
+        "description" : "The url a chat message's media `url` gives. Answers only for a conversation of theirs. The content type is the media's own: PNG, JPEG, GIF, WebP or WAV. Byte ranges are served (`Range`), so an audio player can seek.",
+        "operationId" : "serveKept",
+        "parameters" : [ {
+          "description" : "The name of the person's world the media was made in",
+          "in" : "path",
+          "name" : "world",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The id of the conversation it is kept with",
+          "in" : "path",
+          "name" : "conversation",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The media's file name: a UUID and an extension, `png`, `jpg`, `gif`, `webp` or `wav`; anything else is a 404",
+          "in" : "path",
+          "name" : "file",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The media's bytes, with its own content type"
+          },
+          "206" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The bytes of the range asked for"
+          },
+          "404" : {
+            "description" : "No media by that name in a conversation of theirs"
+          }
+        },
+        "summary" : "Serve media kept with one of the signed-in person's conversations",
         "tags" : [ "Media" ]
       }
     },
@@ -34142,7 +34202,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41473"
+    "url" : "http://localhost:39681"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
@@ -34268,6 +34328,9 @@
     "description" : "Search for installable skills, APIs, MCP servers, and realms",
     "name" : "Directory"
   }, {
+    "description" : "Serve the media chat shows",
+    "name" : "Media"
+  }, {
     "description" : "What is set up, and what is not",
     "name" : "Next steps"
   }, {
@@ -34324,9 +34387,6 @@
   }, {
     "description" : "What the server is doing while it starts: the boot phase, its timestamps, and how many worlds it has built since — counts only, answered without signing in",
     "name" : "Boot"
-  }, {
-    "description" : "Serve a world's media",
-    "name" : "Media"
   }, {
     "description" : "List and delete the user's persisted chat sessions",
     "name" : "Chat sessions"
