@@ -8533,7 +8533,7 @@
             "type" : "string"
           },
           "reason" : {
-            "description" : "Typed outcome when this was not a clean answer — UNBOUNDED, NOT_IN_GRAPH, MISSING_ATTRIBUTE, FETCHED_NOT_MATCHED, PARTIAL_NOT_MATCHED, UNPUSHED_FILTER, DISCONNECTED, WORLD_REBUILDING or INTERNAL_ERROR. May accompany rows when a source failed, a read was refused, or a filter was not applied; absent on a clean answer, including a genuine zero — every read complete and nothing matched, however many records were fetched. FETCHED_NOT_MATCHED only when the engine showed the records it read could not match (a filter no stored value can meet, a source that did not answer).",
+            "description" : "Typed outcome when this was not a clean answer — UNBOUNDED, NOT_IN_GRAPH, MISSING_ATTRIBUTE, FETCHED_NOT_MATCHED, PARTIAL_NOT_MATCHED, UNPUSHED_FILTER, DISCONNECTED, WORLD_REBUILDING, SERVER_BUSY or INTERNAL_ERROR. May accompany rows when a source failed, a read was refused, or a filter was not applied; absent on a clean answer, including a genuine zero — every read complete and nothing matched, however many records were fetched. FETCHED_NOT_MATCHED only when the engine showed the records it read could not match (a filter no stored value can meet, a source that did not answer).",
             "type" : "string"
           },
           "rowCount" : {
@@ -10570,7 +10570,7 @@
             "type" : "array"
           },
           "retryAfterSeconds" : {
-            "description" : "A run refused while the world rebuilds (`runReason` WORLD_REBUILDING): about how many seconds until asking again is useful.",
+            "description" : "A run refused while the world rebuilds or the server is busy (`runReason` WORLD_REBUILDING or SERVER_BUSY): about how many seconds until asking again is useful.",
             "format" : "int64",
             "type" : "integer"
           },
@@ -10590,7 +10590,7 @@
             "type" : "array"
           },
           "runReason" : {
-            "description" : "A run only: the run's typed outcome, as a query result's `reason` states it. On `failed`, why it did not run: WORLD_REBUILDING, KILLED, TOO_EXPENSIVE, UNBOUNDED, DISCONNECTED or WRITE_IN_PROGRESS; on `planned`, why its rows are what they are (FETCHED_NOT_MATCHED, UNPUSHED_FILTER), absent on a clean answer.",
+            "description" : "A run only: the run's typed outcome, as a query result's `reason` states it. On `failed`, why it did not run: WORLD_REBUILDING, SERVER_BUSY, KILLED, TOO_EXPENSIVE, UNBOUNDED, DISCONNECTED or WRITE_IN_PROGRESS; on `planned`, why its rows are what they are (FETCHED_NOT_MATCHED, UNPUSHED_FILTER), absent on a clean answer.",
             "type" : "string"
           },
           "steps" : {
@@ -11007,7 +11007,7 @@
             "type" : "string"
           },
           "retryAfterSeconds" : {
-            "description" : "On NOT_READY, while the world rebuilds: about how many seconds until asking again is useful. Null otherwise, and null for SHORT_OF_MEMORY, which has no estimate of when memory frees",
+            "description" : "On NOT_READY, while the world rebuilds or the server is busy: about how many seconds until asking again is useful. Null otherwise, and null for SHORT_OF_MEMORY, which has no estimate of when memory frees",
             "format" : "int64",
             "type" : "integer"
           }
@@ -11058,7 +11058,7 @@
             "type" : "string"
           },
           "outcome" : {
-            "description" : "Why the result is what it is: OK, EMPTY, PARTIAL, SOURCE_UNAVAILABLE, TOO_BROAD, TOO_EXPENSIVE, NOT_PERMITTED, UNTRUSTED_DATA, FAILED, NOT_READY while the world rebuilds (error.code WORLD_REBUILDING; error.retryAfterSeconds says when to ask again) or when the server was short of memory and refused a read the answer needed (error.code SHORT_OF_MEMORY: the answer is unknown, not empty; ask again shortly or ask for less), or PENDING while a run has not settled",
+            "description" : "Why the result is what it is: OK, EMPTY, PARTIAL, SOURCE_UNAVAILABLE, TOO_BROAD, TOO_EXPENSIVE, NOT_PERMITTED, UNTRUSTED_DATA, FAILED, NOT_READY while the world rebuilds or the server is too busy to give the run a turn (error.code WORLD_REBUILDING or SERVER_BUSY; error.retryAfterSeconds says when to ask again) or when the server was short of memory and refused a read the answer needed (error.code SHORT_OF_MEMORY: the answer is unknown, not empty; ask again shortly or ask for less), or PENDING while a run has not settled",
             "enum" : [ "OK", "EMPTY", "PARTIAL", "SOURCE_UNAVAILABLE", "TOO_BROAD", "TOO_EXPENSIVE", "NOT_PERMITTED", "UNTRUSTED_DATA", "FAILED", "NOT_READY", "PENDING" ],
             "type" : "string"
           },
@@ -34213,7 +34213,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:38491"
+    "url" : "http://localhost:37467"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
