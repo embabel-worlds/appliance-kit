@@ -31418,7 +31418,7 @@
         "tags" : [ "Sample data" ]
       },
       "post" : {
-        "description" : "Nodes are marked `:_Sample` and tagged with the set name, so the set can be removed later without touching anything real. Loading the same set twice merges rather than duplicates.",
+        "description" : "Nodes are marked `:_Sample` and tagged with the set name, so the set can be removed later without touching anything real. A node whose label is a type this world declares also carries that type's parent labels, as a stored record does. Loading the same set twice merges rather than duplicates.",
         "operationId" : "load",
         "requestBody" : {
           "content" : {
@@ -34480,7 +34480,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:36121"
+    "url" : "http://localhost:41195"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
