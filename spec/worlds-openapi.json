@@ -3040,6 +3040,46 @@
         "required" : [ "text", "verdict" ],
         "type" : "object"
       },
+      "ChatLiveTurn" : {
+        "description" : "One turn that is running or waiting, as its latest `turn` event on the stream says",
+        "properties" : {
+          "position" : {
+            "description" : "Where a waiting turn is in line, 1 being next, as its latest `queued` event says, or the one about to be sent; null for the running turn",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "description" : "`running`, or `queued` for a turn waiting behind another",
+            "example" : "queued",
+            "type" : "string"
+          },
+          "turnId" : {
+            "description" : "The turn's id, as its `turn` events and the 202 of POST /chat carry it",
+            "type" : "string"
+          }
+        },
+        "required" : [ "state", "turnId" ],
+        "type" : "object"
+      },
+      "ChatLiveTurns" : {
+        "description" : "The turns of one of the caller's conversations that are running or waiting now, the running one first and then the waiting ones in their order. Empty when the conversation is idle",
+        "properties" : {
+          "sessionId" : {
+            "description" : "The conversation's id, as given",
+            "type" : "string"
+          },
+          "turns" : {
+            "description" : "Its running and waiting turns: the running one first, then the waiting ones by `position`",
+            "items" : {
+              "$ref" : "#/components/schemas/ChatLiveTurn"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "sessionId", "turns" ],
+        "type" : "object"
+      },
       "ChatModelUpdated" : {
         "description" : "The model chat now uses, with any role pin cleared",
         "properties" : {
@@ -3125,6 +3165,27 @@
           }
         },
         "required" : [ "message", "status" ],
+        "type" : "object"
+      },
+      "ChatTurnStopped" : {
+        "description" : "A turn that is stopped now, or had already ended. A question stopped now gets a reply of kind `stopped`, linked by `inReplyTo`, in GET /chat/history, unless the turn stored its own reply before it stopped",
+        "properties" : {
+          "state" : {
+            "description" : "How the turn stands: `stopped`, or for a turn that had already ended how it ended (`done`, `failed` or `stopped`)",
+            "example" : "stopped",
+            "type" : "string"
+          },
+          "turnId" : {
+            "description" : "The turn's id, as given",
+            "type" : "string"
+          },
+          "was" : {
+            "description" : "What the turn was when asked: `running` (its process is killed), `queued` (it is dropped and never runs) or `ended`",
+            "example" : "running",
+            "type" : "string"
+          }
+        },
+        "required" : [ "state", "turnId", "was" ],
         "type" : "object"
       },
       "Choice" : {
@@ -3227,6 +3288,9 @@
           "processId" : {
             "description" : "The process id, as given",
             "type" : "string"
+          },
+          "result" : {
+            "description" : "What the plan produced, when it ran to completion: the goal's value, as the process last recorded it. Absent while the process is waiting or when it did not complete"
           },
           "status" : {
             "description" : "The process's status after resuming, such as COMPLETED or WAITING",
@@ -20037,7 +20101,7 @@
     "/api/v1/channels/captured/{realmName}/{channelName}/stop" : {
       "post" : {
         "description" : "JSON fields: installationId, expectedRevision. The channel stays closed until the owner starts it again.",
-        "operationId" : "stop_1",
+        "operationId" : "stop_2",
         "parameters" : [ {
           "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 404 when it has no live installation, 409 when that installation is not the one named by the body's `installationId` and `expectedRevision`",
           "in" : "path",
@@ -20984,7 +21048,7 @@
     "/api/v1/channels/{name}/stop" : {
       "post" : {
         "description" : "JSON fields: sourceId, expectedRevision.",
-        "operationId" : "stop",
+        "operationId" : "stop_1",
         "parameters" : [ {
           "description" : "Name of the host channel to stop, revoked or not; a lower-case letter followed by up to 63 lower-case letters, digits or `-` (400 otherwise). 409 when no approval of that name matches the body's `sourceId` and `expectedRevision`, 503 when the channel runtime is unavailable or does not stop",
           "in" : "path",
@@ -21051,7 +21115,7 @@
               }
             }
           },
-          "description" : "The user's turn: `message` is echoed to every stream the caller has open and then sent to the assistant. The answer is not in the response; it arrives on the SSE stream, which must already be open or the request is refused with 409. A message sent while a turn is still running is answered by a side session rather than queued behind it",
+          "description" : "The user's turn: `message` is echoed to every stream the caller has open and then sent to the assistant. The answer is not in the response; it arrives on the SSE stream, which must already be open or the request is refused with 409. A message sent while a turn of the same conversation is running waits behind it and is answered in order, one at a time; the stream says so with a `turn` event in state `queued` carrying its `position`. At most 5 wait; another is refused with 429 and not stored",
           "required" : true
         },
         "responses" : {
@@ -21066,7 +21130,7 @@
                 }
               }
             },
-            "description" : "Message accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history."
+            "description" : "Message accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history. turnId names its turn in the stream's `turn` events and in POST /chat/turn/{turnId}/stop."
           },
           "409" : {
             "content" : {
@@ -21077,6 +21141,26 @@
               }
             },
             "description" : "No active SSE stream — open /stream first"
+          },
+          "429" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "5 messages already wait in this conversation; this one is not stored"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "The server is closing, or this message was not ready within the queue's build deadline (a minute by default): it is not stored. Or its conversation's queue did not take it in time: it was not sent, and if the queue was storing it as it gave up, it is kept with a reply of kind `failed` that says so"
           }
         },
         "summary" : "Send a chat message",
@@ -21262,7 +21346,7 @@
                 }
               }
             },
-            "description" : "Command accepted"
+            "description" : "Command accepted. turnId names its turn in the stream's `turn` events and in POST /chat/turn/{turnId}/stop."
           },
           "404" : {
             "content" : {
@@ -21283,6 +21367,26 @@
               }
             },
             "description" : "No active SSE stream — open /stream first"
+          },
+          "429" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "5 messages already wait in this conversation; this one is not stored"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "The server is closing, or this message was not ready within the queue's build deadline (a minute by default): it is not stored. Or its conversation's queue did not take it in time: it was not sent, and if the queue was storing it as it gave up, it is kept with a reply of kind `failed` that says so"
           }
         },
         "summary" : "Run a slash command",
@@ -21335,7 +21439,7 @@
     },
     "/api/v1/chat/history" : {
       "get" : {
-        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`.",
+        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind.",
         "operationId" : "history",
         "responses" : {
           "200" : {
@@ -21405,7 +21509,7 @@
                 }
               }
             },
-            "description" : "Image accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history."
+            "description" : "Image accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history. turnId names its turn in the stream's `turn` events and in POST /chat/turn/{turnId}/stop."
           },
           "400" : {
             "content" : {
@@ -21426,6 +21530,26 @@
               }
             },
             "description" : "No active SSE stream — open /stream first"
+          },
+          "429" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "5 messages already wait in this conversation; this one is not stored"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "The server is closing, or this message was not ready within the queue's build deadline (a minute by default): it is not stored. Or its conversation's queue did not take it in time: it was not sent, and if the queue was storing it as it gave up, it is kept with a reply of kind `failed` that says so"
           }
         },
         "summary" : "Send an image (with optional caption) to the assistant",
@@ -21691,7 +21815,7 @@
     },
     "/api/v1/chat/stream" : {
       "get" : {
-        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
+        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own; GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
         "operationId" : "stream",
         "parameters" : [ {
           "description" : "Id of one of the caller's persisted sessions to open, or switch to from the one attached, as listed in `sessionId` by GET /api/v1/chat/sessions. Omitted, the session already attached is reused, or a new one is created when there is none. An id that is unknown or not the caller's attaches nothing: the stream still opens, and says so with a `session-error` event rather than an HTTP error",
@@ -21715,6 +21839,84 @@
           }
         },
         "summary" : "Open SSE stream",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/chat/turn/{turnId}/stop" : {
+      "post" : {
+        "description" : "Stops one of the caller's chat turns, by the `turnId` its `turn` events and the 202 of POST /chat carry. A running turn has its process killed; a turn waiting behind another is dropped and never runs. Either way every open stream hears a `turn` event in state `stopped`: at once for a running turn, and for a waiting one as soon as its queue has let it go, after any place it was told before. The turn waiting next, if any, starts once the stopped one has ended. A running turn stops at its next action: a model call or tool already under way finishes first, and a reply it makes may still be stored and streamed after the `stopped` event. A Stop never waits in the queue itself. Stopping a turn again, or one that has ended, changes nothing and answers how it stands. A stopped question with no reply gets one of kind `stopped` in GET /chat/history, so the turns after it do not answer it, and it is never marked interrupted; one the turn answered before it stopped keeps that answer alone.",
+        "operationId" : "stop",
+        "parameters" : [ {
+          "description" : "The turn's id, as `turnId` in the stream's `turn` events or in the 202 of POST /api/v1/chat; 404 when it is unknown, not the caller's, or ended so long ago it is no longer remembered (the last 512 are)",
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatTurnStopped"
+                }
+              }
+            },
+            "description" : "The turn is stopped, or had already ended"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "No turn of the caller's has that id"
+          }
+        },
+        "summary" : "Stop a turn",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/chat/turns" : {
+      "get" : {
+        "description" : "Lists the turns of one of the caller's conversations that are running or waiting now: the running one first, in state `running`, then those waiting behind it in state `queued` with their `position` (1 is next). A person has one stream for all their conversations, and every `turn` event names its conversation as `sessionId`; a client that showed another conversation while these turns queued, started or moved up reads here where they stand, then follows their `turn` events. A turn that has ended, or been asked to stop, is not listed: its reply, or the reply saying how it ended, is in GET /chat/history.",
+        "operationId" : "liveTurns",
+        "parameters" : [ {
+          "description" : "Id of one of the caller's conversations, as listed in `sessionId` by GET /api/v1/chat/sessions and named by the stream's events; 404 when it is unknown or not the caller's",
+          "in" : "query",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatLiveTurns"
+                }
+              }
+            },
+            "description" : "The conversation's live turns, none when it is idle"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "The caller has no conversation with that id"
+          }
+        },
+        "summary" : "List a conversation's live turns",
         "tags" : [ "Chat" ]
       }
     },
@@ -34480,7 +34682,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:44481"
+    "url" : "http://localhost:34725"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
