@@ -21335,7 +21335,7 @@
     },
     "/api/v1/chat/history" : {
       "get" : {
-        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo.",
+        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`.",
         "operationId" : "history",
         "responses" : {
           "200" : {
@@ -21691,7 +21691,7 @@
     },
     "/api/v1/chat/stream" : {
       "get" : {
-        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`) and each turn's start and end (`turn`). Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
+        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
         "operationId" : "stream",
         "parameters" : [ {
           "description" : "Id of one of the caller's persisted sessions to open, or switch to from the one attached, as listed in `sessionId` by GET /api/v1/chat/sessions. Omitted, the session already attached is reused, or a new one is created when there is none. An id that is unknown or not the caller's attaches nothing: the stream still opens, and says so with a `session-error` event rather than an HTTP error",
@@ -34480,7 +34480,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:43491"
+    "url" : "http://localhost:44015"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
