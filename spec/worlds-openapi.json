@@ -14749,6 +14749,14 @@
       "VoiceOptionView" : {
         "description" : "One voice the user can choose for spoken replies",
         "properties" : {
+          "accent" : {
+            "description" : "The voice's accent in words, such as `American` or `British`, where the voice service says; null when unknown",
+            "type" : "string"
+          },
+          "gender" : {
+            "description" : "The voice's gender as the voice service describes it, such as `feminine` or `masculine`; null when unknown",
+            "type" : "string"
+          },
           "id" : {
             "description" : "Voice id to send as voiceName, e.g. `aura-2-phoebe-en`",
             "type" : "string"
@@ -14756,9 +14764,39 @@
           "label" : {
             "description" : "Name to show for the voice",
             "type" : "string"
+          },
+          "language" : {
+            "description" : "The voice's language as a BCP-47 tag, such as `en-US`, where the voice service says; null when unknown",
+            "type" : "string"
           }
         },
         "required" : [ "id", "label" ],
+        "type" : "object"
+      },
+      "VoicePreviewProblem" : {
+        "description" : "A voice preview's refusal",
+        "properties" : {
+          "code" : {
+            "description" : "`unknown_voice`, `no_voice_service` or `voice_service_failed`",
+            "type" : "string"
+          },
+          "message" : {
+            "description" : "What happened, in words to show; for `voice_service_failed`, the voice service's own words where it gave some",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "message" ],
+        "type" : "object"
+      },
+      "VoicePreviewRefusal" : {
+        "description" : "Why a voice preview was not spoken, answered by GET /profile/voice/preview with 404, 409 or 502",
+        "properties" : {
+          "problem" : {
+            "$ref" : "#/components/schemas/VoicePreviewProblem",
+            "description" : "The code and the words to show"
+          }
+        },
+        "required" : [ "problem" ],
         "type" : "object"
       },
       "VoiceProfileView" : {
@@ -29929,6 +29967,72 @@
         "tags" : [ "Profile" ]
       }
     },
+    "/api/v1/profile/voice/preview" : {
+      "get" : {
+        "description" : "Speaks \"Hi, I'm Moon. This is how I sound.\" in the voice asked for, through the voice service in use for this user, and answers the audio in the service's own type, cached privately for a day.",
+        "operationId" : "voicePreview",
+        "parameters" : [ {
+          "description" : "A voice `id` from GET /profile/voice; 404 for any other",
+          "in" : "query",
+          "name" : "voice",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "audio/mpeg" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "audio/wav" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The line spoken, as the voice service sent it"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoicePreviewRefusal"
+                }
+              }
+            },
+            "description" : "`unknown_voice`: the voice is not one offered to this user"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoicePreviewRefusal"
+                }
+              }
+            },
+            "description" : "`no_voice_service`: no voice service is in use for this user, or it did not answer"
+          },
+          "502" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoicePreviewRefusal"
+                }
+              }
+            },
+            "description" : "`voice_service_failed`: the voice service refused; the message is its own words where it gave some"
+          }
+        },
+        "summary" : "Hear a voice: one fixed line spoken in it by this user's voice service",
+        "tags" : [ "Profile" ]
+      }
+    },
     "/api/v1/realm-browser/sessions/{session}/invoke" : {
       "post" : {
         "operationId" : "invoke",
@@ -34213,7 +34317,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:44741"
+    "url" : "http://localhost:42139"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
