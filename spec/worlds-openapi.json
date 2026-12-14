@@ -14746,6 +14746,111 @@
         "required" : [ "asOf", "definitionChanged", "expiresAt", "modelCalls", "nodes", "notes", "relationships", "rows", "sources", "statement", "takenAt", "tookMs" ],
         "type" : "object"
       },
+      "VoiceModelProblem" : {
+        "description" : "A refusal or failure: the model server's own code and message, or Worlds' where it did not answer",
+        "properties" : {
+          "code" : {
+            "description" : "The model server's code, such as `insufficient_disk` or `download_route_off`",
+            "type" : "string"
+          },
+          "message" : {
+            "description" : "What happened, in words to show, as the model server says it",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "message" ],
+        "type" : "object"
+      },
+      "VoiceModelView" : {
+        "description" : "One model voice on this computer runs on",
+        "properties" : {
+          "downloadedBytes" : {
+            "description" : "Bytes downloaded so far, while downloading, where known",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "error" : {
+            "$ref" : "#/components/schemas/VoiceModelProblem",
+            "description" : "Why its last download failed, as the model server says it (`insufficient_disk`, …)"
+          },
+          "id" : {
+            "description" : "The model server's id for it",
+            "type" : "string"
+          },
+          "licence" : {
+            "description" : "The weights' licence, short",
+            "type" : "string"
+          },
+          "licenceUrl" : {
+            "description" : "Where the licence is",
+            "type" : "string"
+          },
+          "pinned" : {
+            "description" : "Whether it is pinned on the model server, which keeps it loaded",
+            "type" : "boolean"
+          },
+          "progress" : {
+            "description" : "0 to 1 while downloading, where known",
+            "format" : "double",
+            "type" : "number"
+          },
+          "role" : {
+            "description" : "`listen` or `speak`",
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "description" : "What its download takes, in bytes: Worlds' own figure, as the server can't size a model it doesn't have",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "Where it stands",
+            "enum" : [ "missing", "downloading", "failed", "on_disk", "loaded" ],
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "Its name, to show",
+            "type" : "string"
+          },
+          "totalBytes" : {
+            "description" : "Bytes the download takes in all, while downloading, where the server knows",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "pinned", "role", "status", "title" ],
+        "type" : "object"
+      },
+      "VoiceModelsView" : {
+        "description" : "The models voice on this computer runs on, answered by GET, POST and DELETE under /voice/models",
+        "properties" : {
+          "models" : {
+            "description" : "Each model, the one voice listens with first",
+            "items" : {
+              "$ref" : "#/components/schemas/VoiceModelView"
+            },
+            "type" : "array"
+          },
+          "offered" : {
+            "description" : "Whether there is anything to fetch here: false off the desktop, without a voice plugin, or with the model server not answering",
+            "type" : "boolean"
+          },
+          "problem" : {
+            "$ref" : "#/components/schemas/VoiceModelProblem",
+            "description" : "Only on a 409: the model server's refusal, its own code and message unchanged, or why nothing is offered"
+          },
+          "ready" : {
+            "description" : "Whether every model is on disk; voice still needs voice on this computer as the provider",
+            "type" : "boolean"
+          },
+          "reason" : {
+            "description" : "Why nothing is offered, in words to show; null when it is",
+            "type" : "string"
+          }
+        },
+        "required" : [ "models", "offered", "ready" ],
+        "type" : "object"
+      },
       "VoiceOptionView" : {
         "description" : "One voice the user can choose for spoken replies",
         "properties" : {
@@ -32551,6 +32656,64 @@
         "tags" : [ "Headless Invocation" ]
       }
     },
+    "/api/v1/voice/models" : {
+      "get" : {
+        "description" : "Each model's size, licence and where it stands: missing, downloading (with progress), failed (with the server's error), on disk or loaded. Also a check: once every model is on disk and voice on this computer is in use or would be, Worlds pins them on the model server, once per installation, so this read is not cached.",
+        "operationId" : "models",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoiceModelsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The models voice on this computer runs on",
+        "tags" : [ "Voice" ]
+      }
+    },
+    "/api/v1/voice/models/download" : {
+      "delete" : {
+        "description" : "Stops every voice-model download under way; the model server deletes their partial files.",
+        "operationId" : "cancelDownload",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoiceModelsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cancel the voice-model downloads",
+        "tags" : [ "Voice" ]
+      },
+      "post" : {
+        "description" : "Starts a download of every model missing or whose last download failed, and joins those under way. A refusal from the model server (`insufficient_disk`, `download_route_off`, …) is a 409 carrying its own code and message as `problem`; the other models' downloads still start. When voice becomes usable after it, the signed-in user is sent a \"Voice is ready\" notification linking to Settings → Voice.",
+        "operationId" : "download",
+        "responses" : {
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoiceModelsView"
+                }
+              }
+            },
+            "description" : "The model server refused a download, or there is nothing to fetch here; `problem` says why"
+          }
+        },
+        "summary" : "Download the models voice on this computer needs",
+        "tags" : [ "Voice" ]
+      }
+    },
     "/api/v1/voice/provider" : {
       "get" : {
         "description" : "The voice service in use, whether voice can run on this computer and why not, and which keys are held. Never a key itself. With no choice made and no Deepgram key, voice is first turned on with the voice server on this computer when it can run now: a key may be issued and the choice saved by this read, so it is not cached.",
@@ -34317,7 +34480,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37877"
+    "url" : "http://localhost:33665"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
