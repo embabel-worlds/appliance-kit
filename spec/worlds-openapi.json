@@ -2700,7 +2700,7 @@
             "description" : "The model that fills the role now: this world's choice, else the deployment's, when a provider on this computer lists it; with neither, a model that is loaded, pinned in Fornax4j Studio and can do the job. Null when none does, and then chat does not offer the role's tool"
           },
           "section" : {
-            "description" : "The part of Settings → Models the role is shown in, lowercase, such as `vision`, so a client can group roles without knowing them by id",
+            "description" : "The part of the Model Router's Vision, images and audio tab the role is shown in, lowercase, such as `vision`, so a client can group roles without knowing them by id",
             "type" : "string"
           },
           "worldModel" : {
@@ -6976,7 +6976,7 @@
         "description" : "Which models the caller's chat, documents and embeddings actually use, and whether any is hosted; answered by GET /models/in-use",
         "properties" : {
           "allLocal" : {
-            "description" : "True when every surface that resolved a model runs it on this machine; surfaces with no model do not count against it",
+            "description" : "True when every surface that resolved a model runs it on this computer; surfaces with no model do not count against it",
             "type" : "boolean"
           },
           "cloudProviders" : {
@@ -9411,6 +9411,10 @@
             "description" : "Model name to pin. For a purpose, used only when no role is set; in an llmRoles entry, the model the role resolves to. Null or blank pins nothing",
             "type" : "string"
           },
+          "name" : {
+            "description" : "A custom role's display name in llmRoles; unused on a purpose setting",
+            "type" : "string"
+          },
           "reasoningEffort" : {
             "description" : "Reasoning effort: none, minimal, low, medium, high, xhigh or max (none turns a thinking model's reasoning off); null leaves the provider's default",
             "type" : "string"
@@ -9807,7 +9811,7 @@
         "description" : "One surface of the appliance (chat, documents, embeddings) and the model that serves it, as GET /models/in-use resolves it",
         "properties" : {
           "local" : {
-            "description" : "True when the provider is one that runs on this machine (LM Studio, Ollama, Docker, Fornax4j); false otherwise, including when the provider is unknown",
+            "description" : "True when the provider is one that runs on this computer (LM Studio, Ollama, Docker, Fornax4j); false otherwise, including when the provider is unknown",
             "type" : "boolean"
           },
           "model" : {
@@ -9944,6 +9948,10 @@
           },
           "model" : {
             "description" : "The model it uses",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "The role's display name, shown beside its id; optional",
             "type" : "string"
           }
         },
@@ -12468,7 +12476,7 @@
         "type" : "object"
       },
       "ResolvedModel" : {
-        "description" : "A model as the router resolves it: its name, who serves it, and whether it runs on this machine",
+        "description" : "A model as the router resolves it: its name, who serves it, and whether it runs on this computer",
         "properties" : {
           "loaded" : {
             "description" : "For a model whose runner loads and unloads models (Fornax4j): whether it is loaded now. A role on one not loaded is kept, and its calls fail asking for it to be loaded in Fornax4j Studio; Worlds never loads it. Null for every other model (#4663)",
@@ -12601,6 +12609,10 @@
           },
           "id" : {
             "description" : "The role's id, such as `chat_best` or `vc_execution`",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "The role's display name: the catalogue's for a built-in role, the one this world gave a custom role; null when it has none",
             "type" : "string"
           },
           "resolved" : {
@@ -22347,7 +22359,7 @@
                 }
               }
             },
-            "description" : "Unsupported reasoning effort, or a model this deployment cannot serve; the message names the models it can"
+            "description" : "Unsupported reasoning effort, a model this deployment cannot serve (the message names the models it can), or a non-blank `name`, which only a custom role takes (a blank one is ignored)"
           }
         },
         "summary" : "Update chat config",
@@ -22388,7 +22400,7 @@
                 }
               }
             },
-            "description" : "The body names a reasoning effort, or a model this deployment cannot serve"
+            "description" : "The body names a reasoning effort, a display name, or a model this deployment cannot serve"
           }
         },
         "summary" : "Set the model chat uses",
@@ -22479,7 +22491,7 @@
     },
     "/api/v1/config/llm-roles/{roleId}" : {
       "put" : {
-        "description" : "Maps a role (e.g. code_best) to a model for this world, with an optional reasoning effort every call naming the role runs at (none, minimal, low, medium, high, xhigh, max; `none` turns a thinking model's reasoning off). The effort changes only when the body names reasoningEffort: a value sets it, an empty string clears it, omitting it keeps it. Send a body with model, role and effort all blank to clear the override (inherit the deployment default).",
+        "description" : "Maps a role (e.g. code_best) to a model for this world, with an optional reasoning effort every call naming the role runs at (none, minimal, low, medium, high, xhigh, max; `none` turns a thinking model's reasoning off). The effort changes only when the body names reasoningEffort: a value sets it, an empty string clears it, omitting it keeps it. Send a body with model, role and effort all blank to clear the override (inherit the deployment default). A custom role's display name changes only when the body names `name`: a value (trimmed; one line of plain text, at most 60 characters) sets it, an empty or blank string clears it, and omitting it or sending null keeps it. A name on a built-in or deployment role is refused; a blank one there is accepted and clears nothing. Length is counted in Unicode characters (code points), and invisible format characters such as zero-width joiners are refused.",
         "operationId" : "updateLlmRole",
         "parameters" : [ {
           "description" : "The role to override, such as code_best — the name realms resolve a model by",
@@ -22498,7 +22510,7 @@
               }
             }
           },
-          "description" : "The model, role and reasoning effort the role resolves to. All blank clears the override",
+          "description" : "The model, role and reasoning effort the role resolves to, and a custom role's display name. All of model, role and effort blank clears the override",
           "required" : true
         },
         "responses" : {
@@ -22520,7 +22532,7 @@
                 }
               }
             },
-            "description" : "Unsupported reasoning effort, or a model this deployment cannot serve; the message names the models it can"
+            "description" : "Unsupported reasoning effort, a model this deployment cannot serve (the message names the models it can), or a name that is too long, is not one line of plain text, or is given to a role that is not custom or does not exist yet (a blank name is never refused)"
           }
         },
         "summary" : "Set or clear an LLM role override",
@@ -22590,7 +22602,7 @@
                 }
               }
             },
-            "description" : "Unknown purpose, unsupported reasoning effort, reasoning effort on a purpose that does not use it, or a model this deployment cannot serve"
+            "description" : "Unknown purpose, unsupported reasoning effort, reasoning effort on a purpose that does not use it, a model this deployment cannot serve, or a non-blank `name`, which only a custom role takes (a blank one is ignored)"
           }
         },
         "summary" : "Update LLM config for a purpose",
@@ -34917,7 +34929,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:45855"
+    "url" : "http://localhost:41217"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
