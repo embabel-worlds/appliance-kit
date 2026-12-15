@@ -4539,6 +4539,25 @@
         "required" : [ "setting" ],
         "type" : "object"
       },
+      "DesktopToolStatus" : {
+        "description" : "Whether one desktop command-line tool offers models to the router",
+        "properties" : {
+          "offered" : {
+            "description" : "True when the tool listed at least one model",
+            "type" : "boolean"
+          },
+          "reason" : {
+            "description" : "Why the tool offers no models, or null when models are available",
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "The name shown beside models from this tool",
+            "type" : "string"
+          }
+        },
+        "required" : [ "offered", "source" ],
+        "type" : "object"
+      },
       "DiffSpec" : {
         "description" : "How a watch compares one run's result with the last: what identifies an item, which fields count, and which changes are named transitions. Paths are dotted, e.g. `customer.id`",
         "properties" : {
@@ -12681,6 +12700,13 @@
             },
             "type" : "array"
           },
+          "localTools" : {
+            "description" : "Desktop tools and whether each offers models, including tools that could not list any",
+            "items" : {
+              "$ref" : "#/components/schemas/DesktopToolStatus"
+            },
+            "type" : "array"
+          },
           "models" : {
             "description" : "The language models the appliance can serve, local ones first, then by name",
             "items" : {
@@ -12700,7 +12726,7 @@
             "description" : "The router default, installation-wide: the model that answers EVERY role no world assigns, ahead of the deployment's own defaults; null when none is set. Set by an administrator with PUT /config/router/default (#4670)"
           }
         },
-        "required" : [ "contexts", "deploymentUses", "models", "roles" ],
+        "required" : [ "contexts", "deploymentUses", "localTools", "models", "roles" ],
         "type" : "object"
       },
       "RoutineRef" : {
@@ -34933,7 +34959,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:33045"
+    "url" : "http://localhost:34279"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
