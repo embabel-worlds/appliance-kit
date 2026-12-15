@@ -21346,7 +21346,7 @@
     },
     "/api/v1/chat" : {
       "post" : {
-        "description" : "Sends a user message to the assistant. The response is delivered via the SSE stream (GET /stream), not in the POST response body. An SSE stream must be open before sending messages.",
+        "description" : "Sends a user message to the assistant. The response is delivered via the SSE stream (GET /stream), not in the POST response body. An SSE stream must be open before sending messages. The 202 names the turn that answers it and the conversation it was filed under.",
         "operationId" : "sendMessage",
         "requestBody" : {
           "content" : {
@@ -21371,7 +21371,7 @@
                 }
               }
             },
-            "description" : "Message accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history. turnId names its turn in the stream's `turn` events and in POST /chat/turn/{turnId}/stop."
+            "description" : "Message accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history. turnId names its turn in the stream's `turn`, `user`, `message`, `progress` and `step` events and in POST /chat/turn/{turnId}/stop. sessionId is the conversation it was filed under, as the stream's events name it."
           },
           "409" : {
             "content" : {
@@ -21554,7 +21554,7 @@
     },
     "/api/v1/chat/command/{command}" : {
       "post" : {
-        "description" : "Executes a world slash command by sending it as a chat message. The response is delivered via the SSE stream. An SSE stream must be open before running commands.",
+        "description" : "Executes a world slash command by sending it as a chat message. The response is delivered via the SSE stream. An SSE stream must be open before running commands. The 202 names the turn that runs it and the conversation it was filed under.",
         "operationId" : "runCommand",
         "parameters" : [ {
           "description" : "Name of one of the world's slash commands, without the leading slash, matched case-insensitively; 404 when the world has no command by that name",
@@ -21587,7 +21587,7 @@
                 }
               }
             },
-            "description" : "Command accepted. turnId names its turn in the stream's `turn` events and in POST /chat/turn/{turnId}/stop."
+            "description" : "Command accepted. turnId names its turn in the stream's `turn`, `user`, `message`, `progress` and `step` events and in POST /chat/turn/{turnId}/stop. sessionId is the conversation it was filed under, as the stream's events name it."
           },
           "404" : {
             "content" : {
@@ -21710,7 +21710,7 @@
     },
     "/api/v1/chat/image" : {
       "post" : {
-        "description" : "Uploads an image and optional caption text. The image is persisted to the world and sent to the assistant as a multimodal message. The response is delivered via the SSE stream.",
+        "description" : "Uploads an image and optional caption text. The image is persisted to the world and sent to the assistant as a multimodal message. The response is delivered via the SSE stream. The 202 names the turn that answers it and the conversation it was filed under.",
         "operationId" : "sendImage",
         "parameters" : [ {
           "description" : "Text sent with the image as the user's words about it, and shown as their turn on every open stream. Omitted, the image goes to the assistant alone and the turn is shown as `[image: <filename>]`",
@@ -21750,7 +21750,7 @@
                 }
               }
             },
-            "description" : "Image accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history. turnId names its turn in the stream's `turn` events and in POST /chat/turn/{turnId}/stop."
+            "description" : "Image accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history. turnId names its turn in the stream's `turn`, `user`, `message`, `progress` and `step` events and in POST /chat/turn/{turnId}/stop. sessionId is the conversation it was filed under, as the stream's events name it."
           },
           "400" : {
             "content" : {
@@ -22056,7 +22056,7 @@
     },
     "/api/v1/chat/stream" : {
       "get" : {
-        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own; GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
+        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own. Each `user` echo, and each `message`, `progress`, `step` and `image` the running turn itself sends, names that turn as `turnId`, the id the send's 202 carries; any other, such as the result of background work a turn started, or one sent after its turn ended, carries none, never another turn's. GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
         "operationId" : "stream",
         "parameters" : [ {
           "description" : "Id of one of the caller's persisted sessions to open, or switch to from the one attached, as listed in `sessionId` by GET /api/v1/chat/sessions. Omitted, the session already attached is reused, or a new one is created when there is none. An id that is unknown or not the caller's attaches nothing: the stream still opens, and says so with a `session-error` event rather than an HTTP error",
@@ -34933,7 +34933,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:43309"
+    "url" : "http://localhost:33045"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
