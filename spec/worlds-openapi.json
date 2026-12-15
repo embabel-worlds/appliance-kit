@@ -3540,6 +3540,10 @@
             "type" : "array",
             "uniqueItems" : true
           },
+          "learned" : {
+            "description" : "True when a run taught the caller this action, rather than a person asking for it. Such an action waits for approval unless `assistant.actions.approval` is `never`; omitted means false",
+            "type" : "boolean"
+          },
           "llmModel" : {
             "description" : "Model the action runs on, which also writes its template; omitted uses the platform's default model",
             "type" : "string"
@@ -3552,6 +3556,10 @@
           "name" : {
             "description" : "Name of the action and of its file, `config/actions/<name>.yml`; a world action already saved under that name is overwritten",
             "type" : "string"
+          },
+          "newOutputType" : {
+            "$ref" : "#/components/schemas/NewOutputType",
+            "description" : "Output type to add to the world with the action, when it has none for the answer; stands in for `outputTypeName`"
           },
           "outputTypeName" : {
             "description" : "Type the action produces, by name; omitted or blank means `com.embabel.agent.spec.model.BackgroundMessage`",
@@ -9901,6 +9909,28 @@
         "required" : [ "holds", "name", "text" ],
         "type" : "object"
       },
+      "NewOutputType" : {
+        "description" : "A type to add to the world with the action that fills it",
+        "properties" : {
+          "description" : {
+            "description" : "What one of these is",
+            "type" : "string"
+          },
+          "fields" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "What each field holds, by the field's name. Give the values allowed, such as `yes or no`: the action is told to use them, and other steps read them",
+            "type" : "object"
+          },
+          "name" : {
+            "description" : "Name of the type, such as `TicketMood`: letters and digits, starting with a capital; refused when the world has it",
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "fields", "name" ],
+        "type" : "object"
+      },
       "NewRoleRequest" : {
         "description" : "Body of POST /config/router/roles: a custom role of this world's own, which a context can then use",
         "properties" : {
@@ -14326,6 +14356,35 @@
         "required" : [ "field", "name" ],
         "type" : "object"
       },
+      "TrialAnswer" : {
+        "description" : "What an action answered for sample values.",
+        "properties" : {
+          "answer" : {
+            "description" : "The answer: an object's fields, or a message"
+          },
+          "type" : {
+            "description" : "Type of the answer, the action's output type",
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer", "type" ],
+        "type" : "object"
+      },
+      "TrialRequest" : {
+        "description" : "Sample values to try an action on.",
+        "properties" : {
+          "sample" : {
+            "additionalProperties" : {
+              "additionalProperties" : { },
+              "type" : "object"
+            },
+            "description" : "The fields of each input type, by the type's name as the action lists it. `com.embabel.agent.domain.io.UserInput` takes `content`",
+            "type" : "object"
+          }
+        },
+        "required" : [ "sample" ],
+        "type" : "object"
+      },
       "Upcoming" : {
         "description" : "What an agent will do next: its scheduled firings, the routines that wait for a signal, the requests its last duty checks say to expect, work in flight, and its recent counts. Answered by GET /agents/{name}/upcoming and after a skip or run-now",
         "properties" : {
@@ -15123,6 +15182,37 @@
           }
         },
         "required" : [ "effects" ],
+        "type" : "object"
+      },
+      "WaitingAction" : {
+        "description" : "An action compiled into the world that no plan may use until it is approved.",
+        "properties" : {
+          "description" : {
+            "description" : "What the action does, as it was asked for",
+            "type" : "string"
+          },
+          "inputTypeNames" : {
+            "description" : "Types the action reads",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "name" : {
+            "description" : "Name the action is approved or deleted by",
+            "type" : "string"
+          },
+          "outputTypeName" : {
+            "description" : "Type the action produces",
+            "type" : "string"
+          },
+          "prompt" : {
+            "description" : "The prompt template it would run, which is what an approval approves",
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "inputTypeNames", "name", "outputTypeName", "prompt" ],
         "type" : "object"
       },
       "WatchView" : {
@@ -16202,6 +16292,29 @@
         "tags" : [ "Actions" ]
       }
     },
+    "/api/v1/actions/awaiting-approval" : {
+      "get" : {
+        "description" : "Actions compiled into this world that no plan may use until somebody approves them. `assistant.actions.approval` decides which wait: `learned` (the default), `always` or `never`. Delete one to refuse it.",
+        "operationId" : "awaitingApproval",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WaitingAction"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The waiting actions, by name"
+          }
+        },
+        "summary" : "List actions waiting for approval",
+        "tags" : [ "Actions" ]
+      }
+    },
     "/api/v1/actions/compile" : {
       "post" : {
         "description" : "Compiles a natural language description into a PromptedActionSpec. Uses the AI to generate a Jinja2 prompt template and saves to the world's config/actions directory. The output type defaults to BackgroundMessage when not specified.",
@@ -16229,7 +16342,7 @@
                 }
               }
             },
-            "description" : "Compilation result"
+            "description" : "Saved. `status` is `compiled` when the action is in use, or `awaiting-approval` when it is in no plan until POST /actions/spec/{name}/approve"
           },
           "400" : {
             "content" : {
@@ -16393,6 +16506,118 @@
           }
         },
         "summary" : "Update an action",
+        "tags" : [ "Actions" ]
+      }
+    },
+    "/api/v1/actions/spec/{name}/approve" : {
+      "post" : {
+        "description" : "Lets plans use the action, as it is now saved. Compiling over it later asks again.",
+        "operationId" : "approve",
+        "parameters" : [ {
+          "description" : "Name of the action, as listed by GET /actions/awaiting-approval; matched exactly",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "string"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Approved and in use"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActionRefusal"
+                }
+              }
+            },
+            "description" : "No action of that name is waiting"
+          }
+        },
+        "summary" : "Approve a waiting action",
+        "tags" : [ "Actions" ]
+      }
+    },
+    "/api/v1/actions/spec/{name}/try" : {
+      "post" : {
+        "description" : "Runs a compiled action once, alone, and returns what it answered. A waiting action can be tried. An action that can call tools or read references is refused, as trying it could change something.",
+        "operationId" : "tryAction",
+        "parameters" : [ {
+          "description" : "Name of a compiled action of this world, matched exactly",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TrialRequest"
+              }
+            }
+          },
+          "description" : "Sample values for what the action reads",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TrialAnswer"
+                }
+              }
+            },
+            "description" : "What the action answered"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActionRefusal"
+                }
+              }
+            },
+            "description" : "The action cannot be tried, or the sample lacks one of its inputs"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActionRefusal"
+                }
+              }
+            },
+            "description" : "Action not found"
+          },
+          "502" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActionRefusal"
+                }
+              }
+            },
+            "description" : "The action ran and answered nothing"
+          }
+        },
+        "summary" : "Try an action on sample values",
         "tags" : [ "Actions" ]
       }
     },
@@ -24403,7 +24628,7 @@
         "tags" : [ "Embeddings" ]
       },
       "post" : {
-        "description" : "RE-EMBEDS EVERYTHING. Vector indexes are created at a model's own dimensions, so a different model means every stored vector is wrong until it is recomputed — this drops the indexes, walks each store, re-embeds, and rebuilds them at the new width, restoring the previous model if any of that fails. Setting the first model on an appliance that has none is the cheap case: there is nothing to re-embed yet.",
+        "description" : "Needs the administrator role. RE-EMBEDS EVERYTHING. Vector indexes are created at a model's own dimensions, so a different model means every stored vector is wrong until it is recomputed — this drops the indexes, walks each store, re-embeds, and rebuilds them at the new width, restoring the previous model if any of that fails. Setting the first model on an appliance that has none is the cheap case: there is nothing to re-embed yet.",
         "operationId" : "change",
         "requestBody" : {
           "content" : {
@@ -33524,7 +33749,7 @@
     "/api/v1/webhooks/{source}" : {
       "post" : {
         "description" : "Receives a JSON payload from an external system. If the source has a configured action, the event is processed immediately; otherwise the payload type is inferred and the event is queued until the user configures an action via the UI. Provider URL-validation handshakes (such as an endpoint.url_validation event) are answered synchronously with the scheme-specific response body instead of the processed/queued shape.",
-        "operationId" : "receiveWebhook_1",
+        "operationId" : "receiveWebhook",
         "parameters" : [ {
           "description" : "Source identifier for the webhook (e.g., 'github', 'stripe')",
           "in" : "path",
@@ -33633,7 +33858,7 @@
     "/api/v1/webhooks/{source}/{token}" : {
       "post" : {
         "description" : "Receives a JSON payload from an external system. If the source has a configured action, the event is processed immediately; otherwise the payload type is inferred and the event is queued until the user configures an action via the UI. Provider URL-validation handshakes (such as an endpoint.url_validation event) are answered synchronously with the scheme-specific response body instead of the processed/queued shape.",
-        "operationId" : "receiveWebhook",
+        "operationId" : "receiveWebhook_1",
         "parameters" : [ {
           "description" : "Source identifier for the webhook (e.g., 'github', 'stripe')",
           "in" : "path",
@@ -34682,7 +34907,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40973"
+    "url" : "http://localhost:43271"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
