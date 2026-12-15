@@ -3126,6 +3126,10 @@
           "message" : {
             "description" : "The user's message text, sent to the assistant as their turn",
             "type" : "string"
+          },
+          "spoken" : {
+            "description" : "True when the person spoke this message and will hear the reply, which is then written for listening: brief, in plain sentences. Left out or false, the reply is written to be read, as before",
+            "type" : "boolean"
           }
         },
         "required" : [ "message" ],
@@ -21352,7 +21356,7 @@
               }
             }
           },
-          "description" : "The user's turn: `message` is echoed to every stream the caller has open and then sent to the assistant. The answer is not in the response; it arrives on the SSE stream, which must already be open or the request is refused with 409. A message sent while a turn of the same conversation is running waits behind it and is answered in order, one at a time; the stream says so with a `turn` event in state `queued` carrying its `position`. At most 5 wait; another is refused with 429 and not stored",
+          "description" : "The user's turn: `message` is echoed to every stream the caller has open and then sent to the assistant. The answer is not in the response; it arrives on the SSE stream, which must already be open or the request is refused with 409. A message sent while a turn of the same conversation is running waits behind it and is answered in order, one at a time; the stream says so with a `turn` event in state `queued` carrying its `position`. At most 5 wait; another is refused with 429 and not stored. `spoken`, optional, says the person spoke the message and will hear the reply, which is then written for listening",
           "required" : true
         },
         "responses" : {
@@ -34929,7 +34933,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41217"
+    "url" : "http://localhost:36981"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
