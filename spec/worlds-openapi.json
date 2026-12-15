@@ -16511,7 +16511,7 @@
     },
     "/api/v1/actions/spec/{name}/approve" : {
       "post" : {
-        "description" : "Lets plans use the action, as it is now saved. Compiling over it later asks again.",
+        "description" : "Lets plans use the action, as it is now saved. Compiling over it later asks again. A TypeScript action of this world that waits is approved here too, by the name it was saved under.",
         "operationId" : "approve",
         "parameters" : [ {
           "description" : "Name of the action, as listed by GET /actions/awaiting-approval; matched exactly",
@@ -34917,7 +34917,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:38491"
+    "url" : "http://localhost:45855"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
