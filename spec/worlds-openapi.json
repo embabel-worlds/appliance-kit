@@ -15005,7 +15005,7 @@
         "description" : "A voice preview's refusal",
         "properties" : {
           "code" : {
-            "description" : "`unknown_voice`, `no_voice_service` or `voice_service_failed`",
+            "description" : "`unknown_voice`, `no_voice_service`, `voice_service_failed` or `voice_service_slow`",
             "type" : "string"
           },
           "message" : {
@@ -15017,7 +15017,7 @@
         "type" : "object"
       },
       "VoicePreviewRefusal" : {
-        "description" : "Why a voice preview was not spoken, answered by GET /profile/voice/preview with 404, 409 or 502",
+        "description" : "Why a voice preview was not spoken, answered by GET /profile/voice/preview with 404, 409, 502 or 504",
         "properties" : {
           "problem" : {
             "$ref" : "#/components/schemas/VoicePreviewProblem",
@@ -30559,6 +30559,16 @@
               }
             },
             "description" : "`voice_service_failed`: the voice service refused; the message is its own words where it gave some"
+          },
+          "504" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoicePreviewRefusal"
+                }
+              }
+            },
+            "description" : "`voice_service_slow`: the voice service took the call and did not answer in time"
           }
         },
         "summary" : "Hear a voice: one fixed line spoken in it by this user's voice service",
@@ -34907,7 +34917,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:46327"
+    "url" : "http://localhost:36805"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
