@@ -4979,6 +4979,24 @@
         "required" : [ "inUse" ],
         "type" : "object"
       },
+      "DocsCollectionIngestRequest" : {
+        "description" : "What `POST /documents/ingests/collection` reads: where a project's docs are",
+        "properties" : {
+          "tags" : {
+            "description" : "Tags to put on every page and its chunks. Blanks are dropped and duplicates collapsed; absent means none",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "url" : {
+            "description" : "A docs site (`https://fornax4j.org`, or `fornax4j.org`), a page on it, or the address of a docs zip (`https://example.org/docs.zip`, `<project>-docs-<version>.zip`). The site's docs.zip, llms-full.txt, llms.txt and sitemap are tried in that order, then the page itself",
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
+        "type" : "object"
+      },
       "DocumentEmbeddingsUnavailable" : {
         "description" : "An ingest refused because this appliance has no embedding model yet. Not set up, rather than broken",
         "properties" : {
@@ -5066,6 +5084,18 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "collection" : {
+            "description" : "The docs collection this document is a page of, such as `Fornax4j docs 0.4.3`, as POST /documents/ingests/collection or a realm's `site:` source named it. Null for a document of no collection",
+            "type" : "string"
+          },
+          "collectionAddress" : {
+            "description" : "The address the collection was added by, exactly as given: the site or the zip URL. Null for an uploaded zip, a realm's source and a document of no collection",
+            "type" : "string"
+          },
+          "collectionKey" : {
+            "description" : "The key of the source that holds this page's collection: `docs:site:<address>` or `docs:zip:<address>` for docs added by address, `docs:upload:<name>` for an uploaded zip, `<realm>/<source>` for a realm's source. The key identifies the collection; it is normalized (a site key drops `www.` and a default port, and is cut to the site base; a zip key is the zip's folder and project), so it is not an address to fetch. Null for a document of no collection",
+            "type" : "string"
+          },
           "createdAt" : {
             "description" : "When the source was created, ISO-8601, where the ingest captured it",
             "type" : "string"
@@ -5099,6 +5129,10 @@
           },
           "uri" : {
             "description" : "The document's URI, which delete, retag and ask take",
+            "type" : "string"
+          },
+          "version" : {
+            "description" : "The version of the docs this page was landed from, where the collection states one. Null otherwise",
             "type" : "string"
           }
         },
@@ -24174,6 +24208,69 @@
         "tags" : [ "Documents" ]
       }
     },
+    "/api/v1/documents/ingests/collection" : {
+      "post" : {
+        "description" : "Answers 202 at once with a job to follow at GET /documents/ingests/{id}. The job finds the docs the site publishes and lands each page as its own document of one collection, named from the project and the docs' version. Adding the same docs again replaces the pages that changed and removes those the docs no longer have; pages that did not change are not embedded again.",
+        "operationId" : "uploadCollection",
+        "parameters" : [ {
+          "description" : "Tags to put on every page and its chunks, as repeated `tags` fields or one comma-separated value; trimmed, blanks dropped, duplicates collapsed",
+          "in" : "query",
+          "name" : "tags",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocsCollectionIngestRequest"
+              }
+            }
+          },
+          "description" : "Where the docs are, and tags for every page",
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IngestJobView"
+                }
+              }
+            },
+            "description" : "Accepted; the job, queued"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentRefusal"
+                }
+              }
+            },
+            "description" : "Refused before anything was read: no address, or not an http or https address"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IngestUnavailable"
+                }
+              }
+            },
+            "description" : "Nothing can embed; not started"
+          }
+        },
+        "summary" : "Add a project's docs by its site as a job",
+        "tags" : [ "Documents" ]
+      }
+    },
     "/api/v1/documents/ingests/url" : {
       "post" : {
         "description" : "Answers 202 at once with a job to follow at GET /documents/ingests/{id}.",
@@ -35076,7 +35173,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41455"
+    "url" : "http://localhost:37357"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
