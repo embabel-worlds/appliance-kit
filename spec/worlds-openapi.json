@@ -9240,6 +9240,36 @@
         "required" : [ "args", "name" ],
         "type" : "object"
       },
+      "KgViewPromotionRequest" : {
+        "description" : "A view's promotion in the acting user's world, the body of `PUT /views/{name}/promotion`.",
+        "properties" : {
+          "delta" : {
+            "description" : "A number from -0.5 to 0.5 added to the view's score whenever a view search matches it: positive ranks it higher, negative lower, and 0 clears it. It replaces the view's current number. At its limit it is worth half of one search word matched in a view's name, and it never lists a view the search does not match.",
+            "format" : "double",
+            "maximum" : 0.5,
+            "minimum" : -0.5,
+            "type" : "number"
+          }
+        },
+        "required" : [ "delta" ],
+        "type" : "object"
+      },
+      "KgViewPromotionResponse" : {
+        "description" : "A view's promotion in the acting user's world, as it now stands.",
+        "properties" : {
+          "name" : {
+            "description" : "The view's name, as given in the path.",
+            "type" : "string"
+          },
+          "promotion" : {
+            "description" : "The number now added to the view's score in a view search; 0 when it carries none.",
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "name", "promotion" ],
+        "type" : "object"
+      },
       "LearnApiRequest" : {
         "description" : "An API to introspect",
         "properties" : {
@@ -28034,6 +28064,93 @@
         "tags" : [ "Virtual Cypher" ]
       }
     },
+    "/api/v1/kg/views/{name}/promotion" : {
+      "put" : {
+        "operationId" : "promoteView",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The view's name, as `GET /views` lists it.",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgViewPromotionRequest"
+              }
+            }
+          },
+          "description" : "The number to add to the view's score in a view search: `delta`, from -0.5 to 0.5, replacing any the view carries; 0 clears it",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgViewPromotionResponse"
+                }
+              }
+            },
+            "description" : "The view's promotion as it now stands"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No `delta`, or one outside -0.5 to 0.5"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No view of that name is the acting user's to see"
+          }
+        },
+        "summary" : "Promote or demote a saved view in the acting user's view search",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
     "/api/v1/kg/views/{name}/refresh" : {
       "post" : {
         "operationId" : "refreshView",
@@ -34959,7 +35076,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:35015"
+    "url" : "http://localhost:46239"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
