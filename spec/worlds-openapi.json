@@ -14085,7 +14085,7 @@
         "type" : "object"
       },
       "SystemStatus" : {
-        "description" : "Memory, CPU, the document ingest queue, document conversion, and embedding coverage, read now",
+        "description" : "Memory, CPU, the document ingest queue, document conversion, embedding coverage, and world loading, read now",
         "properties" : {
           "conversion" : {
             "$ref" : "#/components/schemas/ConversionStatus",
@@ -14106,9 +14106,13 @@
           "memory" : {
             "$ref" : "#/components/schemas/MemoryStatus",
             "description" : "JVM heap and container memory, in bytes"
+          },
+          "worlds" : {
+            "$ref" : "#/components/schemas/WorldsStatus",
+            "description" : "Whether worlds load, and whether their documents are watched for outside edits"
           }
         },
-        "required" : [ "conversion", "cpu", "embeddings", "ingest", "memory" ],
+        "required" : [ "conversion", "cpu", "embeddings", "ingest", "memory", "worlds" ],
         "type" : "object"
       },
       "TagsRequest" : {
@@ -16390,6 +16394,30 @@
         },
         "required" : [ "loaded", "realmsLoaded", "rebuilt" ],
         "type" : "object"
+      },
+      "WorldsStatus" : {
+        "description" : "Worlds that fail to load, and live watching of their document folders",
+        "properties" : {
+          "fileWatchProblem" : {
+            "description" : "Why live file watching is off, and how to fix it. Null while it works.",
+            "type" : "string"
+          },
+          "lastLoadFailure" : {
+            "description" : "The most recent of those failures. Null when every world loads.",
+            "type" : "string"
+          },
+          "liveFileWatching" : {
+            "description" : "Whether edits made to a world's documents outside the assistant are picked up as they happen. False while no file watch can be had; documents still load, and are re-read when watching resumes.",
+            "type" : "boolean"
+          },
+          "worldsFailingToLoad" : {
+            "description" : "Worlds whose last load failed, each waiting before it is tried again",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "liveFileWatching", "worldsFailingToLoad" ],
+        "type" : "object"
       }
     },
     "securitySchemes" : {
@@ -17967,7 +17995,7 @@
     },
     "/api/v1/admin/system" : {
       "get" : {
-        "description" : "Heap after the last collection against its ceiling, the container's memory limit, the ingest budget in use and how many ingests wait for it, and whether docling answers and has failed recently, and how many stored chunks have no embedding. A null value is unknown, never zero.",
+        "description" : "Heap after the last collection against its ceiling, the container's memory limit, the ingest budget in use and how many ingests wait for it, and whether docling answers and has failed recently, how many stored chunks have no embedding, how many worlds fail to load and whether their documents are watched for outside edits. A null value is unknown, never zero.",
         "operationId" : "status_5",
         "responses" : {
           "200" : {
@@ -35724,7 +35752,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:43109"
+    "url" : "http://localhost:45827"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
