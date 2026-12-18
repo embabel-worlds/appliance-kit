@@ -3047,6 +3047,11 @@
       "ChatLiveTurn" : {
         "description" : "One turn that is running or waiting, as its latest `turn` event on the stream says",
         "properties" : {
+          "origin" : {
+            "description" : "Null for a person's question; `job` for a turn a finished background job asked for, to tell the person its result (#5227), which has no question of its own",
+            "example" : "job",
+            "type" : "string"
+          },
           "position" : {
             "description" : "Where a waiting turn is in line, 1 being next, as its latest `queued` event says, or the one about to be sent; null for the running turn",
             "example" : 1,
@@ -9278,15 +9283,43 @@
         "required" : [ "args", "name" ],
         "type" : "object"
       },
+      "KgViewPinRemoved" : {
+        "description" : "A view's pin was removed, so the view carries what was learned for it, or nothing.",
+        "properties" : {
+          "name" : {
+            "description" : "The view's name, as given in the path.",
+            "type" : "string"
+          },
+          "promotion" : {
+            "description" : "The number now added to the view's score in a view search.",
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "name", "promotion" ],
+        "type" : "object"
+      },
       "KgViewPromotionRequest" : {
         "description" : "A view's promotion in the acting user's world, the body of `PUT /views/{name}/promotion`.",
         "properties" : {
           "delta" : {
-            "description" : "A number from -0.5 to 0.5 added to the view's score whenever a view search matches it: positive ranks it higher, negative lower, and 0 clears it. It replaces the view's current number. At its limit it is worth half of one search word matched in a view's name, and it never lists a view the search does not match.",
+            "description" : "A number from -0.5 to 0.5 added to the view's score whenever a view search matches it: positive ranks it higher, negative lower, and 0 holds it at none, over anything learned for the view. It replaces the view's current number. At its limit it is worth half of one search word matched in a view's name, and it never lists a view the search does not match. A learned number has a tighter limit, which the refusal of one past it states.",
             "format" : "double",
             "maximum" : 0.5,
             "minimum" : -0.5,
             "type" : "number"
+          },
+          "evidence" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "description" : "With `learned`: what the number rests on, as whole counts of zero or more under any of `searches`, `sessions`, `improved`, `worsened`, `runs`, `days`. Any other name is a 400: a note carries no search word, session or user.",
+            "type" : "object"
+          },
+          "learned" : {
+            "description" : "True when a run worked the number out from how the world is used, rather than a person choosing it. A learned number is kept apart from a person's own and never changes one, and by default is in use only once an administrator approves it. Omitted or false: the caller's own number, a pin.",
+            "type" : "boolean"
           }
         },
         "required" : [ "delta" ],
@@ -9299,13 +9332,143 @@
             "description" : "The view's name, as given in the path.",
             "type" : "string"
           },
+          "pinned" : {
+            "description" : "The view's own pin, when it has one: it outranks a learned number, which then changes no search while the pin stands.",
+            "format" : "double",
+            "type" : "number"
+          },
           "promotion" : {
             "description" : "The number now added to the view's score in a view search; 0 when it carries none.",
             "format" : "double",
             "type" : "number"
+          },
+          "proposed" : {
+            "description" : "The number this call recorded without pinning it: a learned one, or the caller's own where every promotion waits for approval. Null for a pin.",
+            "format" : "double",
+            "type" : "number"
+          },
+          "status" : {
+            "description" : "How the recorded number stands: `waiting` for approval and in no search, or `approved`. Null for a pin.",
+            "type" : "string"
           }
         },
         "required" : [ "name", "promotion" ],
+        "type" : "object"
+      },
+      "KgViewPromotionStanding" : {
+        "description" : "How one view's promotion stands in the administrator's world.",
+        "properties" : {
+          "at" : {
+            "description" : "When that state was decided, ISO-8601; null when none is recorded.",
+            "type" : "string"
+          },
+          "evidence" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "description" : "What the proposer counted behind a learned number: whole counts by name, and nothing else.",
+            "type" : "object"
+          },
+          "learned" : {
+            "description" : "The number a run proposed; null when none is recorded.",
+            "format" : "double",
+            "type" : "number"
+          },
+          "name" : {
+            "description" : "The view's name.",
+            "type" : "string"
+          },
+          "pin" : {
+            "description" : "The number a person pinned; null when the view has no pin. A pin outranks a learned number.",
+            "format" : "double",
+            "type" : "number"
+          },
+          "promotion" : {
+            "description" : "The number a view search adds for the view now.",
+            "format" : "double",
+            "type" : "number"
+          },
+          "promotionSource" : {
+            "description" : "Whose number `promotion` is: `manual`, `learned` or `none`.",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "How the recorded number stands: `waiting` for approval, `approved`, or `held` after a rejection. Null when none is recorded.",
+            "type" : "string"
+          },
+          "waitingPin" : {
+            "description" : "A person's own number waiting for approval, where every promotion waits; null otherwise.",
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "evidence", "name", "promotion", "promotionSource" ],
+        "type" : "object"
+      },
+      "KgViewPromotionStandings" : {
+        "description" : "Every view of the administrator's world that has a pin or a recorded promotion.",
+        "properties" : {
+          "views" : {
+            "description" : "One entry per view, by name.",
+            "items" : {
+              "$ref" : "#/components/schemas/KgViewPromotionStanding"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "views" ],
+        "type" : "object"
+      },
+      "KgViewWhatIfRequest" : {
+        "description" : "A view search to run under promotions other than the ones stored, the body of `POST /view-search/what-if`.",
+        "properties" : {
+          "promotions" : {
+            "additionalProperties" : {
+              "format" : "double",
+              "type" : "number"
+            },
+            "description" : "The promotions to try, by view name: each stands in for that view's promotion in this one search, and a view not named keeps the promotion it has. At most 20 views, each from -0.5 to 0.5. Omitted or empty: the search as it ranks now.",
+            "type" : "object"
+          },
+          "search" : {
+            "description" : "The search words, as a view search takes them: at least one of three or more letters.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "search" ],
+        "type" : "object"
+      },
+      "KgViewWhatIfResponse" : {
+        "description" : "What a view search would list under the promotions tried. Nothing stored is changed by asking.",
+        "properties" : {
+          "best" : {
+            "description" : "The leading few of `listed` that a search would show with their whole contract.",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "listed" : {
+            "description" : "The name of every view the search matches, best first.",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "pinned" : {
+            "description" : "The views given a number here that carry a person's pin: a learned promotion would change nothing for them while the pin stands.",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "search" : {
+            "description" : "The search words, as given.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "best", "listed", "pinned", "search" ],
         "type" : "object"
       },
       "LearnApiRequest" : {
@@ -16622,7 +16785,7 @@
     "/api/v1/actions/spec/{name}/approve" : {
       "post" : {
         "description" : "Lets plans use the action, as it is now saved. Compiling over it later asks again. A TypeScript action of this world that waits is approved here too, by the name it was saved under.",
-        "operationId" : "approve",
+        "operationId" : "approve_1",
         "parameters" : [ {
           "description" : "Name of the action, as listed by GET /actions/awaiting-approval; matched exactly",
           "in" : "path",
@@ -17408,6 +17571,223 @@
         },
         "summary" : "Re-project a user's stored propositions into graph edges without re-extracting from source",
         "tags" : [ "KG Reprojection" ]
+      }
+    },
+    "/api/v1/admin/kg/view-promotions" : {
+      "get" : {
+        "operationId" : "standings",
+        "parameters" : [ {
+          "description" : "The user whose world's promotions are meant. Optional: omitted or blank means the administrator's own world; a name that matches no user is a 404",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgViewPromotionStandings"
+                }
+              }
+            },
+            "description" : "Every view with a pin or a recorded promotion"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No user of that name"
+          }
+        },
+        "summary" : "List how each promoted view stands: its pin, what was learned for it, and whether that waits, is approved or is held",
+        "tags" : [ "View promotions" ]
+      }
+    },
+    "/api/v1/admin/kg/view-promotions/{name}/approve" : {
+      "post" : {
+        "operationId" : "approve",
+        "parameters" : [ {
+          "description" : "The view's name, as the list gives it.",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The user whose world's promotions are meant. Optional: omitted or blank means the administrator's own world; a name that matches no user is a 404",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgViewPromotionStanding"
+                }
+              }
+            },
+            "description" : "Approved; how the view stands now"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No promotion of that view is waiting, or no user of that name"
+          }
+        },
+        "summary" : "Put a view's waiting promotion in use",
+        "tags" : [ "View promotions" ]
+      }
+    },
+    "/api/v1/admin/kg/view-promotions/{name}/reject" : {
+      "post" : {
+        "description" : "A waiting or an approved one. A learned promotion is then held: a later learned one for the view is not recorded until the hold is released.",
+        "operationId" : "reject_1",
+        "parameters" : [ {
+          "description" : "The view's name, as the list gives it.",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The user whose world's promotions are meant. Optional: omitted or blank means the administrator's own world; a name that matches no user is a 404",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgViewPromotionStanding"
+                }
+              }
+            },
+            "description" : "Rejected; how the view stands now"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No promotion of that view is waiting or approved, or no user of that name"
+          }
+        },
+        "summary" : "Take a view's recorded promotion out of use and hold the view",
+        "tags" : [ "View promotions" ]
+      }
+    },
+    "/api/v1/admin/kg/view-promotions/{name}/release" : {
+      "post" : {
+        "operationId" : "release",
+        "parameters" : [ {
+          "description" : "The view's name, as the list gives it.",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The user whose world's promotions are meant. Optional: omitted or blank means the administrator's own world; a name that matches no user is a 404",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgViewPromotionStanding"
+                }
+              }
+            },
+            "description" : "Released; how the view stands now"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No learned promotion of that view is held, or no user of that name"
+          }
+        },
+        "summary" : "Release a held view, so a learned promotion may be recorded for it again",
+        "tags" : [ "View promotions" ]
       }
     },
     "/api/v1/admin/logs" : {
@@ -21798,7 +22178,7 @@
     },
     "/api/v1/chat/history" : {
       "get" : {
-        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind.",
+        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`.",
         "operationId" : "history",
         "responses" : {
           "200" : {
@@ -22174,7 +22554,7 @@
     },
     "/api/v1/chat/stream" : {
       "get" : {
-        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own. Each `user` echo, and each `message`, `progress`, `step` and `image` the running turn itself sends, names that turn as `turnId`, the id the send's 202 carries; any other, such as the result of background work a turn started, or one sent after its turn ended, carries none, never another turn's. GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
+        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`; a turn a finished background job asked for, to tell its result, has no question and carries `origin` `job`, its `jobId`, `readOnly: true`, as it may only read, and `spoken`, whether its reply is spoken; each `message` it sends carries `origin`, `jobId` and `readOnly` too) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own. Each `user` echo, and each `message`, `progress`, `step` and `image` the running turn itself sends, names that turn as `turnId`, the id the send's 202 carries; any other, such as a background job's milestone, or one sent after its turn ended, carries none, never another turn's. GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
         "operationId" : "stream",
         "parameters" : [ {
           "description" : "Id of one of the caller's persisted sessions to open, or switch to from the one attached, as listed in `sessionId` by GET /api/v1/chat/sessions. Omitted, the session already attached is reused, or a new one is created when there is none. An id that is unknown or not the caller's attaches nothing: the stream still opens, and says so with a `session-error` event rather than an HTTP error",
@@ -22203,7 +22583,7 @@
     },
     "/api/v1/chat/turn/{turnId}/stop" : {
       "post" : {
-        "description" : "Stops one of the caller's chat turns, by the `turnId` its `turn` events and the 202 of POST /chat carry. A running turn has its process killed; a turn waiting behind another is dropped and never runs. Either way every open stream hears a `turn` event in state `stopped`: at once for a running turn, and for a waiting one as soon as its queue has let it go, after any place it was told before. The turn waiting next, if any, starts once the stopped one has ended. A running turn stops at its next action: a model call or tool already under way finishes first, and a reply it makes may still be stored and streamed after the `stopped` event. A Stop never waits in the queue itself. Stopping a turn again, or one that has ended, changes nothing and answers how it stands. A stopped question with no reply gets one of kind `stopped` in GET /chat/history, so the turns after it do not answer it, and it is never marked interrupted; one the turn answered before it stopped keeps that answer alone.",
+        "description" : "Stops one of the caller's chat turns, by the `turnId` its `turn` events and the 202 of POST /chat carry. A running turn has its process killed; a turn waiting behind another is dropped and never runs. Either way every open stream hears a `turn` event in state `stopped`: at once for a running turn, and for a waiting one as soon as its queue has let it go, after any place it was told before. The turn waiting next, if any, starts once the stopped one has ended. A running turn stops at its next action: a model call or tool already under way finishes first, and a reply it makes may still be stored and streamed after the `stopped` event. A Stop never waits in the queue itself. Stopping a turn again, or one that has ended, changes nothing and answers how it stands. A stopped question with no reply gets one of kind `stopped` in GET /chat/history, so the turns after it do not answer it, and it is never marked interrupted; one the turn answered before it stopped keeps that answer alone. A turn a finished background job asked for (`origin` `job`) has no question: stopped, running or waiting, the job's result is posted in the conversation as a message of its own, even after a reply.",
         "operationId" : "stop",
         "parameters" : [ {
           "description" : "The turn's id, as `turnId` in the stream's `turn` events or in the 202 of POST /api/v1/chat; 404 when it is unknown, not the caller's, or ended so long ago it is no longer remembered (the last 512 are)",
@@ -27843,6 +28223,75 @@
         "tags" : [ "Virtual Cypher" ]
       }
     },
+    "/api/v1/kg/view-search/what-if" : {
+      "post" : {
+        "operationId" : "whatIf",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KgViewWhatIfRequest"
+              }
+            }
+          },
+          "description" : "`search`, the words to search views by, and `promotions`, the number to try for each view named: it stands in for that view's stored promotion in this search, and every other view keeps its own",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgViewWhatIfResponse"
+                }
+              }
+            },
+            "description" : "The views the search matches, best first, under the promotions tried"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No searchable word, more than 20 views, a number outside -0.5 to 0.5, or a view the acting user cannot see"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          }
+        },
+        "summary" : "List what a view search would rank first under other promotions, changing nothing",
+        "tags" : [ "Virtual Cypher" ]
+      }
+    },
     "/api/v1/kg/views" : {
       "get" : {
         "operationId" : "views_1",
@@ -28190,6 +28639,70 @@
       }
     },
     "/api/v1/kg/views/{name}/promotion" : {
+      "delete" : {
+        "operationId" : "unpin",
+        "parameters" : [ {
+          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "in" : "query",
+          "name" : "username",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The view's name, as `GET /views` lists it.",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgViewPinRemoved"
+                }
+              }
+            },
+            "description" : "The pin is removed; `promotion` is what a search adds for the view now"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "`username` names someone other than the signed-in principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "The view has no pin in the acting user's world"
+          }
+        },
+        "summary" : "Remove a view's pinned promotion in the acting user's world",
+        "tags" : [ "Virtual Cypher" ]
+      },
       "put" : {
         "operationId" : "promoteView",
         "parameters" : [ {
@@ -28217,7 +28730,7 @@
               }
             }
           },
-          "description" : "The number to add to the view's score in a view search: `delta`, from -0.5 to 0.5, replacing any the view carries; 0 clears it",
+          "description" : "The number to add to the view's score in a view search: `delta`, from -0.5 to 0.5, replacing any the view carries; 0 holds it at none. `learned: true` records it as learned, with optional `evidence` counts, instead of pinning it",
           "required" : true
         },
         "responses" : {
@@ -28239,7 +28752,7 @@
                 }
               }
             },
-            "description" : "No `delta`, or one outside -0.5 to 0.5"
+            "description" : "No `delta`, one outside -0.5 to 0.5 or a learned one past its tighter limit, or `evidence` that counts something a note may not"
           },
           "401" : {
             "content" : {
@@ -28270,6 +28783,16 @@
               }
             },
             "description" : "No view of that name is the acting user's to see"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KgErrorResponse"
+                }
+              }
+            },
+            "description" : "A learned number for a view whose learned promotion a person rejected and holds"
           }
         },
         "summary" : "Promote or demote a saved view in the acting user's view search",
@@ -35201,7 +35724,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:44807"
+    "url" : "http://localhost:34047"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
@@ -35251,6 +35774,9 @@
   }, {
     "description" : "Colleagues worth hiring, with the evidence",
     "name" : "Agent suggestions"
+  }, {
+    "description" : "Admin: review the promotions recorded for this world's views, and approve, reject or release them",
+    "name" : "View promotions"
   }, {
     "description" : "Get-to-Know-Me flow",
     "name" : "Onboarding"
