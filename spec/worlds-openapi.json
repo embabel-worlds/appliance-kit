@@ -253,6 +253,10 @@
       "ActivityRow" : {
         "description" : "One piece of work the appliance is doing or has just finished, or a pinned failure, as GET /activity lists it. Held in memory only",
         "properties" : {
+          "cancellable" : {
+            "description" : "True when the caller can stop this work now with POST /activity/{id}/cancel: their own running work that can be cancelled, such as a chat.job",
+            "type" : "boolean"
+          },
           "detail" : {
             "description" : "Why it ended the way it did, such as the failure message. Null while it runs",
             "type" : "string"
@@ -292,16 +296,16 @@
             "type" : "string"
           },
           "state" : {
-            "description" : "Whether it is still running or how it ended. Always FAILED on a pinned row",
-            "enum" : [ "RUNNING", "SUCCEEDED", "FAILED" ],
+            "description" : "Whether it is still running or how it ended; CANCELLED when a person stopped it. Always FAILED on a pinned row",
+            "enum" : [ "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED" ],
             "type" : "string"
           },
           "type" : {
-            "description" : "A stable machine name for the kind of work, where a client may need to tell kinds apart, such as document.ingest, document.figures or document.mentions. Null for most work, and on pinned rows",
+            "description" : "A stable machine name for the kind of work, where a client may need to tell kinds apart, such as document.ingest, document.figures, document.mentions or chat.job. Null for most work, and on pinned rows",
             "type" : "string"
           }
         },
-        "required" : [ "id", "kind", "label", "mine", "pinned", "startedAt", "state" ],
+        "required" : [ "cancellable", "id", "kind", "label", "mine", "pinned", "startedAt", "state" ],
         "type" : "object"
       },
       "ActivityStats" : {
@@ -15265,11 +15269,11 @@
             "type" : "string"
           },
           "voice" : {
-            "description" : "Voice that speaks replies, such as aura-2-phoebe-en: the user's choice for this voice service when the service offers it, else the deployment's default when offered, else the first voice the service lists",
+            "description" : "Voice that speaks replies, such as aura-2-phoebe-en: the user's choice for this voice service when the service offers it, else the deployment's default when offered (Deepgram only), else the first voice the service lists. Null when a voice server on this computer has no voice known: open the speak socket with no model, and it speaks its configured voice",
             "type" : "string"
           }
         },
-        "required" : [ "baseUrl", "effects", "replacements", "speed", "token", "transcriber", "voice" ],
+        "required" : [ "baseUrl", "effects", "replacements", "speed", "token", "transcriber" ],
         "type" : "object"
       },
       "VoiceUpdateBody" : {
@@ -16790,6 +16794,30 @@
           }
         },
         "summary" : "How long each job takes",
+        "tags" : [ "Activity" ]
+      }
+    },
+    "/api/v1/activity/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancelActivity",
+        "parameters" : [ {
+          "description" : "The work's `id`, as the activity list gives it, such as a1",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Cancelled, or it had already ended and nothing was done"
+          },
+          "404" : {
+            "description" : "No work by that id that the caller can cancel"
+          }
+        },
+        "summary" : "Cancel a piece of work that can be cancelled",
         "tags" : [ "Activity" ]
       }
     },
@@ -35173,7 +35201,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:44415"
+    "url" : "http://localhost:44807"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
