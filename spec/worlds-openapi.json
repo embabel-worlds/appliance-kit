@@ -2232,6 +2232,44 @@
         },
         "type" : "object"
       },
+      "AutoApproveSummary" : {
+        "description" : "The host's realm auto-approve setting as an approval view shows it",
+        "properties" : {
+          "gates" : {
+            "description" : "The gates in force, upper case: `[\"ALL\"]` approves every permission but a wallet key, `[]` means auto-approve is off",
+            "items" : {
+              "enum" : [ "ALL", "APPS", "ACTIONS", "WRITES", "APIS", "CHANNELS", "WATCHES", "DATA" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "gates" ],
+        "type" : "object"
+      },
+      "AutoApproveView" : {
+        "description" : "The host-wide setting that lets installed realms take the permissions they declare without asking.",
+        "properties" : {
+          "canChange" : {
+            "description" : "Whether the caller may change the setting. Only an administrator may.",
+            "type" : "boolean"
+          },
+          "gates" : {
+            "description" : "The active gates, upper case. [\"ALL\"] covers every gate; [] means auto-approve is off.",
+            "items" : {
+              "enum" : [ "ALL", "APPS", "ACTIONS", "WRITES", "APIS", "CHANNELS", "WATCHES", "DATA" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "source" : {
+            "description" : "\"default\" when the gates come from configuration, \"override\" when an admin saved them.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "canChange", "gates", "source" ],
+        "type" : "object"
+      },
       "AvailableSourcesResponse" : {
         "description" : "The sources the Get-to-Know-Me flow knows, answered by GET /onboarding/sources",
         "properties" : {
@@ -11782,6 +11820,10 @@
             "enum" : [ "admitted", "not-admitted" ],
             "type" : "string"
           },
+          "autoApprove" : {
+            "$ref" : "#/components/schemas/AutoApproveSummary",
+            "description" : "The host's auto-approve gates, `{\"gates\": [\"ALL\"]}` or `{\"gates\": []}` when off: what the install was approved for without asking"
+          },
           "name" : {
             "description" : "The realm's declared name, which every other realm route is keyed by",
             "type" : "string"
@@ -17878,7 +17920,7 @@
       },
       "get" : {
         "description" : "The operator's file when one exists, else the shipped default. `overridden` says which.",
-        "operationId" : "read",
+        "operationId" : "read_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -20147,7 +20189,7 @@
       },
       "get" : {
         "description" : "Type is one of the ArtifactType names (case-insensitive).",
-        "operationId" : "read_1",
+        "operationId" : "read_2",
         "parameters" : [ {
           "description" : "The artifact's type, one of the ArtifactType names, case-insensitive. An unrecognised type is refused with 400",
           "in" : "path",
@@ -25234,7 +25276,7 @@
       },
       "post" : {
         "description" : "Needs the administrator role. RE-EMBEDS EVERYTHING. Vector indexes are created at a model's own dimensions, so a different model means every stored vector is wrong until it is recomputed — this drops the indexes, walks each store, re-embeds, and rebuilds them at the new width, restoring the previous model if any of that fails. Setting the first model on an appliance that has none is the cheap case: there is nothing to re-embed yet.",
-        "operationId" : "change",
+        "operationId" : "change_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -31410,6 +31452,83 @@
         "tags" : [ "Profile" ]
       }
     },
+    "/api/v1/realm-approval/auto-approve" : {
+      "get" : {
+        "operationId" : "read",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutoApproveView"
+                }
+              }
+            },
+            "description" : "The setting"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The setting cannot be read"
+          }
+        },
+        "summary" : "Read the realm auto-approve setting",
+        "tags" : [ "Realm approval" ]
+      },
+      "put" : {
+        "description" : "Administrators only. [\"ALL\"] turns it on, [] turns it off.",
+        "operationId" : "change",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutoApproveView"
+                }
+              }
+            },
+            "description" : "The saved setting"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The body is not {\"gates\": [...]} with known gate names"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is not an administrator"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The setting cannot be saved"
+          }
+        },
+        "summary" : "Change the realm auto-approve setting",
+        "tags" : [ "Realm approval" ]
+      }
+    },
     "/api/v1/realm-browser/sessions/{session}/invoke" : {
       "post" : {
         "operationId" : "invoke",
@@ -31569,7 +31688,7 @@
     "/api/v1/realm-monitor" : {
       "get" : {
         "description" : "Journal offsets, consumer lag, channel activity and Wasm figures for every live captured Realm in your world. Unknown numbers are null. Reading it delivers nothing and runs no handler.",
-        "operationId" : "read_2",
+        "operationId" : "read_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -35752,7 +35871,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34679"
+    "url" : "http://localhost:40841"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
