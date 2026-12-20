@@ -9088,9 +9088,25 @@
             "description" : "True when the realm's type declares this property as the node's IDENTITY. Two columns denote the same thing only when both project the identity of the same label; matching names prove nothing, and a client that joins on them will relate records that are not related. Defaults false so an older client reading a newer appliance loses nothing, and so an undeclared property is never mistaken for a key.",
             "type" : "boolean"
           },
+          "joinKey" : {
+            "description" : "The identifier system its values belong to, as declared: two properties are joined only when they name the same one. Null where none is declared.",
+            "type" : "string"
+          },
+          "many" : {
+            "description" : "True when the realm declares it a list. Defaults false.",
+            "type" : "boolean"
+          },
           "name" : {
             "description" : "The property key, as a query writes it after the dot.",
             "type" : "string"
+          },
+          "readOnly" : {
+            "description" : "True when a script may read it but never set it. Defaults false.",
+            "type" : "boolean"
+          },
+          "required" : {
+            "description" : "True when the realm declares every record of the type holds it. Defaults false.",
+            "type" : "boolean"
           },
           "sparse" : {
             "description" : "True when the property was missing from a non-trivial fraction of the sample.",
@@ -9103,9 +9119,16 @@
           "unit" : {
             "description" : "What one unit of the value is, as the realm's declaration states it — `cents`, `kWh`, `seconds`. Null where the declaration states none.",
             "type" : "string"
+          },
+          "values" : {
+            "description" : "The values the realm declares it takes: a query that compares it with any other literal matches nothing. Null where the declaration lists none.",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "alternateKey", "identity", "name", "sparse", "type" ],
+        "required" : [ "alternateKey", "identity", "many", "name", "readOnly", "required", "sparse", "type" ],
         "type" : "object"
       },
       "KgSchemaRelationship" : {
@@ -35871,7 +35894,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34259"
+    "url" : "http://localhost:37549"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
