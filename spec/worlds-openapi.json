@@ -254,7 +254,7 @@
         "description" : "One piece of work the appliance is doing or has just finished, or a pinned failure, as GET /activity lists it. Held in memory only",
         "properties" : {
           "cancellable" : {
-            "description" : "True when the caller can stop this work now with POST /activity/{id}/cancel: their own running work that can be cancelled, such as a chat.job",
+            "description" : "True when the caller can stop this work now with POST /activity/{id}/cancel: their own running work that can be cancelled, such as a chat.job, and not cancelled already",
             "type" : "boolean"
           },
           "detail" : {
@@ -296,7 +296,7 @@
             "type" : "string"
           },
           "state" : {
-            "description" : "Whether it is still running or how it ended; CANCELLED when a person stopped it. Always FAILED on a pinned row",
+            "description" : "Whether it is still running or how it ended; CANCELLED when a person stopped it and the work has ended. Work cancelled but not yet ended stays RUNNING with cancellable false. Always FAILED on a pinned row",
             "enum" : [ "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED" ],
             "type" : "string"
           },
@@ -17067,7 +17067,7 @@
         } ],
         "responses" : {
           "204" : {
-            "description" : "Cancelled, or it had already ended and nothing was done"
+            "description" : "Cancel asked: the work stays RUNNING, no longer cancellable, until it has ended, then reads CANCELLED. Also when it had already ended, or was cancelled before, and nothing was done"
           },
           "404" : {
             "description" : "No work by that id that the caller can cancel"
@@ -35894,7 +35894,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37549"
+    "url" : "http://localhost:44909"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
