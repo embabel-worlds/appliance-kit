@@ -1805,14 +1805,14 @@
         "type" : "object"
       },
       "ArtifactValidationFailure" : {
-        "description" : "A write refused because the content did not validate",
+        "description" : "A write refused because the content did not validate, or a request refused because its name is not a path inside its type's folder",
         "properties" : {
           "error" : {
-            "description" : "Always `Validation failed`; the detail is in violations",
+            "description" : "`Validation failed` on a write, a name outside its type's folder included; `Path refused` for such a name on a read or delete. The detail is in violations",
             "type" : "string"
           },
           "violations" : {
-            "description" : "Every rule the content broke",
+            "description" : "Every rule the request broke",
             "items" : {
               "$ref" : "#/components/schemas/ArtifactViolation"
             },
@@ -20320,7 +20320,7 @@
                 }
               }
             },
-            "description" : "This world keeps no history"
+            "description" : "This world keeps no history, or a file of the app is a link leading out of the apps folder or a hard link, so nothing was restored"
           }
         },
         "summary" : "Restore an app to an earlier version",
@@ -20423,11 +20423,15 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ArtifactError"
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ArtifactError"
+                  }, {
+                    "$ref" : "#/components/schemas/ArtifactValidationFailure"
+                  } ]
                 }
               }
             },
-            "description" : "Unknown type"
+            "description" : "An unknown type answers with the reason alone; a name outside its type's folder carries the artifact-path violation"
           },
           "404" : {
             "description" : "No such artifact"
@@ -20471,11 +20475,15 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ArtifactError"
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ArtifactError"
+                  }, {
+                    "$ref" : "#/components/schemas/ArtifactValidationFailure"
+                  } ]
                 }
               }
             },
-            "description" : "Unknown type"
+            "description" : "An unknown type answers with the reason alone; a name outside its type's folder carries the artifact-path violation"
           },
           "404" : {
             "description" : "No such artifact"
@@ -36120,7 +36128,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:38873"
+    "url" : "http://localhost:36907"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
