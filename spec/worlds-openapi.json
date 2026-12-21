@@ -943,6 +943,10 @@
           "work" : {
             "description" : "What ran: the routine's name, the duty's name for a duty check, or `conversation:<agent>` for a conversation",
             "type" : "string"
+          },
+          "wouldHaveDone" : {
+            "$ref" : "#/components/schemas/WouldHaveDone",
+            "description" : "For an observing run that has ended, what it would have done: each change it tried, refused at the gateway, in plain words and in order, or a summary saying it tried to change nothing. Null for a run on duty, and while a run is running"
           }
         },
         "required" : [ "chain", "id", "kind", "notes", "observing", "outcome", "output", "ownerId", "requests", "runAs", "spendByModel", "spendCents", "startedAt", "trigger", "work" ],
@@ -7398,6 +7402,29 @@
           }
         },
         "required" : [ "args" ],
+        "type" : "object"
+      },
+      "Item" : {
+        "description" : "One change an observing run tried, as sent and in words",
+        "properties" : {
+          "args" : {
+            "description" : "The call's input as sent, up to its first 500 characters",
+            "type" : "string"
+          },
+          "tool" : {
+            "description" : "The verb called, as the gateway names it",
+            "type" : "string"
+          },
+          "why" : {
+            "description" : "Why the gateway counted it as a change or stopped it, as it decided; the words alone may only say `Make a change`",
+            "type" : "string"
+          },
+          "words" : {
+            "description" : "The call in plain words: what it would have changed, through which verb, with which arguments",
+            "type" : "string"
+          }
+        },
+        "required" : [ "args", "tool", "why", "words" ],
         "type" : "object"
       },
       "JoinRequest" : {
@@ -16482,6 +16509,24 @@
           }
         },
         "required" : [ "liveFileWatching", "worldsFailingToLoad" ],
+        "type" : "object"
+      },
+      "WouldHaveDone" : {
+        "description" : "What an observing run would have done: each change it tried and the gateway refused, in plain words and in the order it tried them. Nothing outside the world was changed",
+        "properties" : {
+          "items" : {
+            "description" : "Each change it tried, in order; empty when it tried to change nothing",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "description" : "One sentence for the whole run, such as `Would have made 2 changes.` or `Tried to change nothing.`",
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "summary" ],
         "type" : "object"
       }
     },
@@ -35894,7 +35939,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34675"
+    "url" : "http://localhost:39297"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
