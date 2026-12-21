@@ -1013,6 +1013,11 @@
             "$ref" : "#/components/schemas/BudgetSpec",
             "description" : "Its hard limits on spend and activity; raising one waits for its sponsor's signature. Null is no limit"
           },
+          "channel" : {
+            "description" : "Where it answers its person: coding-tool (their coding tool, through the MCP door). console-card (its own card in the console, kept for when the card can show a first result) and thread (kept for when the desktop app shows Threads) are not offered. Null when not chosen",
+            "enum" : [ "thread", "coding-tool", "console-card" ],
+            "type" : "string"
+          },
           "colleagues" : {
             "$ref" : "#/components/schemas/ColleaguesSpec",
             "description" : "Which colleagues it may message and which may message it; both sides must agree. Null is nobody, either way"
@@ -1081,6 +1086,14 @@
             "description" : "Set by the loader: the realm that shipped this agent, or null for one authored in the world",
             "type" : "string"
           },
+          "repository" : {
+            "description" : "The repository or system the person named when it was created, as they named it. Null when it was not created that way",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "The Role the person picked when it was created; its grants are in `authority`. Null when none was picked or it was not created that way",
+            "type" : "string"
+          },
           "routines" : {
             "description" : "The TypeScript actions it holds, by name; each body stays in its own action file",
             "items" : {
@@ -1119,6 +1132,10 @@
               "$ref" : "#/components/schemas/SweepSpec"
             },
             "type" : "array"
+          },
+          "thread" : {
+            "description" : "The id of the desktop Thread made for it when it was created, where its first result goes. Null otherwise",
+            "type" : "string"
           },
           "version" : {
             "description" : "A version number as written in the file; the catalogue shows the latest signed version instead",
@@ -1281,9 +1298,21 @@
             "$ref" : "#/components/schemas/AuthoritySpec",
             "description" : "What it may do on its own, verb by verb, as declared and as the Gatekeeper enforces it; null when it declares none, which leaves every verb at act"
           },
+          "authoritySummary" : {
+            "description" : "What its signed Authority lets it do, one plain sentence per kind of change, as the Gatekeeper enforces it: every change goes through while that Authority is only tried. Empty when it is unsigned or declares no authority",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "budget" : {
             "$ref" : "#/components/schemas/BudgetSpec",
             "description" : "The hard limits it runs within, as declared; null when it declares none"
+          },
+          "channel" : {
+            "description" : "Where it answers its person, as chosen when it was created: coding-tool. console-card and thread are kept for later and not offered. Null when not chosen",
+            "enum" : [ "thread", "coding-tool", "console-card" ],
+            "type" : "string"
           },
           "duties" : {
             "description" : "The duties it keeps, each with what its latest check found",
@@ -1341,6 +1370,14 @@
             "$ref" : "#/components/schemas/QosSpec",
             "description" : "Its scheduling priority and model fallbacks, as declared; null is business priority with no fallbacks"
           },
+          "repository" : {
+            "description" : "The repository or system the person named when it was created, as they named it but without any user name, password, query or fragment in an address; null otherwise",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "The Role the person picked when it was created; null when none was picked or it was not created that way",
+            "type" : "string"
+          },
           "routines" : {
             "description" : "The routines it holds, in declared order; a gathered agent's are sorted by name",
             "items" : {
@@ -1351,6 +1388,13 @@
           "routing" : {
             "description" : "\"Ask me about...\": when people and other agents should come to it. Empty when not declared",
             "type" : "string"
+          },
+          "rules" : {
+            "description" : "Its Rules, each with whether its signed Authority enforces it or it is only a Rule saved on the agent",
+            "items" : {
+              "$ref" : "#/components/schemas/RuleView"
+            },
+            "type" : "array"
           },
           "signedAt" : {
             "description" : "When the latest version was signed, as an ISO-8601 instant string; null when it has never been signed",
@@ -1394,7 +1438,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "duties", "identity", "job", "name", "needs", "operators", "origin", "owners", "routines", "routing", "stage", "state", "sweeps", "unsignedChanges", "version" ],
+        "required" : [ "authoritySummary", "duties", "identity", "job", "name", "needs", "operators", "origin", "owners", "routines", "routing", "rules", "stage", "state", "sweeps", "unsignedChanges", "version" ],
         "type" : "object"
       },
       "AnnotateDryRunRequest" : {
@@ -13088,6 +13132,10 @@
             "description" : "The action's name, as the agent names it",
             "type" : "string"
           },
+          "schedule" : {
+            "description" : "Its six-field cron schedule, when it has one; null otherwise",
+            "type" : "string"
+          },
           "stage" : {
             "description" : "The stage chosen for this routine (off, observing or on): a stored override, else its declared stage, else the agent's, before the agent's own standing is applied",
             "enum" : [ "off", "observing", "on" ],
@@ -13099,6 +13147,25 @@
           }
         },
         "required" : [ "description", "firing", "missing", "name", "stage", "trigger" ],
+        "type" : "object"
+      },
+      "RuleView" : {
+        "description" : "One of an agent's Rules (AgentView.rules), and whether anything enforces it",
+        "properties" : {
+          "enforced" : {
+            "description" : "True when its signed Authority enforces it: the kind of change it names is set to never there, and that Authority is not only being tried. False before it is signed, and when it is only a Rule saved on the agent, which nothing enforces",
+            "type" : "boolean"
+          },
+          "text" : {
+            "description" : "The Rule, as the person wrote it",
+            "type" : "string"
+          },
+          "words" : {
+            "description" : "That, in plain words, for the card",
+            "type" : "string"
+          }
+        },
+        "required" : [ "enforced", "text", "words" ],
         "type" : "object"
       },
       "RunDetail" : {
@@ -14033,6 +14100,10 @@
           "agent" : {
             "$ref" : "#/components/schemas/AgentView",
             "description" : "The agent after the change; null when it was refused"
+          },
+          "firstResult" : {
+            "description" : "What the person is told when this change started the Agent's first result: that its replay began, and where its report will be; null otherwise",
+            "type" : "string"
           },
           "refused" : {
             "description" : "Why the change was refused, in words; null when it was made",
@@ -18952,6 +19023,57 @@
         "tags" : [ "Agents" ]
       }
     },
+    "/api/v1/agents/{name}/first-status" : {
+      "get" : {
+        "description" : "The newest replay report this Agent has in your world, with no run id needed: the window, the four counts and each item's line.",
+        "operationId" : "getAgentFirstStatus",
+        "parameters" : [ {
+          "description" : "The Agent's name",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The report"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "description" : "This Agent has no replay report in your world yet"
+          }
+        },
+        "summary" : "An Agent's first status: the report of its newest replay",
+        "tags" : [ "Agent runs" ]
+      }
+    },
     "/api/v1/agents/{name}/proposals" : {
       "get" : {
         "operationId" : "listAgentProposals",
@@ -19198,6 +19320,65 @@
         },
         "summary" : "Ask an agent to propose a better version of itself from its own record",
         "tags" : [ "Agent reflection" ]
+      }
+    },
+    "/api/v1/agents/{name}/replays/{runId}/report" : {
+      "get" : {
+        "description" : "The window and how it was bounded, the four counts, what it would have done with what each item read, and what could not be checked and why.",
+        "operationId" : "getReplayReport",
+        "parameters" : [ {
+          "description" : "The Agent's name",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The replay's run id",
+          "in" : "path",
+          "name" : "runId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The report"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "description" : "No such replay of this Agent's in your world"
+          }
+        },
+        "summary" : "The first-result report of an Agent's replay",
+        "tags" : [ "Agent runs" ]
       }
     },
     "/api/v1/agents/{name}/retire" : {
@@ -35939,7 +36120,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:39297"
+    "url" : "http://localhost:36861"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
