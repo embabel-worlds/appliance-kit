@@ -22505,7 +22505,7 @@
     },
     "/api/v1/chat/history" : {
       "get" : {
-        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`.",
+        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`. A reply the turn's chat model wrote carries `model: {name, where, via?}`, as that turn's running `turn` event named it. Nothing else does: what the server writes (a failure, a refusal, a notice, a command's or a job's output), an end reply, and a reply stored before replies were signed carry no `model`.",
         "operationId" : "history",
         "responses" : {
           "200" : {
@@ -36128,7 +36128,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37331"
+    "url" : "http://localhost:46835"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
