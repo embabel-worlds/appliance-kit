@@ -22685,10 +22685,10 @@
     },
     "/api/v1/chat/process/{processId}" : {
       "delete" : {
-        "description" : "Kills a running agent process by ID. Use GET /status to find the process ID. This stops any running actions including Docker sandbox processes.",
+        "description" : "Kills one of the caller's own agent processes by ID: the session's chat process or one of the processes GET /processes lists for it. Use GET /status or GET /processes to find the process ID. This stops any running actions including Docker sandbox processes. It acts only on the caller's own processes: any other id, or a caller with no session, answers the same 404 as an unknown id.",
         "operationId" : "killProcess",
         "parameters" : [ {
-          "description" : "Id of the agent process to kill, as reported in `processId` by GET /api/v1/chat/status or GET /api/v1/chat/processes; 404 when no process has it",
+          "description" : "Id of one of the caller's agent processes, as reported in `processId` by GET /api/v1/chat/status or in `id` by GET /api/v1/chat/processes; 404 when the caller's session lists no process with it",
           "in" : "path",
           "name" : "processId",
           "required" : true,
@@ -22715,7 +22715,7 @@
                 }
               }
             },
-            "description" : "Process not found"
+            "description" : "No process of the caller's session has that id"
           }
         },
         "summary" : "Kill a running process",
@@ -36128,7 +36128,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37623"
+    "url" : "http://localhost:37331"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
