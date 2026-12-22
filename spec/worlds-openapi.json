@@ -36083,7 +36083,7 @@
     },
     "/api/v1/realms/{name}/icon" : {
       "get" : {
-        "description" : "The image the realm declares as `icon` in its realm.ts, or in realm.yml for a realm without one. 404 when the realm has none, names one that is missing, or names one outside its own directory.",
+        "description" : "The image the realm declares as `icon` in its realm.ts, or in realm.yml for a realm without one. 404 when the realm has none, names one that is missing, names one outside its own directory, names one that is not an image, or names one larger than 1 MiB.",
         "operationId" : "icon",
         "parameters" : [ {
           "description" : "Name of an installed realm, as its realm.ts or realm.yml gives it and GET /api/v1/realms lists it; 404 when no loaded realm has that name",
@@ -40743,7 +40743,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:44011"
+    "url" : "http://localhost:46493"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
