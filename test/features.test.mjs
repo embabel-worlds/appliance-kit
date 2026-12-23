@@ -429,6 +429,11 @@ describe('the public browser feature entry point', () => {
     assert.equal(first.last().compact, false)
     await act(async () => second.last().select('schema'))
     assert.equal(two.dataset.schemaOpen, 'true')
+    /* Compact as well, so only its own closed rail keeps it from showing Schema. */
+    one.style.setProperty('--query-compact', '1')
+    await act(async () => resize(one, 400))
+    assert.equal(first.last().compact, true)
+    assert.equal(first.last().current, 'query')
     assert.equal(one.hasAttribute('data-schema-open'), false)
     await act(async () => two.querySelector('.studio-side .schemarow > .btn').click())
     await frames()
