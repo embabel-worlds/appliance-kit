@@ -1906,10 +1906,10 @@
         "type" : "object"
       },
       "ApprovalItem" : {
-        "description" : "One thing waiting on you: a held request, a reflection proposal or a call whose outcome is unknown, with who asked, how long ago, and what approving does",
+        "description" : "One thing waiting on you: a held request, a reflection proposal, a call whose outcome is unknown or a choice a script left to you, with who asked, how long ago, and what approving does",
         "properties" : {
           "actions" : {
-            "description" : "The existing calls that decide it, in the order to show them: approve then reject, or for an unknown outcome, committed then not sent",
+            "description" : "The existing calls that decide it, in the order to show them: approve then reject, or for an unknown outcome, committed then not sent, or one for each option of a question",
             "items" : {
               "$ref" : "#/components/schemas/ApprovalAction"
             },
@@ -1951,12 +1951,12 @@
             "type" : "string"
           },
           "id" : {
-            "description" : "Id to decide it with: `req_…` for a request, `pr_…` for a proposal",
+            "description" : "Id to decide it with: `req_…` for a request, `pr_…` for a proposal, `q_…` for a question",
             "type" : "string"
           },
           "kind" : {
-            "description" : "REQUEST, PROPOSAL or REQUEST_UNKNOWN",
-            "enum" : [ "REQUEST", "PROPOSAL", "REQUEST_UNKNOWN" ],
+            "description" : "REQUEST, PROPOSAL, REQUEST_UNKNOWN or QUESTION",
+            "enum" : [ "REQUEST", "PROPOSAL", "REQUEST_UNKNOWN", "QUESTION" ],
             "type" : "string"
           },
           "origin" : {
@@ -12921,6 +12921,31 @@
         "required" : [ "examples", "show", "studioQueries", "threshold" ],
         "type" : "object"
       },
+      "QuestionAnswerRequest" : {
+        "description" : "Your answer to a script's question, the body of `POST /questions/{id}/answer`",
+        "properties" : {
+          "answer" : {
+            "description" : "One of the question's options, word for word",
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer" ],
+        "type" : "object"
+      },
+      "QuestionAnswerResponse" : {
+        "description" : "The question once answered (200), or why the answer was refused (409)",
+        "properties" : {
+          "question" : {
+            "$ref" : "#/components/schemas/ScriptQuestion",
+            "description" : "The question with your answer; null when it was refused"
+          },
+          "refused" : {
+            "description" : "Why it was refused: answered already, lapsed, or not one of the options. Null when it was recorded",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "QuietHoursConfig" : {
         "description" : "A daily quiet-hours window in the user's local time, during which push channels are vetoed for every tier except ESCALATING",
         "properties" : {
@@ -15044,6 +15069,85 @@
         },
         "type" : "object"
       },
+      "ScriptQuestion" : {
+        "description" : "A choice a script left to you: what it asks, the options, what to decide by, and your answer once given",
+        "properties" : {
+          "agent" : {
+            "description" : "The Agent whose run asked; null when no Agent's did",
+            "type" : "string"
+          },
+          "answer" : {
+            "description" : "The option chosen; null until answered",
+            "type" : "string"
+          },
+          "answeredAt" : {
+            "description" : "When it was answered, an ISO-8601 instant; null until then",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "answeredBy" : {
+            "description" : "PERSON when you answered it yourself, RELAYED when the assistant passed on what you said; null until answered",
+            "enum" : [ "PERSON", "RELAYED" ],
+            "type" : "string"
+          },
+          "askedAt" : {
+            "description" : "When it was asked, an ISO-8601 instant",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "confirm" : {
+            "description" : "True when only an answer you give here counts, and not one the assistant passes on",
+            "type" : "boolean"
+          },
+          "evidence" : {
+            "description" : "What to decide by, as the script gave it; empty when it gave nothing",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "When it lapses: unanswered, nobody can answer it after; answered, the script can no longer go on with the answer",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "Id of the question, `q_` followed by a UUID; the {id} in /questions/{id}",
+            "type" : "string"
+          },
+          "language" : {
+            "description" : "Language of the script that asked, such as `lisp`",
+            "type" : "string"
+          },
+          "options" : {
+            "description" : "The answers there are; an answer is one of these, word for word",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "ownerId" : {
+            "description" : "Id of the person asked",
+            "type" : "string"
+          },
+          "question" : {
+            "description" : "What is asked",
+            "type" : "string"
+          },
+          "runId" : {
+            "description" : "The run it was asked in; null outside one",
+            "type" : "string"
+          },
+          "script" : {
+            "description" : "The script that asked, run again from the top once answered",
+            "type" : "string"
+          },
+          "usedAt" : {
+            "description" : "When the script ran to its end with the answer; null until then. An answer serves one run",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "askedAt", "confirm", "evidence", "expiresAt", "id", "language", "options", "ownerId", "question", "script" ],
+        "type" : "object"
+      },
       "SearchMemoryRequest" : {
         "description" : "A memory search",
         "properties" : {
@@ -16808,7 +16912,7 @@
             "type" : "string"
           },
           "source" : {
-            "description" : "Name of the source: `requests` or `proposals`",
+            "description" : "Name of the source: `requests`, `proposals` or `questions`",
             "type" : "string"
           }
         },
@@ -23891,7 +23995,7 @@
     },
     "/api/v1/approvals" : {
       "get" : {
-        "description" : "Held requests, requests whose outcome is unknown and open reflection proposals, each with who asked, its age and what approving does. The list is not paged. A source that could not be read is named in `unreadable`, and then `count` is a floor.",
+        "description" : "Held requests, requests whose outcome is unknown, open reflection proposals and questions scripts have asked, each with who asked, its age and what approving does. The list is not paged. A source that could not be read is named in `unreadable`, and then `count` is a floor.",
         "operationId" : "listApprovals",
         "responses" : {
           "200" : {
@@ -35533,6 +35637,128 @@
         "tags" : [ "Profile" ]
       }
     },
+    "/api/v1/questions/{id}" : {
+      "get" : {
+        "operationId" : "getQuestion",
+        "parameters" : [ {
+          "description" : "The question's id",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScriptQuestion"
+                }
+              }
+            },
+            "description" : "The question, what it rests on, and who answered it when"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "description" : "No such question of yours"
+          }
+        },
+        "summary" : "One question a script asked you, answered or not",
+        "tags" : [ "Questions" ]
+      }
+    },
+    "/api/v1/questions/{id}/answer" : {
+      "post" : {
+        "description" : "Records your choice. The script goes on with it when whoever ran it takes it up again; answering runs nothing.",
+        "operationId" : "answerQuestion",
+        "parameters" : [ {
+          "description" : "The question's id",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionAnswerRequest"
+              }
+            }
+          },
+          "description" : "`answer` is one of the question's options, word for word",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionAnswerResponse"
+                }
+              }
+            },
+            "description" : "The question, with your answer"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "description" : "No such question of yours"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionAnswerResponse"
+                }
+              }
+            },
+            "description" : "Refused: answered already, lapsed, or not one of the options"
+          }
+        },
+        "summary" : "Answer a question a script asked you",
+        "tags" : [ "Questions" ]
+      }
+    },
     "/api/v1/realm-approval/auto-approve" : {
       "get" : {
         "operationId" : "read",
@@ -40819,7 +41045,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34119"
+    "url" : "http://localhost:40813"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
@@ -40953,6 +41179,9 @@
   }, {
     "description" : "Search for installable skills, APIs, MCP servers, and realms",
     "name" : "Directory"
+  }, {
+    "description" : "Choices a script has left to you",
+    "name" : "Questions"
   }, {
     "description" : "What a removed agent did, kept and readable after it left the Team",
     "name" : "Removed agents"
