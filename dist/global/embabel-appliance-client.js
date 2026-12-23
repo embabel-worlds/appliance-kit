@@ -1056,8 +1056,8 @@ var EmbabelApplianceClient = (() => {
     }
     return displayName(request.agent ?? request.routine);
   }
-  var JOINED = "(?![\\p{Default_Ignorable_Code_Point}\\u070F])[" + ["Arabic", "Syriac", "Devanagari", "Bengali", "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada", "Malayalam", "Sinhala", "Khmer", "Myanmar", "Thai", "Lao", "Mongolian"].map((script) => `\\p{scx=${script}}`).join("") + "]";
-  var BESIDE = "[\\u200B-\\u200D\\u180B-\\u180E]?";
+  var JOINED = "(?![\\p{Default_Ignorable_Code_Point}\\u02B0-\\u036F\\u070F])[" + ["Arabic", "Syriac", "Devanagari", "Bengali", "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada", "Malayalam", "Sinhala", "Khmer", "Myanmar", "Thai", "Lao", "Mongolian"].map((script) => `\\p{scx=${script}}`).join("") + "]";
+  var BESIDE = "[\\u200B-\\u200D\\u180B-\\u180F]?";
   var EMOJI = "\\p{Extended_Pictographic}\\p{Emoji_Modifier}?[\\uFE0E\\uFE0F]?";
   var FLAGS = ["gbeng", "gbsct", "gbwls"].map((place) => `\\u{1F3F4}${[...place].map((c) => `\\u{E00${c.charCodeAt(0).toString(16)}}`).join("")}\\u{E007F}`);
   var WRITTEN = [

@@ -55,6 +55,7 @@ describe('plainly', () => {
       ['\u200Fשלום', '[U+200F]שלום'],
       ['❤\uFE0F\u200D', '❤\uFE0F[U+200D]'],
       ['🏴\u{E0067}\u{E0062}\u{E0078}\u{E007F}', '🏴[U+E0067][U+E0062][U+E0078][U+E007F]'],
+      ['man\u0303\u200Bana mu\u0308\u200Bller', 'man\u0303[U+200B]ana mu\u0308[U+200B]ller'],
       ['a\u180Bb c\u061Cd e\u17B4f', 'a[U+180B]b c[U+061C]d e[U+17B4]f'],
       ['می\u200C\u200C\u200Cخ', 'می\u200C[U+200C]\u200Cخ'],
       ['a\u{E0100}b \u{1D159}', 'a[U+E0100]b [U+1D159]'],

@@ -100,10 +100,10 @@ export function askerOf(request: AgentRequest, viewer: string = request.ownerId)
   return displayName(request.agent ?? request.routine)
 }
 
-/* A letter of a script written with unseen characters beside its letters: joiners, word breaks, Mongolian's own. */
-const JOINED = '(?![\\p{Default_Ignorable_Code_Point}\\u070F])[' + ['Arabic', 'Syriac', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Khmer', 'Myanmar', 'Thai', 'Lao', 'Mongolian']
+/* A letter of a script written with unseen characters beside its letters: joiners, word breaks, Mongolian's own. Not the accents it shares with Latin. */
+const JOINED = '(?![\\p{Default_Ignorable_Code_Point}\\u02B0-\\u036F\\u070F])[' + ['Arabic', 'Syriac', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Khmer', 'Myanmar', 'Thai', 'Lao', 'Mongolian']
   .map((script) => `\\p{scx=${script}}`).join('') + ']'
-const BESIDE = '[\\u200B-\\u200D\\u180B-\\u180E]?'
+const BESIDE = '[\\u200B-\\u200D\\u180B-\\u180F]?'
 const EMOJI = '\\p{Extended_Pictographic}\\p{Emoji_Modifier}?[\\uFE0E\\uFE0F]?'
 /* The only three flags spelled with tags, which could otherwise carry words nobody sees. */
 const FLAGS = ['gbeng', 'gbsct', 'gbwls'].map((place) => `\\u{1F3F4}${[...place].map((c) => `\\u{E00${c.charCodeAt(0).toString(16)}}`).join('')}\\u{E007F}`)
