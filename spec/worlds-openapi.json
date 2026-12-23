@@ -274,6 +274,10 @@
             "description" : "The activity's id; for a pinned failure, \"pin:\" followed by its label",
             "type" : "string"
           },
+          "jobId" : {
+            "description" : "On a chat.job row, the job's id, as the chat stream's `job` events and GET /chat/history name it, so a client showing the job's placeholder can offer its Cancel. Null on any other row",
+            "type" : "string"
+          },
           "kind" : {
             "description" : "What started the work",
             "enum" : [ "BACKGROUND", "HANDLER", "SCHEDULED", "POLL" ],
@@ -3714,6 +3718,44 @@
           }
         },
         "required" : [ "text", "verdict" ],
+        "type" : "object"
+      },
+      "ChatJobRetried" : {
+        "description" : "A background job run again (#5721): the same tool call, with the same arguments, in the same conversation, for the same turn. Its `job` events follow on the stream",
+        "properties" : {
+          "jobId" : {
+            "description" : "The new job's id, as its `job` events, its picture's `image` event and GET /chat/history name it",
+            "type" : "string"
+          },
+          "place" : {
+            "description" : "The first job of its chain of retries, the one a turn started, carried unchanged through every retry however far back it is, so a placeholder keyed on it stays put: its `job` events name it as `place` too",
+            "type" : "string"
+          },
+          "retriedFrom" : {
+            "description" : "The job it runs again, as its `job` events name it: the new job takes its placeholder",
+            "type" : "string"
+          },
+          "retries" : {
+            "description" : "Which retry of its chain it is, as its `job` events name it as `retries`: 1 for the first retry of the job a turn started, 2 for a retry of that retry",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sessionId" : {
+            "description" : "The conversation it posts in, as `sessionId` in GET /chat/sessions",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Always `running`",
+            "example" : "running",
+            "type" : "string"
+          },
+          "turnId" : {
+            "description" : "The turn that started the job it runs again, which its `job` events name too; null for a conversation not answered through a queue",
+            "type" : "string"
+          }
+        },
+        "required" : [ "jobId", "place", "retriedFrom", "retries", "sessionId", "state" ],
         "type" : "object"
       },
       "ChatLiveTurn" : {
@@ -26446,7 +26488,7 @@
     },
     "/api/v1/chat/history" : {
       "get" : {
-        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`. A reply the turn's chat model wrote carries `model: {name, where, via?}`, as that turn's running `turn` event named it. Nothing else does: what the server writes (a failure, a refusal, a notice, a command's or a job's output), an end reply, and a reply stored before replies were signed carry no `model`. A question asked on a voice call (`voice.callId` of POST /chat), and every item filed under it, a background job's later posts included, carry the call's id as `voiceCallId`; other items have no such key. A question that joined a voice turn the person added to (`continues` of POST /chat, #5405) carries that turn's id as `continues`; the turn it joined has a reply of kind `continued`.",
+        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`. A question whose turn started background jobs lists them in `jobs`, oldest first, each as the stream's `job` event sends it, without `processId`, `sessionId`, `turnId`, `voiceCallId` and `ts`, so with its `place` and `retries`: running, or ended within the last hour, a job retried left out for the retry that names it as `retriedFrom`, which shows under the same `place`. A picture a job made names it as `jobId` in `images`. A reply the turn's chat model wrote carries `model: {name, where, via?}`, as that turn's running `turn` event named it. Nothing else does: what the server writes (a failure, a refusal, a notice, a command's or a job's output), an end reply, and a reply stored before replies were signed carry no `model`. A question asked on a voice call (`voice.callId` of POST /chat), and every item filed under it, a background job's later posts included, carry the call's id as `voiceCallId`; other items have no such key. A question that joined a voice turn the person added to (`continues` of POST /chat, #5405) carries that turn's id as `continues`; the turn it joined has a reply of kind `continued`.",
         "operationId" : "history",
         "responses" : {
           "200" : {
@@ -26560,6 +26602,75 @@
           }
         },
         "summary" : "Send an image (with optional caption) to the assistant",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/chat/job/{jobId}/retry" : {
+      "post" : {
+        "description" : "Runs one of the caller's background jobs again, by the `jobId` its `job` events and GET /chat/history name: the same tool call, with the arguments the model gave it, kept on the server, in the same conversation, for the same turn, with the tool as the caller's world offers it now (a draw model chosen since draws it). The new job has an id of its own and names the old as `retriedFrom`, the first job of the chain as `place` and which retry it is as `retries`, as its `job` events do; those events, with the old job's `turnId`, follow on the caller's stream as it is now, and history lists it in the old one's place. What it posts names the old job's `turnId` and `voiceCallId` on the stream, and history files it under that question, with that call, as it filed the old job's posts. Only a job that ended `failed`, `timed_out` or `cancelled` runs again, and only once. Asked in this order: an unknown job answers 404; a job that runs, finished or was interrupted, or was retried already by a retry that has ended, answers 409; then the limits, which answer 429: one retry of a job in flight at a time, so a second retry of the same job while the first starts or runs (a double click) starts nothing, and at most 3 retries of a job a turn started, counted along `retriedFrom`; last, where the retry would run, which answers 409 when the caller's world no longer offers the job's tool or cannot be opened or when no stream of the caller's is open, and 503 while Worlds closes, as a message sent then is. A job an Agent's turn started runs again only as that Agent's, inside the Agent's run opened again as a new turn with it would open one, so the Agent's authority holds it and its spend counts against the World Budget as the Agent's: it answers 409, and never runs as the caller, when that Agent can no longer be talked to or another Agent has since been created under its name, its run cannot be set up again, its conversation is no longer offered the tool (whether or not the caller's own chat is), or the World Budget does not let its run start. A running job itself answers 409 as before, not 429: it is the retry of a job that has one running that is limited. A job is kept for an hour after it ends.",
+        "operationId" : "retryChatJob",
+        "parameters" : [ {
+          "description" : "The job's id, as `jobId` in the stream's `job` events or in GET /api/v1/chat/history; 404 when it is unknown, not the caller's, of another world or conversation, or ended over an hour ago",
+          "in" : "path",
+          "name" : "jobId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatJobRetried"
+                }
+              }
+            },
+            "description" : "The job runs again as a new job"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "No job of the caller's, in their world and conversation, has that id"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "The job cannot run again: it runs, finished, was interrupted or retried already, its tool is no longer offered, its world cannot be opened, no stream of the caller's is open, or it is an Agent's job that cannot run again as that Agent's"
+          },
+          "429" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "Not now: a retry of the job is starting or running, or the job has had its 3 retries. The message says when to ask again, and never quotes the request"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "Worlds is closing and starts no job, as a message sent then is refused: retry it once Worlds is open again"
+          }
+        },
+        "summary" : "Retry a background job",
         "tags" : [ "Chat" ]
       }
     },
@@ -26830,7 +26941,7 @@
     },
     "/api/v1/chat/stream" : {
       "get" : {
-        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`; a turn a finished background job asked for, to tell its result, has no question and carries `origin` `job`, its `jobId`, `readOnly: true`, as it may only read, and `spoken`, whether its reply is spoken; each `message` it sends carries `origin`, `jobId` and `readOnly` too) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own. Each `user` echo, and each `message`, `progress`, `step` and `image` the running turn itself sends, names that turn as `turnId`, the id the send's 202 carries; what a background job posts later (its picture, result or milestone) names the turn that started it, even while a later turn runs; any other, such as one sent after its turn ended, carries none, never another turn's. An event naming a turn asked on a voice call (`voice.callId` of POST /chat), a job's later post included, carries the call's id as `voiceCallId`; any other has no such key. A question that joins a voice turn (`continues` of POST /chat, #5405) carries that turn's id as `continues` on its `user` echo and `turn` events; a turn stopped as continued ends `stopped` with `continued: true`. GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
+        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`; a turn a finished background job asked for, to tell its result, has no question and carries `origin` `job`, its `jobId`, `readOnly: true`, as it may only read, and `spoken`, whether its reply is spoken; each `message` it sends carries `origin`, `jobId` and `readOnly` too) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}, jobId?}`, after the `media` message that also lists it; `jobId` names the background job that drew it) and each background job a turn started, as it detaches and again as it ends (`job`: `{sessionId, turnId, voiceCallId?, jobId, activityId, completion, doing, state, place, retries, detail?, width?, height?, retriedFrom?}`, `completion` `media` or `text`, `state` `running`, `finished`, `failed`, `timed_out`, `cancelled` or `interrupted`, `place` the first job of its chain of retries, its own `jobId` for a job a turn started and the same on every retry of it, so a placeholder keyed on `place` stays put through them, `retries` which retry of that chain it is, 0 for a job a turn started, `detail` saying why once it ended other than finished, `width` and `height` the size a picture is drawn at, `retriedFrom` the job a retry runs again; never what the model asked the tool to do; its `turnId` is always the turn that started the job, with that turn's `voiceCallId` when it was asked on a voice call, and POST /chat/job/{jobId}/retry runs one that failed, timed out or was cancelled again). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own. Each `user` echo, and each `message`, `progress`, `step` and `image` the running turn itself sends, names that turn as `turnId`, the id the send's 202 carries; what a background job posts later (its picture, result or milestone) names the turn that started it, even while a later turn runs; any other, such as one sent after its turn ended, carries none, never another turn's. An event naming a turn asked on a voice call (`voice.callId` of POST /chat), a job's later post included, carries the call's id as `voiceCallId`; any other has no such key. A question that joins a voice turn (`continues` of POST /chat, #5405) carries that turn's id as `continues` on its `user` echo and `turn` events; a turn stopped as continued ends `stopped` with `continued: true`. GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
         "operationId" : "stream",
         "parameters" : [ {
           "description" : "Id of one of the caller's persisted sessions to open, or switch to from the one attached, as listed in `sessionId` by GET /api/v1/chat/sessions. Omitted, the session already attached is reused, or a new one is created when there is none. An id that is unknown or not the caller's attaches nothing: the stream still opens, and says so with a `session-error` event rather than an HTTP error. A conversation that cannot be opened just now is said the same way, with the reason `unavailable` and a `message` to show, and the stream then closes so the client opens it again",
@@ -41135,7 +41246,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:38199"
+    "url" : "http://localhost:44661"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
