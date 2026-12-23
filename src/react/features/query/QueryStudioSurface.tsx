@@ -133,8 +133,12 @@ export function QueryStudioSurface({ services, host, handedOver, initialCypher, 
 /** The kit's own section controls: one button per section, the current one lit. */
 function StudioSections({ sections, current, select, focusRequest }: QueryStudioSectionsParts) {
   const buttons = useRef<Partial<Record<QueryStudioSectionId, HTMLButtonElement>>>({})
+  /* Answers a request when it rises, not one made before these buttons were drawn. */
+  const answered = useRef(focusRequest)
   useEffect(() => {
-    if (focusRequest > 0) buttons.current[current]?.focus({ preventScroll: true })
+    if (focusRequest === answered.current) return
+    answered.current = focusRequest
+    buttons.current[current]?.focus({ preventScroll: true })
   }, [focusRequest])
   return sections.map((section) => (
     <button key={section.id} data-studio-pane={section.id} aria-current={current === section.id ? 'page' : undefined}

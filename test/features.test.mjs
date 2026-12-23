@@ -358,6 +358,96 @@ describe('the public browser feature entry point', () => {
     assert.equal(document.activeElement, query)
   })
 
+  it('does not take focus back on a later render after an insert from Schema', async () => {
+    const { container } = await render(h(features.QueryStudioSurface, sectionsStudio()))
+    await posture(container, true)
+    await act(async () => container.querySelector('.studiotabs > [data-studio-pane="schema"]').click())
+    await act(async () => container.querySelector('.studio-side .schemarow > .btn').click())
+    await frames()
+    const elsewhere = document.createElement('input')
+    document.body.append(elsewhere)
+    elsewhere.focus()
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 750)) })
+    await act(async () => button(container, 'Run (').click())
+    await frames()
+    assert.equal(container.querySelector('[data-studio-pane="results"]').textContent, 'Results ●', 'the run re-rendered the buttons')
+    assert.equal(document.activeElement, elsewhere)
+  })
+
+  it('does not take focus when its own buttons first appear after an earlier focus request', async () => {
+    const tabs = hostTabs()
+    const props = sectionsStudio()
+    const { container, root } = await render(h(features.QueryStudioSurface, { ...props, renderSections: tabs.renderSections }))
+    await posture(container, true)
+    await act(async () => tabs.last().select('schema'))
+    await act(async () => container.querySelector('.studio-side .schemarow > .btn').click())
+    await frames()
+    assert.equal(tabs.last().focusRequest, 1)
+    const elsewhere = document.createElement('input')
+    document.body.append(elsewhere)
+    elsewhere.focus()
+    await act(async () => root.render(h(features.QueryStudioSurface, props)))
+    await frames()
+    assert.ok(container.querySelector('.studiotabs > [data-studio-pane="query"]'), 'the kit draws its own buttons now')
+    assert.equal(document.activeElement, elsewhere, 'an old request is not answered again')
+  })
+
+  it('reads compact from the host stylesheet on the first render, before any resize', async () => {
+    const tabs = hostTabs()
+    const sheet = document.createElement('style')
+    sheet.textContent = '.compact-host .kit-feature-query { --query-compact: 1 }'
+    document.head.append(sheet)
+    document.body.classList.add('compact-host')
+    try {
+      const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: tabs.renderSections }))
+      assert.equal(tabs.handed.some((parts) => parts.compact), true, 'compact with no layout and no resize')
+      assert.equal(tabs.last().sections.at(-1).id, 'schema')
+      document.body.classList.remove('compact-host')
+      await act(async () => resize(container.querySelector('.kit-feature-query'), 1200))
+      assert.equal(tabs.last().compact, false)
+    } finally {
+      sheet.remove()
+      document.body.classList.remove('compact-host')
+    }
+  })
+
+  it('takes compact whitespace and all, and nothing but 1 as compact', async () => {
+    const tabs = hostTabs()
+    const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: tabs.renderSections }))
+    const studio = container.querySelector('.kit-feature-query')
+    studio.style.setProperty('--query-compact', ' 1 ')
+    await act(async () => resize(studio, 400))
+    assert.equal(tabs.last().compact, true)
+    studio.style.setProperty('--query-compact', '0')
+    await act(async () => resize(studio, 1200))
+    assert.equal(tabs.last().compact, false)
+  })
+
+  it('stops reading compact once unmounted', async () => {
+    const before = resizeObservers.size
+    const { root } = await render(h(features.QueryStudioSurface, sectionsStudio()))
+    assert.equal(resizeObservers.size > before, true)
+    await act(async () => root.unmount())
+    activeRoots.delete(root)
+    assert.equal(resizeObservers.size, before)
+  })
+
+  it('returns from Schema to Query after an insert from Scopes as well', async () => {
+    const tabs = hostTabs()
+    const props = sectionsStudio()
+    props.services.kg.scopes = async () => ok({ scopes: [{ name: 'people', statement: 'MATCH (p:Person) RETURN p', outputLabel: 'Person', members: 2, expiresAt: null }] })
+    const { container } = await render(h(features.QueryStudioSurface, { ...props, renderSections: tabs.renderSections }))
+    await posture(container, true)
+    await act(async () => tabs.last().select('session'))
+    await act(async () => tabs.last().select('schema'))
+    const insert = [...container.querySelectorAll('.studio-side button.schemaname')].find((candidate) => candidate.textContent.includes('$people'))
+    assert.ok(insert, 'the scope offers an insert')
+    await act(async () => insert.click())
+    await frames()
+    assert.equal(tabs.last().current, 'query')
+    assert.equal(tabs.last().focusRequest, 1)
+  })
+
   /*
    * STARTER QUERIES. Offered over an empty editor while the appliance says this person still needs
    * them; clicking one validates and runs it, attributed to the studio; dismissing is recorded by the

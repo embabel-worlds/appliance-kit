@@ -125,9 +125,13 @@ function QueryStudioSurface({ services, host, handedOver, initialCypher, handoff
 /** The kit's own section controls: one button per section, the current one lit. */
 function StudioSections({ sections, current, select, focusRequest }) {
     const buttons = (0, react_2.useRef)({});
+    /* Answers a request when it rises, not one made before these buttons were drawn. */
+    const answered = (0, react_2.useRef)(focusRequest);
     (0, react_2.useEffect)(() => {
-        if (focusRequest > 0)
-            buttons.current[current]?.focus({ preventScroll: true });
+        if (focusRequest === answered.current)
+            return;
+        answered.current = focusRequest;
+        buttons.current[current]?.focus({ preventScroll: true });
     }, [focusRequest]);
     return sections.map((section) => ((0, jsx_runtime_1.jsx)("button", { "data-studio-pane": section.id, "aria-current": current === section.id ? 'page' : undefined, className: `studiotab${current === section.id ? ' is-on' : ''}`, onClick: () => select(section.id), ref: (node) => { buttons.current[section.id] = node ?? undefined; }, children: section.live ? `${section.label} ●` : section.label }, section.id)));
 }
