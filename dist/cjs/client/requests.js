@@ -27,16 +27,17 @@ function askerOf(request, viewer = request.ownerId) {
     }
     return displayName(request.agent ?? request.routine);
 }
-/* Scripts written with unseen characters inside or between words: joiners, word breaks, Mongolian's own. */
-const JOINED = '[' + ['Arabic', 'Syriac', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Khmer', 'Myanmar', 'Thai', 'Lao', 'Mongolian']
+/* A letter of a script written with unseen characters beside its letters: joiners, word breaks, Mongolian's own. */
+const JOINED = '(?![\\p{Default_Ignorable_Code_Point}\\u070F])[' + ['Arabic', 'Syriac', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Khmer', 'Myanmar', 'Thai', 'Lao', 'Mongolian']
     .map((script) => `\\p{scx=${script}}`).join('') + ']';
+const BESIDE = '[\\u200B-\\u200D\\u180B-\\u180E]?';
 const EMOJI = '\\p{Extended_Pictographic}\\p{Emoji_Modifier}?[\\uFE0E\\uFE0F]?';
 /* The only three flags spelled with tags, which could otherwise carry words nobody sees. */
 const FLAGS = ['gbeng', 'gbsct', 'gbwls'].map((place) => `\\u{1F3F4}${[...place].map((c) => `\\u{E00${c.charCodeAt(0).toString(16)}}`).join('')}\\u{E007F}`);
 /* Unseen characters that are part of how something is written, kept: a flag, an emoji, a keycap, a joined word, a name's variant, a line's end. */
 const WRITTEN = [
     ...FLAGS, `${EMOJI}(?:\\u200D${EMOJI})*`, '[0-9#*]\\uFE0F\\u20E3', '\\p{sc=Han}[\\u{E0100}-\\u{E01EF}]',
-    `${JOINED}(?:[\\u200B-\\u200D\\u180B-\\u180E]${JOINED})+`, '\\u0D4D\\u200D', '\\r\\n',
+    `(?:${BESIDE}${JOINED})+${BESIDE}`, '\\r\\n',
 ].join('|');
 const UNSEEN = new RegExp(`${WRITTEN}|([\\p{Default_Ignorable_Code_Point}\\p{Zl}\\p{Zp}\\u2800\\u070F\\uFFF9-\\uFFFB\\u{13430}-\\u{13441}\\u{1D159}]|(?![\\t\\n])\\p{Cc})`, 'gu');
 /**

@@ -19,6 +19,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { plainly } from '../../../client/requests.ts'
 import type { Attachment, Thread, ThreadMessage, ThreadView } from '../../../client/threads.ts'
 import type { ThreadsSurfaceProps } from '../contracts.ts'
 import { Status, StudioPanel, failureMessage } from '../studio/chrome.tsx'
@@ -298,14 +299,14 @@ function MessageItem({ message, host, markdown }: {
   )
 }
 
-/* The thing itself, opened: a record's properties, or the rows a view returned when it was sent. */
+/* The thing itself, opened: a record's properties, or the rows a view returned when it was sent, with nothing unseen in them. */
 function AttachmentCard({ attachment }: { attachment: Attachment }) {
   const first = attachment.rows?.[0]
   const columns = first ? Object.keys(first).slice(0, 6) : []
   return (
     <details className="threadattachment">
       <summary>
-        <span className="pill">{attachment.kind.toLowerCase()}</span> {attachment.label}{attachment.id ? ` ${attachment.id}` : ''} — {attachment.title}
+        <span className="pill">{attachment.kind.toLowerCase()}</span> {attachment.label}{attachment.id ? ` ${attachment.id}` : ''} — {plainly(attachment.title)}
       </summary>
       {columns.length > 0 ? (
         <div className="tablewrap">
@@ -313,7 +314,7 @@ function AttachmentCard({ attachment }: { attachment: Attachment }) {
             <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
             <tbody>
               {attachment.rows.map((row, i) => (
-                <tr key={i}>{columns.map((c) => <td key={c}>{String(row[c] ?? '')}</td>)}</tr>
+                <tr key={i}>{columns.map((c) => <td key={c}>{plainly(String(row[c] ?? ''))}</td>)}</tr>
               ))}
             </tbody>
           </table>
@@ -321,7 +322,7 @@ function AttachmentCard({ attachment }: { attachment: Attachment }) {
       ) : (
         <dl className="threadproperties">
           {Object.entries(attachment.properties ?? {}).map(([k, v]) => (
-            <React.Fragment key={k}><dt>{k}</dt><dd>{typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd></React.Fragment>
+            <React.Fragment key={k}><dt>{k}</dt><dd>{plainly(typeof v === 'object' ? JSON.stringify(v) : String(v))}</dd></React.Fragment>
           ))}
         </dl>
       )}

@@ -19,6 +19,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * again every few seconds until they have answered.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { plainly } from "../../../client/requests.js";
 import { Status, StudioPanel, failureMessage } from "../studio/chrome.js";
 import { Prose } from "../prose/Prose.js";
 import { MentionMenu, useMentionCursor } from "./MentionMenu.js";
@@ -191,10 +192,10 @@ function MessageItem({ message, host, markdown }) {
         : from.name;
     return (_jsxs("li", { className: `threadmessage from-${from.kind.toLowerCase()}`, children: [_jsxs("header", { className: "row", children: [_jsx("strong", { children: name }), _jsx("span", { className: "hint", title: message.createdAt, children: when(message.createdAt) }), message.wordsOnly && _jsx("span", { className: "hint", children: "nothing attached" })] }), _jsx(Prose, { libs: markdown, text: message.text, className: "threadtext" }), message.attachments.map((a, i) => _jsx(AttachmentCard, { attachment: a }, i))] }));
 }
-/* The thing itself, opened: a record's properties, or the rows a view returned when it was sent. */
+/* The thing itself, opened: a record's properties, or the rows a view returned when it was sent, with nothing unseen in them. */
 function AttachmentCard({ attachment }) {
     const first = attachment.rows?.[0];
     const columns = first ? Object.keys(first).slice(0, 6) : [];
-    return (_jsxs("details", { className: "threadattachment", children: [_jsxs("summary", { children: [_jsx("span", { className: "pill", children: attachment.kind.toLowerCase() }), " ", attachment.label, attachment.id ? ` ${attachment.id}` : '', " \u2014 ", attachment.title] }), columns.length > 0 ? (_jsx("div", { className: "tablewrap", children: _jsxs("table", { className: "results-table", children: [_jsx("thead", { children: _jsx("tr", { children: columns.map((c) => _jsx("th", { children: c }, c)) }) }), _jsx("tbody", { children: attachment.rows.map((row, i) => (_jsx("tr", { children: columns.map((c) => _jsx("td", { children: String(row[c] ?? '') }, c)) }, i))) })] }) })) : (_jsx("dl", { className: "threadproperties", children: Object.entries(attachment.properties ?? {}).map(([k, v]) => (_jsxs(React.Fragment, { children: [_jsx("dt", { children: k }), _jsx("dd", { children: typeof v === 'object' ? JSON.stringify(v) : String(v) })] }, k))) })), attachment.capturedAt && _jsxs("p", { className: "hint", children: ["as it was ", when(attachment.capturedAt)] })] }));
+    return (_jsxs("details", { className: "threadattachment", children: [_jsxs("summary", { children: [_jsx("span", { className: "pill", children: attachment.kind.toLowerCase() }), " ", attachment.label, attachment.id ? ` ${attachment.id}` : '', " \u2014 ", plainly(attachment.title)] }), columns.length > 0 ? (_jsx("div", { className: "tablewrap", children: _jsxs("table", { className: "results-table", children: [_jsx("thead", { children: _jsx("tr", { children: columns.map((c) => _jsx("th", { children: c }, c)) }) }), _jsx("tbody", { children: attachment.rows.map((row, i) => (_jsx("tr", { children: columns.map((c) => _jsx("td", { children: plainly(String(row[c] ?? '')) }, c)) }, i))) })] }) })) : (_jsx("dl", { className: "threadproperties", children: Object.entries(attachment.properties ?? {}).map(([k, v]) => (_jsxs(React.Fragment, { children: [_jsx("dt", { children: k }), _jsx("dd", { children: plainly(typeof v === 'object' ? JSON.stringify(v) : String(v)) })] }, k))) })), attachment.capturedAt && _jsxs("p", { className: "hint", children: ["as it was ", when(attachment.capturedAt)] })] }));
 }
 //# sourceMappingURL=ThreadsSurface.js.map

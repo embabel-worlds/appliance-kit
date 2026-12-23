@@ -1854,7 +1854,9 @@ li.CodeMirror-hint-active.kit-hint .kit-hint-doc { white-space: pre-wrap; }
 
 :where(.kit-feature) .request-paired p, :where(.kit-feature) .request-paired table, :where(.kit-feature) .request-paired pre { font-size: 14px; }
 
-:where(.kit-feature) .request-paired p { margin: 0 0 8px; }
+:where(.kit-feature) .request-paired p { margin: 0; }
+
+:where(.kit-feature) .request-paired table, :where(.kit-feature) .request-paired pre { margin: 8px 0; }
 
 /* Every character a sender chose is there to read: values wrap, and are never cut or scrolled away.
    Each reads in the direction of its own first letter, so Hebrew and Arabic read as they are written. */

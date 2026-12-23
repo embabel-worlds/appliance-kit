@@ -93,7 +93,7 @@ export function PairedCall({ request }: { request: AgentRequest }) {
   const rows = args.trim() ? argumentRows(args) : []
   return (
     <section className="request-call request-paired" aria-label="What it sends">
-      <p>From <code>{plainly(sender.thread)}</code> on {sender.consumer}, calling <code>{request.verb}</code> {rows?.length === 0 ? 'with nothing.' : 'with:'}</p>
+      <p>Calling <code>{request.verb}</code> {rows?.length === 0 ? 'with nothing.' : 'with:'}</p>
       {rows === null ? <pre>{plainly(args)}</pre> : rows.length > 0 && (
         <table>
           <tbody>
@@ -101,6 +101,8 @@ export function PairedCall({ request }: { request: AgentRequest }) {
           </tbody>
         </table>
       )}
+      {/* The sender's channel names the thread, so it comes last and in quotes: nothing in it can read as the card's own words. */}
+      <p>On {sender.consumer}, from <code>{plainly(JSON.stringify(sender.thread))}</code></p>
     </section>
   )
 }
@@ -279,7 +281,7 @@ function RequestCard({
               <p className="hint">
                 {person ? 'This' : <>Routine <code>{request.routine}</code></>} would call <code>{request.verb}</code> with:
               </p>
-              <pre>{pretty(request.args)}</pre>
+              <pre>{plainly(pretty(request.args))}</pre>
             </>
           )}
         </details>
