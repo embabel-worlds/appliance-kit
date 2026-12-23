@@ -73,44 +73,53 @@ function pretty(args: string): string {
   }
 }
 
-/* Characters that draw nothing or turn the text around, so words can read as other than what is sent. */
-const UNSEEN = /[\p{Cf}\p{Zl}\p{Zp}\u115F\u1160\u3164\uFFA0]|(?![\t\n])\p{Cc}/gu
+/* Characters that draw nothing, pass for a plain space or turn the text around, so words can read as other than what is sent. */
+const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Zl}\p{Zp}\u2800]|(?! )\p{Zs}|(?![\t\n])\p{Cc}/gu
 
-/** [text] with each character that cannot be seen written out: a right-to-left override reads `[U+202E]`. */
+/** [text] with each such character written out: a right-to-left override reads `[U+202E]`. */
 function plainly(text: string): string {
   return text.replace(UNSEEN, (c) => `[U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`)
 }
 
-/** A number JavaScript would round or respell keeps the digits that are sent. */
-function asSent(_key: string, value: unknown, context?: { source?: string }): unknown {
-  return typeof value === 'number' && context?.source && String(value) !== context.source ? context.source : value
+/** A string as it is, in quotes when it could be taken for something else: a number, `true`, nothing, or its own spaces. */
+function valueText(value: unknown): string {
+  if (typeof value !== 'string') return JSON.stringify(value, null, 2)
+  if (value !== value.trim() || value === '') return JSON.stringify(value)
+  try {
+    JSON.parse(value)
+    return JSON.stringify(value)
+  } catch {
+    return value
+  }
 }
 
-/** The verb's arguments as rows of name and value, whole; null when they are not a JSON object. */
+/**
+ * The verb's arguments as rows of name and value, whole; null when rows would not say exactly what is sent, so the text
+ * itself must be shown: they are not a JSON object, or reading them drops a repeated name or respells a number.
+ */
 export function argumentRows(args: string): Array<[string, string]> | null {
   let sent: unknown
   try {
-    sent = JSON.parse(args, asSent)
+    sent = JSON.parse(args)
   } catch {
     return null
   }
   if (sent === null || typeof sent !== 'object' || Array.isArray(sent)) return null
-  return Object.entries(sent).map(([name, value]) => [
-    plainly(name),
-    plainly(typeof value === 'string' ? value : JSON.stringify(value, null, 2)),
-  ])
+  const withoutLayout = args.replace(/("(?:\\.|[^"\\])*")|\s+/g, '$1')
+  if (JSON.stringify(sent) !== withoutLayout) return null
+  return Object.entries(sent).map(([name, value]) => [plainly(name), plainly(valueText(value))])
 }
 
 /* What a paired sender's waiting call would do, open: the class keeps it where a host looks for the call. */
 function PairedCall({ request, sender }: { request: AgentRequest; sender: PairedAsker }) {
-  const rows = argumentRows(request.args)
+  const rows = request.args.trim() ? argumentRows(request.args) : []
   return (
     <section className="request-call request-paired" aria-label="What it would send">
       <p>From <code>{plainly(sender.thread)}</code> on {sender.consumer}. It would call <code>{request.verb}</code> {rows?.length === 0 ? 'with nothing.' : 'with:'}</p>
       {rows === null ? <pre>{plainly(request.args)}</pre> : rows.length > 0 && (
         <table>
           <tbody>
-            {rows.map(([name, value], i) => <tr key={i}><th scope="row">{name}</th><td>{value === '' ? <em>empty</em> : value}</td></tr>)}
+            {rows.map(([name, value], i) => <tr key={i}><th scope="row">{name}</th><td>{value}</td></tr>)}
           </tbody>
         </table>
       )}
@@ -234,6 +243,8 @@ function RequestCard({
 
   const person = Boolean(request.raisedBy)
   const paired = request.pairedSender ?? null
+  /* What a paired sender's words may have reached is drawn with nothing unseen in it. */
+  const words = paired ? plainly : (text: string) => text
   const asker = askerOf(request)
   /*
    * A second person is what the rule asks for, but the appliance lets the person who asked approve
@@ -245,7 +256,7 @@ function RequestCard({
   const columns = first ? Object.keys(first) : []
 
   return (
-    <article ref={card} className={focused ? 'request is-focused' : 'request'} aria-current={focused ? 'true' : undefined}>
+    <article ref={card} data-request={request.id} className={focused ? 'request is-focused' : 'request'} aria-current={focused ? 'true' : undefined}>
       <header className="request-head">
         <span className="request-who">
           {/* A person already asked, so the line says that; an agent asks the reader's OK. */}
@@ -260,11 +271,11 @@ function RequestCard({
         </span>
         <RequestStatusPill status={request.status} />
       </header>
-      <p className="request-detail">{request.detail}</p>
-      {request.quote && <blockquote className="request-quote">{paired ? plainly(request.quote) : request.quote}</blockquote>}
+      <p className="request-detail">{words(request.detail)}</p>
+      {request.quote && <blockquote className="request-quote">{words(request.quote)}</blockquote>}
       {request.untrusted && request.untrusted.length > 0 && (
         <p className="request-untrusted">
-          Drafted after reading text from outside the business ({request.untrusted.join('; ')}). Such text can
+          Drafted after reading text from outside the business ({words(request.untrusted.join('; '))}). Such text can
           carry instructions meant for whoever reads it: read the draft with that in mind.
         </p>
       )}

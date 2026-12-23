@@ -11,7 +11,10 @@ export declare function displayName(slug: string): string;
  * for a paired sender's, who is named by the realm they are paired with.
  */
 export declare function askerOf(request: AgentRequest, viewer?: string): string;
-/** The verb's arguments as rows of name and value, whole; null when they are not a JSON object. */
+/**
+ * The verb's arguments as rows of name and value, whole; null when rows would not say exactly what is sent, so the text
+ * itself must be shown: they are not a JSON object, or reading them drops a repeated name or respells a number.
+ */
 export declare function argumentRows(args: string): Array<[string, string]> | null;
 /**
  * @deprecated A host built on desk draws state with desk's `Led` and the words beside it, not this

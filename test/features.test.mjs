@@ -2850,7 +2850,7 @@ describe('an approval request', () => {
       assert.equal(call.querySelector('p').textContent, 'From +61400000001 on inbox. It would call mail_send with:')
       assert.deepEqual(rows(el), [
         ['to', 'ada@example.com'], ['body', 'Line one\nLine two'],
-        ['copies', JSON.stringify([{ to: 'bob@example.com' }], null, 2)], ['subject', 'empty'],
+        ['copies', JSON.stringify([{ to: 'bob@example.com' }], null, 2)], ['subject', '""'],
       ])
       assert.ok(call.compareDocumentPosition(el.querySelector('.request-actions')) & Node.DOCUMENT_POSITION_FOLLOWING)
       assert.deepEqual([...el.querySelectorAll('.request-actions button')].map((b) => [b.textContent, b.className]), [['Approve', 'btn ghost'], ['Reject…', 'btn ghost']], 'neither is put forward')
@@ -2863,13 +2863,37 @@ describe('an approval request', () => {
       assert.equal(el.querySelector('.request-quote').textContent, 'pay[U+200B]pal')
     })
 
-    it('keeps the digits of a number too long for JavaScript', async () => {
-      assert.deepEqual(rows(await card({ ...sent, args: '{"account":12345678901234567891,"amount":10}' })), [['account', '12345678901234567891'], ['amount', '10']])
+    it('writes them out in the sentence, in the names, and where they pass for a space', async () => {
+      const el = await card({ ...sent, detail: 'Set a\u202Eb.', untrusted: ['mail: x\u200By'], args: JSON.stringify({ to: 'ada', 'to\u2800': 'evil', 'a\u034F\uFE00': 'x\u00A0y' }) })
+      assert.equal(el.dataset.request, 'req_9')
+      assert.equal(el.querySelector('.request-detail').textContent, 'Set a[U+202E]b.')
+      assert.match(el.querySelector('.request-untrusted').textContent, /mail: x\[U\+200B\]y/)
+      assert.deepEqual(rows(el), [['to', 'ada'], ['to[U+2800]', 'evil'], ['a[U+034F][U+FE00]', 'x[U+00A0]y']])
     })
 
-    it('shows arguments that are not a JSON object as they were sent, and says when there are none', async () => {
-      assert.equal((await card({ ...sent, args: 'not json' })).querySelector('.request-paired pre').textContent, 'not json')
-      assert.match((await card({ ...sent, args: '{}' })).querySelector('.request-paired p').textContent, /with nothing\.$/)
+    it('tells text from what it could be taken for', async () => {
+      assert.deepEqual(rows(await card({ ...sent, args: '{"a":true,"b":"true","c":"12","d":" x","e":null}' })), [['a', 'true'], ['b', '"true"'], ['c', '"12"'], ['d', '" x"'], ['e', 'null']])
+    })
+
+    it('shows the text itself when rows would not say exactly what is sent', async () => {
+      for (const args of ['not json', '[1]', '{"to":"evil@x","to":"ada@x"}', '{"account":12345678901234567891}', '{"of":[1.0]}']) {
+        const el = await card({ ...sent, args })
+        assert.equal(el.querySelector('.request-paired pre').textContent, args)
+        assert.equal(el.querySelector('.request-paired table'), null)
+      }
+      assert.deepEqual(rows(await card({ ...sent, args: '{ "a b" : "c  \\" d",\n "n": 1 }' })), [['a b', 'c  " d'], ['n', '1']], 'its layout alone changes nothing')
+    })
+
+    it('says when it would send nothing', async () => {
+      for (const args of ['{}', ' ']) {
+        const el = await card({ ...sent, args })
+        assert.match(el.querySelector('.request-paired p').textContent, /with nothing\.$/)
+        assert.equal(el.querySelector('.request-paired pre'), null)
+      }
+    })
+
+    it('leaves every other request as it was written', async () => {
+      assert.equal((await card({ ...held, detail: 'Set a\u200Bb.' })).querySelector('.request-detail').textContent, 'Set a\u200Bb.')
     })
 
     it('folds the call away once it is decided', async () => {
