@@ -1857,13 +1857,11 @@ li.CodeMirror-hint-active.kit-hint .kit-hint-doc { white-space: pre-wrap; }
 :where(.kit-feature) .request-paired p { margin: 0 0 8px; }
 
 /* Every character a sender chose is there to read: values wrap, and are never cut or scrolled away. */
-:where(.kit-feature) .request-paired table { width: 100%; border-collapse: collapse; }
+:where(.kit-feature) .request-paired table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 
 :where(.kit-feature) .request-paired th, :where(.kit-feature) .request-paired td { padding: 4px 12px 4px 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; }
 
-:where(.kit-feature) .request-paired th { color: var(--mid); font-weight: 500; min-width: 80px; max-width: 200px; }
-
-:where(.kit-feature) .request-paired td { width: 100%; }
+:where(.kit-feature) .request-paired th { color: var(--mid); font-weight: 500; width: 120px; }
 
 :where(.kit-feature) .request-paired th, :where(.kit-feature) .request-paired td, :where(.kit-feature) .request-paired pre { white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: isolate; }
 
