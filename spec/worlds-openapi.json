@@ -14698,6 +14698,32 @@
         "required" : [ "description", "firing", "missing", "name", "stage", "trigger" ],
         "type" : "object"
       },
+      "RuleSettingsView" : {
+        "description" : "How this world runs the rules its realms wrote, resolved: its own setting where it has one, else the deployment default",
+        "properties" : {
+          "mode" : {
+            "description" : "ENFORCE: rules run, and a write that would break one that blocks is refused. OBSERVE: rules run and are recorded, and every write is sent. OFF: no rule runs",
+            "enum" : [ "ENFORCE", "OBSERVE", "OFF" ],
+            "type" : "string"
+          },
+          "own" : {
+            "description" : "Whether the mode is this world's own (true) or inherited from the deployment (false)",
+            "type" : "boolean"
+          },
+          "readTimeLimitMs" : {
+            "description" : "How long the rules over one query's records may take between them, in milliseconds; deployment-wide",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "writeTimeLimitMs" : {
+            "description" : "How long a write waits for its rules, in milliseconds; deployment-wide",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "mode", "own", "readTimeLimitMs", "writeTimeLimitMs" ],
+        "type" : "object"
+      },
       "RuleView" : {
         "description" : "One of an agent's Rules (AgentView.rules), and whether anything enforces it",
         "properties" : {
@@ -14715,6 +14741,17 @@
           }
         },
         "required" : [ "enforced", "text", "words" ],
+        "type" : "object"
+      },
+      "RulesConfig" : {
+        "description" : "This world's override for the rules its realms wrote. Part of GET /config; GET /config/rules answers the resolved value",
+        "properties" : {
+          "mode" : {
+            "description" : "ENFORCE (run them, and refuse a write that would break one that blocks), OBSERVE (run them, record what they say and send every write) or OFF (run none); null inherits the deployment default",
+            "enum" : [ "ENFORCE", "OBSERVE", "OFF" ],
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "RunCall" : {
@@ -18390,6 +18427,10 @@
           "rankerLlm" : {
             "$ref" : "#/components/schemas/LlmConfig",
             "description" : "Model the chat ranker uses to extract typed inputs from a message; null inherits assistant.ranker.llm"
+          },
+          "rules" : {
+            "$ref" : "#/components/schemas/RulesConfig",
+            "description" : "Rule mode override; null inherits the deployment default"
           },
           "sandboxDockerimage" : {
             "description" : "Docker image for this world's code-mode sandbox; null uses the appliance's sandbox image (ghcr.io/embabel/assistant-sandbox:latest unless the operator set assistant.sandbox-image)",
@@ -27844,6 +27885,55 @@
         },
         "summary" : "Choose the model a role uses in this world",
         "tags" : [ "Model Router" ]
+      }
+    },
+    "/api/v1/config/rules" : {
+      "get" : {
+        "description" : "How this world runs the rules its realms wrote, resolved against the deployment default, with the deployment-wide time limits.",
+        "operationId" : "getRuleSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleSettingsView"
+                }
+              }
+            },
+            "description" : "Effective rule settings"
+          }
+        },
+        "summary" : "Get rule settings",
+        "tags" : [ "Config" ]
+      },
+      "put" : {
+        "description" : "Sets how this world runs the rules its realms wrote. Takes effect on the next query or write.",
+        "operationId" : "updateRuleSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RulesConfig"
+              }
+            }
+          },
+          "description" : "`mode`: ENFORCE, OBSERVE or OFF, stored as this world's own setting; null goes back to the deployment default",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfigUpdated"
+                }
+              }
+            },
+            "description" : "Rule settings updated"
+          }
+        },
+        "summary" : "Update rule settings",
+        "tags" : [ "Config" ]
       }
     },
     "/api/v1/config/storage" : {
@@ -41045,7 +41135,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40813"
+    "url" : "http://localhost:34585"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
