@@ -138,11 +138,11 @@ draws them in that bar instead. It is handed `QueryStudioSectionsParts`:
 
 | Part | What |
 | --- | --- |
-| `sections` | `{ id, label, live, panelId }` in order. `live` is set on Results while a run is in flight; the kit's own button shows it as "Results ●". Relabel by `id`. `panelId` is the id of the section's panel, unique to the surface (Schema's is the rail): set it as the tab's `aria-controls`, as the kit's own buttons do. |
-| `current` | the section shown: `query`, `results`, `session` or `schema`. Mark its control `aria-selected="true"` (a tab) or `aria-current`, or give every control `data-studio-pane={id}`: the kit scrolls that control into view in the bar, which may scroll sideways. |
+| `sections` | `{ id, label, live, panelId }` in order. `live` is set on Results while a run is in flight; the kit's own button shows it as "Results ●". Relabel by `id`. `panelId` is the id of the section's panel, unique to the surface (Schema's is the rail): set it as the tab's `aria-controls`, as the kit's own buttons do. It comes from React's `useId`: the same on server and client, unique within one React root (give each root on a page its own `identifierPrefix`). |
+| `current` | the section shown: `query`, `results`, `session` or `schema`. Give every control `data-studio-pane={id}`, or mark the one for `current` `aria-selected="true"` (a tab) or `aria-current`, as the only control in the bar so marked: the kit scrolls that control into view in the bar, which may scroll sideways. |
 | `compact` | whether the window is compact, and so whether `sections` ends with Schema |
 | `select(id)` | shows a section and scrolls it into view. An id not in `sections` is ignored. |
-| `focusRequest` | a count, 0 with each mount of the surface. It rises by one when the query changes from outside the editor while Schema is shown (an insert from the rail, a handoff), which returns to Query, in the same draw that makes `current` Query. When it rises past the value your tabs were first drawn with, focus your control for `current`; never on that first value. |
+| `focusRequest` | a count, 0 with each mount of the surface. It rises by one when the query changes from outside the editor while Schema is shown (an insert from the rail, a handoff), which returns to Query, in the same draw that makes `current` Query. It rises only while focus is in the rail or on nothing; focus elsewhere stays where it is. When it rises past the value your tabs were first drawn with, focus your control for `current`; never on that first value. |
 
 The kit still decides which section is shown and follows scrolling. Compact is the host's
 posture: its stylesheet sets `--query-compact: 1` on `.kit-feature-query` (the kit's own never
@@ -151,21 +151,37 @@ surface carries `data-schema-open`, and the host's compact layout shows the rail
 column's place. Choosing another section or leaving compact closes it, and so does the query
 changing from outside the editor (an insert from the rail, a handoff), which returns to Query.
 
+Only the tab for `current` is in the Tab order, so the arrow keys move between tabs, as the
+[tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) asks: Left and Right (wrapping),
+Home and End, each showing the section it lands on.
+
 ```tsx
 <QueryStudioSurface
   services={services}
   host={host}
-  renderSections={({ sections, current, select }) => (
-    <div role="tablist" aria-label="Query sections" className="query-tabs">
-      {sections.map(({ id, label, live, panelId }) => (
-        <button key={id} type="button" role="tab" data-studio-pane={id}
-                aria-selected={id === current} aria-controls={panelId}
-                tabIndex={id === current ? 0 : -1} onClick={() => select(id)}>
-          {id === 'query' ? 'Editor' : live ? `${label} ●` : label}
-        </button>
-      ))}
-    </div>
-  )}
+  renderSections={({ sections, current, select }) => {
+    const move = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+      const keys: Partial<Record<string, number>> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: sections.length - 1 }
+      const to = keys[event.key]
+      const next = to === undefined ? undefined : sections[(to + sections.length) % sections.length]
+      if (!next) return
+      event.preventDefault()
+      select(next.id)
+      event.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-studio-pane="${next.id}"]`)?.focus()
+    }
+    return (
+      <div role="tablist" aria-label="Query sections" className="query-tabs">
+        {sections.map(({ id, label, live, panelId }, index) => (
+          <button key={id} type="button" role="tab" data-studio-pane={id}
+                  aria-selected={id === current} aria-controls={panelId}
+                  tabIndex={id === current ? 0 : -1} onClick={() => select(id)}
+                  onKeyDown={(event) => move(event, index)}>
+            {id === 'query' ? 'Editor' : live ? `${label} ●` : label}
+          </button>
+        ))}
+      </div>
+    )
+  }}
 />
 ```
 

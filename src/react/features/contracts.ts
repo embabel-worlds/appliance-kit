@@ -451,7 +451,9 @@ export interface QueryStudioSection {
   live: boolean
   /**
    * The id of the section's panel, unique to this surface, for a tab's `aria-controls`. Schema's
-   * panel is the rail. The kit's own buttons point at it.
+   * panel is the rail. The kit's own buttons point at it. Made with React's `useId`, so it is the
+   * same on the server and the client, and unique within one React root: a page with several roots
+   * gives each its own `identifierPrefix`.
    */
   panelId: string
 }
@@ -470,7 +472,8 @@ export interface QueryStudioSectionsParts {
   /**
    * The section shown. The kit scrolls its control into view in the bar, which may scroll sideways:
    * the control in the bar with `data-studio-pane` set to its id, else the one marked selected
-   * (`aria-selected="true"`) or current (`aria-current`), as a tab strip marks its selected tab.
+   * (`aria-selected="true"`) or current (`aria-current`), as a tab strip marks its selected tab,
+   * while that is the only control in the bar so marked.
    */
   current: QueryStudioSectionId
   /** Whether the window is compact, and so whether `sections` offers Schema. */
@@ -484,8 +487,8 @@ export interface QueryStudioSectionsParts {
    * Counts the times the kit has asked for focus on the control for `current`. It starts at 0 with
    * each mount of the surface, and rises by one when the query changes from outside the editor (an
    * insert from the Schema section, a handoff) while Schema is shown and so returns to Query, in the
-   * same draw that makes `current` Query, so focus does not stay on the rail that has
-   * just been hidden. A host focuses its control for `current` when the count rises past the value
+   * same draw that makes `current` Query, so focus does not stay on the rail that has just been
+   * hidden. It rises only while focus is in the rail or on nothing: focus elsewhere stays. A host focuses its control for `current` when the count rises past the value
    * its controls were first drawn with, never on that first value: a request made before they
    * were drawn is not theirs to answer. This function is called while the surface renders, so the
    * effect that answers belongs in a component it returns, as the kit's own buttons do.

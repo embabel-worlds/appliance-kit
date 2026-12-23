@@ -201,6 +201,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
   const panelBase = useId()
   const panelId = (section: QueryStudioSectionId): string => `${panelBase}-panel-${section}`
   const studioRef = useRef<HTMLDivElement>(null)
+  const railRef = useRef<HTMLDivElement>(null)
   const [editorExpanded, setEditorExpanded] = useState(false)
   const [ran, setRan] = useState(false)
   const [running, setRunning] = useState(false)
@@ -691,14 +692,16 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
    * THE CONTROL FOR A SECTION, scrolled into view in the section bar, which may scroll sideways. The
    * kit's own buttons, and a host's controls marked so, carry `data-studio-pane`; otherwise it is the
    * one the host marks selected (`aria-selected="true"`, a tab) or current (`aria-current`), so a
-   * host's tabs are found by what any tab strip says of its selected tab.
+   * host's tabs are found by what any tab strip says of its selected tab. Only while that mark is on
+   * one control alone: with two marked, which is the section's is not the kit's to guess.
    */
   function revealPaneButton(nextPane: QueryStudioSectionId): void {
     const nav = paneNavRef.current
+    const marked = current === nextPane
+      ? nav?.querySelectorAll<HTMLElement>('[aria-selected="true"], [aria-current]:not([aria-current="false"], [aria-current=""])')
+      : undefined
     const control = nav?.querySelector<HTMLElement>(`[data-studio-pane="${nextPane}"]`)
-      ?? (current === nextPane
-        ? nav?.querySelector<HTMLElement>('[aria-selected="true"], [aria-current]:not([aria-current="false"])')
-        : null)
+      ?? (marked?.length === 1 ? marked[0] : null)
     control?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 
@@ -736,13 +739,17 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
 
   /* The query changing from outside the editor while the rail stands in the work column's place (an
    * insert from the rail, a handoff, the starter query) closes the rail and shows Query, whichever
-   * section Schema was opened from, with focus on its control rather than on the rail just hidden.
-   * Beside the work column the rail stays put. */
+   * section Schema was opened from. Focus in the rail, or on nothing (a click that does not focus
+   * its button), moves to Query's control rather than staying on the rail just hidden; focus
+   * anywhere else is somebody's and stays. Beside the work column the rail stays put. */
   function leaveRail(): void {
     if (!schemaShown) return
     setSchemaOpen(false)
     showPane('query')
-    setFocusRequest((count) => count + 1)
+    const focused = railRef.current?.ownerDocument.activeElement
+    if (!focused || focused === focused.ownerDocument.body || railRef.current?.contains(focused)) {
+      setFocusRequest((count) => count + 1)
+    }
   }
 
   function insertFromRail(cypher: string): void {
@@ -819,7 +826,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
       {/* Me's distribution, panel for panel: the rail is what FEEDS a query — controls, saved
           views, the schema, what you ran before. Ask, the editor and the results are the work
           itself and share the wide column. */}
-      <div className="studio-side" id={panelId('schema')}>
+      <div className="studio-side" id={panelId('schema')} ref={railRef}>
         <SchemaPanel schema={schema} error={schemaError} onInsert={insertFromRail} onReload={() => void loadSchema()} />
         <ScopesPanel version={scopesVersion} onInsert={insertFromRail} />
         <FillsPanel version={fillsVersion} onRefused={setFillsRefused} />

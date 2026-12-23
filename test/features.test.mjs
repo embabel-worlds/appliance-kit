@@ -225,6 +225,15 @@ describe('the public browser feature entry point', () => {
     else studio.style.removeProperty('--query-compact')
     await act(async () => resize(studio, compact ? 400 : 1200))
   }
+  /* Where focus is. Compared by identity and reported by name: a failed assert.equal on two DOM
+   * elements has the test reporter print both, with jsdom's whole graph behind them, which runs to
+   * gigabytes. */
+  const named = (element) => !element ? 'nothing'
+    : `${element.tagName.toLowerCase()}${element.dataset?.studioPane ? `[data-studio-pane=${element.dataset.studioPane}]` : ''}${element.className ? `.${String(element.className).split(' ')[0]}` : ''}`
+  function assertFocused(expected, message = 'focus') {
+    const active = document.activeElement
+    assert.ok(active === expected, `${message}: on ${named(active)}, not ${named(expected)}`)
+  }
   /* A host's own tabs, recording every set of parts it was handed. */
   function hostTabs() {
     const handed = []
@@ -358,6 +367,109 @@ describe('the public browser feature entry point', () => {
     }
   })
 
+  it('scrolls no host control into view when more than one is marked selected, rather than the wrong one', async () => {
+    /* A bar holding a tab strip and, before it, another control that marks itself selected or
+     * current: only the host knows which is the tab, so it marks its tabs with data-studio-pane. */
+    let last
+    const renderSections = (parts) => {
+      last = parts
+      return h('div', null,
+        h('button', { className: 'other', 'aria-current': 'true' }, 'Pinned'),
+        h('button', { className: 'blank', 'aria-current': '' }, 'Blank'),
+        h('div', { role: 'tablist' }, parts.sections.map((section) => h('button', {
+          key: section.id, role: 'tab', className: 'host-tab', 'data-value': section.id,
+          'aria-selected': parts.current === section.id, onClick: () => parts.select(section.id),
+        }, section.label))))
+    }
+    const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections }))
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    const reveals = []
+    HTMLElement.prototype.scrollIntoView = function () { if (container.querySelector('.studiotabs').contains(this)) reveals.push(this.className) }
+    try {
+      await act(async () => last.select('results'))
+      await frames()
+      assert.deepEqual(reveals, [], 'two marked controls: neither is scrolled to')
+      container.querySelector('.other').removeAttribute('aria-current')
+      await act(async () => last.select('session'))
+      await frames()
+      assert.equal(reveals.at(-1), 'host-tab', 'an empty aria-current is not current')
+      assert.equal(reveals.includes('blank'), false)
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
+  })
+
+  it('in a compact window, leaves focus where it is when a handoff closes the rail while focus is outside it', async () => {
+    const props = sectionsStudio()
+    const { container, root } = await render(h(features.QueryStudioSurface, props))
+    await posture(container, true)
+    await act(async () => container.querySelector('.studiotabs > [data-studio-pane="schema"]').click())
+    const elsewhere = document.createElement('input')
+    document.body.append(elsewhere)
+    try {
+      elsewhere.focus()
+      await act(async () => root.render(h(features.QueryStudioSurface, { ...props, handedOver: 'RETURN 2' })))
+      await frames()
+      assert.equal(container.querySelector('.studiotabs > [data-studio-pane="query"]').getAttribute('aria-current'), 'page')
+      assertFocused(elsewhere, 'a handoff does not take focus from outside the rail')
+
+      await act(async () => container.querySelector('.studiotabs > [data-studio-pane="schema"]').click())
+      const insert = container.querySelector('.studio-side .schemarow > .btn')
+      insert.focus()
+      await act(async () => insert.click())
+      await frames()
+      assertFocused(container.querySelector('.studiotabs > [data-studio-pane="query"]'), 'focus in the rail moves to Query')
+    } finally {
+      elsewhere.remove()
+    }
+  })
+
+  it('works with the README host tablist: roving tabindex, aria-controls and arrow keys', async () => {
+    /* The README's example, as written there. */
+    const renderSections = ({ sections, current, select }) => {
+      const move = (event, index) => {
+        const keys = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: sections.length - 1 }
+        const to = keys[event.key]
+        const next = to === undefined ? undefined : sections[(to + sections.length) % sections.length]
+        if (!next) return
+        event.preventDefault()
+        select(next.id)
+        event.currentTarget.parentElement.querySelector(`[data-studio-pane="${next.id}"]`)?.focus()
+      }
+      return h('div', { role: 'tablist', 'aria-label': 'Query sections', className: 'query-tabs' },
+        sections.map(({ id, label, live, panelId }, index) => h('button', {
+          key: id, type: 'button', role: 'tab', 'data-studio-pane': id,
+          'aria-selected': id === current, 'aria-controls': panelId,
+          tabIndex: id === current ? 0 : -1, onClick: () => select(id), onKeyDown: (event) => move(event, index),
+        }, id === 'query' ? 'Editor' : live ? `${label} ●` : label)))
+    }
+    const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections }))
+    const tab = (id) => container.querySelector(`.query-tabs [data-studio-pane="${id}"]`)
+    const key = (target, name) => act(async () => target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })))
+    for (const id of ['query', 'results', 'session']) {
+      assert.ok(container.querySelector(`[id="${tab(id).getAttribute('aria-controls')}"]`), `${id} controls a panel in the page`)
+    }
+    assert.deepEqual(['query', 'results', 'session'].map((id) => tab(id).tabIndex), [0, -1, -1])
+    tab('query').focus()
+    await key(tab('query'), 'ArrowRight')
+    await frames()
+    assert.equal(tab('results').getAttribute('aria-selected'), 'true')
+    assertFocused(tab('results'))
+    assert.deepEqual(['query', 'results', 'session'].map((id) => tab(id).tabIndex), [-1, 0, -1])
+    await key(tab('results'), 'End')
+    await frames()
+    assertFocused(tab('session'))
+    await key(tab('session'), 'ArrowRight')
+    await frames()
+    assertFocused(tab('query'), 'wraps to the first')
+    await key(tab('query'), 'ArrowLeft')
+    await frames()
+    assertFocused(tab('session'), 'wraps to the last')
+    await key(tab('session'), 'Home')
+    await frames()
+    assert.equal(tab('query').getAttribute('aria-selected'), 'true')
+  })
+
   it('in a compact window, returns from Schema to Query when a handoff arrives, as an insert does', async () => {
     const tabs = hostTabs()
     const props = { ...sectionsStudio(), renderSections: tabs.renderSections }
@@ -460,7 +572,7 @@ describe('the public browser feature entry point', () => {
     await frames()
     const query = container.querySelector('.studiotabs > [data-studio-pane="query"]')
     assert.equal(query.getAttribute('aria-current'), 'page')
-    assert.equal(document.activeElement, query)
+    assertFocused(query)
   })
 
   it('does not take focus back on a later render after an insert from Schema', async () => {
@@ -476,7 +588,7 @@ describe('the public browser feature entry point', () => {
     await act(async () => button(container, 'Run (').click())
     await frames()
     assert.equal(container.querySelector('[data-studio-pane="results"]').textContent, 'Results ●', 'the run re-rendered the buttons')
-    assert.equal(document.activeElement, elsewhere)
+    assertFocused(elsewhere)
   })
 
   it('does not take focus when its own buttons first appear after an earlier focus request', async () => {
@@ -494,7 +606,7 @@ describe('the public browser feature entry point', () => {
     await act(async () => root.render(h(features.QueryStudioSurface, props)))
     await frames()
     assert.ok(container.querySelector('.studiotabs > [data-studio-pane="query"]'), 'the kit draws its own buttons now')
-    assert.equal(document.activeElement, elsewhere, 'an old request is not answered again')
+    assertFocused(elsewhere, 'an old request is not answered again')
   })
 
   it('starts the focus request at 0 again when the whole surface is mounted afresh, and takes no focus for it', async () => {
@@ -517,7 +629,7 @@ describe('the public browser feature entry point', () => {
     await act(async () => root.render(h(features.QueryStudioSurface, { ...props, key: 'third' })))
     await frames()
     assert.ok(container.querySelector('.studiotabs > [data-studio-pane="query"]'))
-    assert.equal(document.activeElement, elsewhere)
+    assertFocused(elsewhere)
   })
 
   it('keeps compact, the open rail and the focus request to each of two surfaces on one page', async () => {
