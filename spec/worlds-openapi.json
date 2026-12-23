@@ -18618,6 +18618,21 @@
         "required" : [ "description", "inputTypeNames", "name", "outputTypeName", "prompt" ],
         "type" : "object"
       },
+      "WaitingRealmView" : {
+        "description" : "An installed realm that waits for its owner's approval, which no auto-approve gate gives it.",
+        "properties" : {
+          "realmName" : {
+            "description" : "The realm's name, as the approval routes take it",
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "Where it came from: the repository it was installed from, \"drafted in chat\" for a draft a chat published, or null when that was not recorded",
+            "type" : "string"
+          }
+        },
+        "required" : [ "realmName" ],
+        "type" : "object"
+      },
       "WatchView" : {
         "description" : "One watch a captured realm declares: the lens it re-reads, its cron schedule, and whether the owner has approved it",
         "properties" : {
@@ -25452,6 +25467,9 @@
             },
             "description" : "The file content"
           },
+          "403" : {
+            "description" : "A realm waiting for its owner's approval: a fixed page instead of its file"
+          },
           "404" : {
             "description" : "No such app artifact"
           }
@@ -31309,7 +31327,7 @@
     },
     "/api/v1/handlers/realms/{realmName}/admission/adopt" : {
       "post" : {
-        "description" : "JSON fields: previewDigest, expectedRevision, handlers.",
+        "description" : "JSON fields: previewDigest, expectedRevision, handlers, expectedGrants. expectedGrants is the preview's approves list for the choice sent, each grant as {kind, name}; the approval writes exactly those grants or nothing.",
         "operationId" : "adopt",
         "parameters" : [ {
           "description" : "Name of the Realm to adopt",
@@ -31349,7 +31367,7 @@
                 }
               }
             },
-            "description" : "The installation has moved since the revision sent"
+            "description" : "The installation has moved since the revision sent, what the approval would write is not expectedGrants, or the copy of a waiting realm that loads is not the one previewed, or the world's realms are being changed or rebuilt (the approval waits a few seconds for an install, update, removal or rebuild in progress, then answers \"This world's realms are being changed or rebuilt, so nothing was approved. Try again in a moment.\"); nothing is written"
           },
           "422" : {
             "content" : {
@@ -31398,7 +31416,7 @@
                 }
               }
             },
-            "description" : "What the Realm declares and what is installed today"
+            "description" : "What the Realm declares and what is installed today. approves lists exactly what approving it with every handler writes, without the write-proposal grant (withoutProposals) and with it (withProposals, null when none is offered); each grant has its kind, name, label, via (selected, carried or autoApprove) and revoked. carried lists only what an update keeps from the approval in force"
           },
           "400" : {
             "content" : {
@@ -31506,7 +31524,7 @@
     },
     "/api/v1/handlers/realms/{realmName}/admission/upgrade" : {
       "post" : {
-        "description" : "JSON fields: previewDigest, installationId, expectedRevision, handlers.",
+        "description" : "JSON fields: previewDigest, installationId, expectedRevision, handlers, expectedGrants. expectedGrants is the preview's approves list for the choice sent, each grant as {kind, name}; the upgrade writes exactly those grants or nothing.",
         "operationId" : "upgrade",
         "parameters" : [ {
           "description" : "Name of the Realm to upgrade",
@@ -31546,7 +31564,7 @@
                 }
               }
             },
-            "description" : "The installation has moved since the revision sent"
+            "description" : "The installation has moved since the revision sent, what the approval would write is not expectedGrants, or the copy of a waiting realm that loads is not the one previewed, or the world's realms are being changed or rebuilt (the approval waits a few seconds for an install, update, removal or rebuild in progress, then answers \"This world's realms are being changed or rebuilt, so nothing was approved. Try again in a moment.\"); nothing is written"
           },
           "422" : {
             "content" : {
@@ -37286,6 +37304,38 @@
         "tags" : [ "Realm approval" ]
       }
     },
+    "/api/v1/realm-approval/waiting" : {
+      "get" : {
+        "operationId" : "waiting",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WaitingRealmView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The waiting realms"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Realm approval is temporarily unavailable"
+          }
+        },
+        "summary" : "List the realms waiting for the owner's approval",
+        "tags" : [ "Realm approval" ]
+      }
+    },
     "/api/v1/realm-browser/sessions/{session}/invoke" : {
       "post" : {
         "operationId" : "invoke",
@@ -42547,7 +42597,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41699"
+    "url" : "http://localhost:46717"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
