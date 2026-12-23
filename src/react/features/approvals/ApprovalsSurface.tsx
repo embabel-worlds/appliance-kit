@@ -319,7 +319,8 @@ function RequestCard({
       )}
       {open && !rejecting && (
         <div className="row request-actions">
-          <button className="btn" disabled={busy} onClick={() => void decide(true)}>Approve</button>
+          {/* Somebody else's words led to a paired sender's call, so approving it is not put forward as the thing to do. */}
+          <button className={paired ? 'btn ghost' : 'btn'} disabled={busy} onClick={() => void decide(true)}>Approve</button>
           <button className="btn ghost" disabled={busy} onClick={() => setRejecting(true)}>Reject…</button>
         </div>
       )}

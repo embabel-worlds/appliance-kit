@@ -1852,10 +1852,12 @@ li.CodeMirror-hint-active.kit-hint .kit-hint-doc { white-space: pre-wrap; }
 
 :where(.kit-feature) .request-call pre { margin: 6px 0 0; font-size: 11.5px; overflow-x: auto; }
 
+:where(.kit-feature) .request-paired p, :where(.kit-feature) .request-paired table, :where(.kit-feature) .request-paired pre { font-size: var(--desk-text-body, 14px); }
+
 :where(.kit-feature) .request-paired p { margin: 0 0 8px; }
 
 /* Every character a sender chose is there to read: values wrap, and are never cut or scrolled away. */
-:where(.kit-feature) .request-paired table { width: 100%; border-collapse: collapse; font-size: 12px; }
+:where(.kit-feature) .request-paired table { width: 100%; border-collapse: collapse; }
 
 :where(.kit-feature) .request-paired th, :where(.kit-feature) .request-paired td { padding: 4px 12px 4px 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; }
 

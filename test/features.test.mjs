@@ -2853,6 +2853,7 @@ describe('an approval request', () => {
         ['copies', JSON.stringify([{ to: 'bob@example.com' }], null, 2)], ['subject', 'empty'],
       ])
       assert.ok(call.compareDocumentPosition(el.querySelector('.request-actions')) & Node.DOCUMENT_POSITION_FOLLOWING)
+      assert.deepEqual([...el.querySelectorAll('.request-actions button')].map((b) => [b.textContent, b.className]), [['Approve', 'btn ghost'], ['Reject…', 'btn ghost']], 'neither is put forward')
     })
 
     it('writes out characters that cannot be seen, and shows markup as text', async () => {
