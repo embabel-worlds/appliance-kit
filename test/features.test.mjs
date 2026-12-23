@@ -2823,6 +2823,61 @@ describe('an approval request', () => {
     assert.equal(who.querySelector('b'), null)
   })
 
+  describe('that a paired sender\'s message led to', () => {
+    const sent = {
+      ...held, id: 'req_9', raisedBy: null, raisedByName: null, routine: '(unnamed routine)', verb: 'mail_send',
+      detail: 'Sends a message.', quote: null,
+      args: '{"to":"ada@example.com","body":"Line one\\nLine two","copies":[{"to":"bob@example.com"}],"subject":""}',
+      pairedSender: { installationId: 'inst_1', realm: 'whatsapp-desk', consumer: 'inbox', thread: '+61400000001' },
+    }
+    const card = async (request, props = {}) =>
+      (await render(h(features.ApprovalsSurface, { services: services(request), ...props }))).container.querySelector('.request')
+    const rows = (el) => [...el.querySelectorAll('.request-paired tr')].map((r) => [r.querySelector('th').textContent, r.querySelector('td').textContent])
+
+    it('names the sender, and links to no routine', async () => {
+      const el = await card(sent, { host: { openAgent: () => assert.fail('there is no routine to open') } })
+      assert.equal(el.querySelector('.request-who').textContent, 'A sender paired with whatsapp-desk asks your OK')
+      assert.equal(el.querySelector('.request-agentlink'), null)
+      assert.doesNotMatch(el.textContent, /unnamed routine/)
+      // An agent's run may carry a paired sender's turn: the sender is still who asked.
+      assert.match((await card({ ...sent, agent: 'chaser' })).querySelector('.request-who').textContent, /^A sender paired with/)
+    })
+
+    it('shows the tool, the thread and every argument, open and above Approve', async () => {
+      const el = await card(sent)
+      assert.equal(el.querySelector('details'), null)
+      const call = el.querySelector('section.request-call')
+      assert.equal(call.querySelector('p').textContent, 'From +61400000001 on inbox. It would call mail_send with:')
+      assert.deepEqual(rows(el), [
+        ['to', 'ada@example.com'], ['body', 'Line one\nLine two'],
+        ['copies', JSON.stringify([{ to: 'bob@example.com' }], null, 2)], ['subject', 'empty'],
+      ])
+      assert.ok(call.compareDocumentPosition(el.querySelector('.request-actions')) & Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
+    it('writes out characters that cannot be seen, and shows markup as text', async () => {
+      const el = await card({ ...sent, quote: 'pay\u200Bpal', args: JSON.stringify({ file: 'invoice\u202Efdp.exe', body: '<b>hi</b>' }) })
+      assert.deepEqual(rows(el), [['file', 'invoice[U+202E]fdp.exe'], ['body', '<b>hi</b>']])
+      assert.equal(el.querySelector('td b'), null)
+      assert.equal(el.querySelector('.request-quote').textContent, 'pay[U+200B]pal')
+    })
+
+    it('keeps the digits of a number too long for JavaScript', async () => {
+      assert.deepEqual(rows(await card({ ...sent, args: '{"account":12345678901234567891,"amount":10}' })), [['account', '12345678901234567891'], ['amount', '10']])
+    })
+
+    it('shows arguments that are not a JSON object as they were sent, and says when there are none', async () => {
+      assert.equal((await card({ ...sent, args: 'not json' })).querySelector('.request-paired pre').textContent, 'not json')
+      assert.match((await card({ ...sent, args: '{}' })).querySelector('.request-paired p').textContent, /with nothing\.$/)
+    })
+
+    it('folds the call away once it is decided', async () => {
+      const el = await card({ ...sent, status: 'REJECTED', decidedBy: 'rod', decidedAt: '2026-10-05T08:00:00Z', reason: 'No' })
+      assert.equal(el.querySelector('.request-paired'), null)
+      assert.match(el.querySelector('details.request-call').textContent, /This would call mail_send/)
+    })
+  })
+
 })
 
 describe('realm lists are queries over (:Realm)', () => {

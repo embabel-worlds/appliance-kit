@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.displayName = displayName;
 exports.askerOf = askerOf;
+exports.argumentRows = argumentRows;
 exports.RequestStatusPill = RequestStatusPill;
 exports.ApprovalsSurface = ApprovalsSurface;
 const jsx_runtime_1 = require("react/jsx-runtime");
@@ -12,6 +13,9 @@ const jsx_runtime_1 = require("react/jsx-runtime");
  * the people who wrote its routine. So the card speaks the business's words: who is asking, what
  * would change, the text it would write, and the rows that made it ask. The routine, the tool and
  * its raw arguments are folded under technical details, there to check, never to read first.
+ *
+ * A call a PAIRED SENDER's message led to is the exception: somebody else's words chose what it carries, so while it
+ * waits, the tool and every argument stand open above the buttons, and the card names the sender.
  *
  * Approving calls the verb as the person who approves. Rejecting needs a reason — the appliance
  * refuses one without — so the box for it is part of the reject control, not an afterthought.
@@ -49,9 +53,12 @@ function displayName(slug) {
  * Who asked, as the card's reader sees it. A person's own held call is theirs: "You" to the person who
  * made it — today the only one shown it, as the request's owner — and their name to anyone else, as
  * the appliance words its notification. Otherwise the agent, else the routine. A person's request
- * carries the appliance's placeholder routine, which names nobody, so it is never the fallback there.
+ * carries the appliance's placeholder routine, which names nobody, so it is never the fallback there; nor is it
+ * for a paired sender's, who is named by the realm they are paired with.
  */
 function askerOf(request, viewer = request.ownerId) {
+    if (request.pairedSender)
+        return `A sender paired with ${request.pairedSender.realm}`;
     if (request.raisedBy) {
         if (request.raisedBy === viewer)
             return 'You';
@@ -67,6 +74,37 @@ function pretty(args) {
     catch {
         return args;
     }
+}
+/* Characters that draw nothing or turn the text around, so words can read as other than what is sent. */
+const UNSEEN = /[\p{Cf}\p{Zl}\p{Zp}\u115F\u1160\u3164\uFFA0]|(?![\t\n])\p{Cc}/gu;
+/** [text] with each character that cannot be seen written out: a right-to-left override reads `[U+202E]`. */
+function plainly(text) {
+    return text.replace(UNSEEN, (c) => `[U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}]`);
+}
+/** A number JavaScript would round or respell keeps the digits that are sent. */
+function asSent(_key, value, context) {
+    return typeof value === 'number' && context?.source && String(value) !== context.source ? context.source : value;
+}
+/** The verb's arguments as rows of name and value, whole; null when they are not a JSON object. */
+function argumentRows(args) {
+    let sent;
+    try {
+        sent = JSON.parse(args, asSent);
+    }
+    catch {
+        return null;
+    }
+    if (sent === null || typeof sent !== 'object' || Array.isArray(sent))
+        return null;
+    return Object.entries(sent).map(([name, value]) => [
+        plainly(name),
+        plainly(typeof value === 'string' ? value : JSON.stringify(value, null, 2)),
+    ]);
+}
+/* What a paired sender's waiting call would do, open: the class keeps it where a host looks for the call. */
+function PairedCall({ request, sender }) {
+    const rows = argumentRows(request.args);
+    return ((0, jsx_runtime_1.jsxs)("section", { className: "request-call request-paired", "aria-label": "What it would send", children: [(0, jsx_runtime_1.jsxs)("p", { children: ["From ", (0, jsx_runtime_1.jsx)("code", { children: plainly(sender.thread) }), " on ", sender.consumer, ". It would call ", (0, jsx_runtime_1.jsx)("code", { children: request.verb }), " ", rows?.length === 0 ? 'with nothing.' : 'with:'] }), rows === null ? (0, jsx_runtime_1.jsx)("pre", { children: plainly(request.args) }) : rows.length > 0 && ((0, jsx_runtime_1.jsx)("table", { children: (0, jsx_runtime_1.jsx)("tbody", { children: rows.map(([name, value], i) => (0, jsx_runtime_1.jsxs)("tr", { children: [(0, jsx_runtime_1.jsx)("th", { scope: "row", children: name }), (0, jsx_runtime_1.jsx)("td", { children: value === '' ? (0, jsx_runtime_1.jsx)("em", { children: "empty" }) : value })] }, i)) }) }))] }));
 }
 /**
  * @deprecated A host built on desk draws state with desk's `Led` and the words beside it, not this
@@ -130,6 +168,7 @@ function RequestCard({ request, services, host, onDecided, focused, }) {
         onDecided(result.value);
     }
     const person = Boolean(request.raisedBy);
+    const paired = request.pairedSender ?? null;
     const asker = askerOf(request);
     /*
      * A second person is what the rule asks for, but the appliance lets the person who asked approve
@@ -139,8 +178,8 @@ function RequestCard({ request, services, host, onDecided, focused, }) {
     const secondPerson = ownAsk && request.secondPersonAsked === true;
     const first = request.evidence[0];
     const columns = first ? Object.keys(first) : [];
-    return ((0, jsx_runtime_1.jsxs)("article", { ref: card, className: focused ? 'request is-focused' : 'request', "aria-current": focused ? 'true' : undefined, children: [(0, jsx_runtime_1.jsxs)("header", { className: "request-head", children: [(0, jsx_runtime_1.jsxs)("span", { className: "request-who", children: [person ? (`${asker} asked`) : host?.openAgent ? ((0, jsx_runtime_1.jsx)("button", { className: "request-agentlink", onClick: () => host.openAgent?.(request.routine), children: asker })) : (asker), !person && ' asks your OK'] }), (0, jsx_runtime_1.jsx)(RequestStatusPill, { status: request.status })] }), (0, jsx_runtime_1.jsx)("p", { className: "request-detail", children: request.detail }), request.quote && (0, jsx_runtime_1.jsx)("blockquote", { className: "request-quote", children: request.quote }), request.untrusted && request.untrusted.length > 0 && ((0, jsx_runtime_1.jsxs)("p", { className: "request-untrusted", children: ["Drafted after reading text from outside the business (", request.untrusted.join('; '), "). Such text can carry instructions meant for whoever reads it: read the draft with that in mind."] })), columns.length > 0 && ((0, jsx_runtime_1.jsx)("div", { className: "request-evidence", children: (0, jsx_runtime_1.jsxs)("table", { children: [(0, jsx_runtime_1.jsx)("thead", { children: (0, jsx_runtime_1.jsx)("tr", { children: columns.map((c) => (0, jsx_runtime_1.jsx)("th", { children: c }, c)) }) }), (0, jsx_runtime_1.jsx)("tbody", { children: request.evidence.map((row, i) => ((0, jsx_runtime_1.jsx)("tr", { children: columns.map((c) => (0, jsx_runtime_1.jsx)("td", { children: String(row[c] ?? '') }, c)) }, i))) })] }) })), (0, jsx_runtime_1.jsxs)("details", { className: "request-call", children: [(0, jsx_runtime_1.jsx)("summary", { children: "Technical details" }), (0, jsx_runtime_1.jsxs)("p", { className: "hint", children: [person ? 'This' : (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: ["Routine ", (0, jsx_runtime_1.jsx)("code", { children: request.routine })] }), " would call ", (0, jsx_runtime_1.jsx)("code", { children: request.verb }), " with:"] }), (0, jsx_runtime_1.jsx)("pre", { children: pretty(request.args) })] }), (0, jsx_runtime_1.jsxs)("p", { className: "request-when hint", children: ["Asked ", when(request.raisedAt), open && (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [" \u00B7 expires ", when(request.expiresAt)] }), request.decidedBy && ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [' · ', request.selfApproved
+    return ((0, jsx_runtime_1.jsxs)("article", { ref: card, className: focused ? 'request is-focused' : 'request', "aria-current": focused ? 'true' : undefined, children: [(0, jsx_runtime_1.jsxs)("header", { className: "request-head", children: [(0, jsx_runtime_1.jsxs)("span", { className: "request-who", children: [person ? (`${asker} asked`) : host?.openAgent && !paired ? ((0, jsx_runtime_1.jsx)("button", { className: "request-agentlink", onClick: () => host.openAgent?.(request.routine), children: asker })) : (asker), !person && ' asks your OK'] }), (0, jsx_runtime_1.jsx)(RequestStatusPill, { status: request.status })] }), (0, jsx_runtime_1.jsx)("p", { className: "request-detail", children: request.detail }), request.quote && (0, jsx_runtime_1.jsx)("blockquote", { className: "request-quote", children: paired ? plainly(request.quote) : request.quote }), request.untrusted && request.untrusted.length > 0 && ((0, jsx_runtime_1.jsxs)("p", { className: "request-untrusted", children: ["Drafted after reading text from outside the business (", request.untrusted.join('; '), "). Such text can carry instructions meant for whoever reads it: read the draft with that in mind."] })), columns.length > 0 && ((0, jsx_runtime_1.jsx)("div", { className: "request-evidence", children: (0, jsx_runtime_1.jsxs)("table", { children: [(0, jsx_runtime_1.jsx)("thead", { children: (0, jsx_runtime_1.jsx)("tr", { children: columns.map((c) => (0, jsx_runtime_1.jsx)("th", { children: c }, c)) }) }), (0, jsx_runtime_1.jsx)("tbody", { children: request.evidence.map((row, i) => ((0, jsx_runtime_1.jsx)("tr", { children: columns.map((c) => (0, jsx_runtime_1.jsx)("td", { children: String(row[c] ?? '') }, c)) }, i))) })] }) })), open && paired ? (0, jsx_runtime_1.jsx)(PairedCall, { request: request, sender: paired }) : ((0, jsx_runtime_1.jsxs)("details", { className: "request-call", children: [(0, jsx_runtime_1.jsx)("summary", { children: "Technical details" }), (0, jsx_runtime_1.jsxs)("p", { className: "hint", children: [person || paired ? 'This' : (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: ["Routine ", (0, jsx_runtime_1.jsx)("code", { children: request.routine })] }), " would call ", (0, jsx_runtime_1.jsx)("code", { children: request.verb }), " with:"] }), (0, jsx_runtime_1.jsx)("pre", { children: pretty(request.args) })] })), (0, jsx_runtime_1.jsxs)("p", { className: "request-when hint", children: ["Asked ", when(request.raisedAt), open && (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [" \u00B7 expires ", when(request.expiresAt)] }), request.decidedBy && ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [' · ', request.selfApproved
                                 ? 'approved by you — your own request'
-                                : `${request.status === 'REJECTED' ? 'rejected' : 'approved'} by ${request.decidedBy}`, ' ', when(request.decidedAt)] }))] }), request.reason && (0, jsx_runtime_1.jsxs)("p", { className: "request-reason", children: ["Why not: ", request.reason] }), request.status === 'FAILED' && request.result && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: "error", children: request.result }), refusal && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: "error", children: refusal }), open && secondPerson && ((0, jsx_runtime_1.jsx)("p", { className: "request-self hint", children: "You asked for this yourself. This change asks for a second person's approval; approving it yourself will be recorded." })), open && !rejecting && ((0, jsx_runtime_1.jsxs)("div", { className: "row request-actions", children: [(0, jsx_runtime_1.jsx)("button", { className: "btn", disabled: busy, onClick: () => void decide(true), children: "Approve" }), (0, jsx_runtime_1.jsx)("button", { className: "btn ghost", disabled: busy, onClick: () => setRejecting(true), children: "Reject\u2026" })] })), open && rejecting && ((0, jsx_runtime_1.jsxs)("div", { className: "row request-actions", children: [(0, jsx_runtime_1.jsx)("input", { "aria-label": "Why reject", placeholder: "Why not? The agent learns from this.", value: reason, onChange: (e) => setReason(e.target.value) }), (0, jsx_runtime_1.jsx)("button", { className: "btn", disabled: busy || !reason.trim(), onClick: () => void decide(false), children: "Reject" }), (0, jsx_runtime_1.jsx)("button", { className: "btn ghost", disabled: busy, onClick: () => setRejecting(false), children: "Cancel" })] }))] }));
+                                : `${request.status === 'REJECTED' ? 'rejected' : 'approved'} by ${request.decidedBy}`, ' ', when(request.decidedAt)] }))] }), request.reason && (0, jsx_runtime_1.jsxs)("p", { className: "request-reason", children: ["Why not: ", request.reason] }), request.status === 'FAILED' && request.result && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: "error", children: request.result }), refusal && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: "error", children: refusal }), open && secondPerson && ((0, jsx_runtime_1.jsx)("p", { className: "request-self hint", children: "You asked for this yourself. This change asks for a second person's approval; approving it yourself will be recorded." })), open && !rejecting && ((0, jsx_runtime_1.jsxs)("div", { className: "row request-actions", children: [(0, jsx_runtime_1.jsx)("button", { className: "btn", disabled: busy, onClick: () => void decide(true), children: "Approve" }), (0, jsx_runtime_1.jsx)("button", { className: "btn ghost", disabled: busy, onClick: () => setRejecting(true), children: "Reject\u2026" })] })), open && rejecting && ((0, jsx_runtime_1.jsxs)("div", { className: "row request-actions", children: [(0, jsx_runtime_1.jsx)("input", { "aria-label": "Why reject", placeholder: paired ? 'Why not?' : 'Why not? The agent learns from this.', value: reason, onChange: (e) => setReason(e.target.value) }), (0, jsx_runtime_1.jsx)("button", { className: "btn", disabled: busy || !reason.trim(), onClick: () => void decide(false), children: "Reject" }), (0, jsx_runtime_1.jsx)("button", { className: "btn ghost", disabled: busy, onClick: () => setRejecting(false), children: "Cancel" })] }))] }));
 }
 //# sourceMappingURL=ApprovalsSurface.js.map

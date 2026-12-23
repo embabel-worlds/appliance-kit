@@ -1,6 +1,14 @@
 import { type Outcome } from './outcome.ts';
 import type { Transport } from './transport.ts';
 export type RequestStatus = 'PENDING' | 'APPROVED' | 'FAILED' | 'REJECTED' | 'EXPIRED';
+/** A sender the owner paired with their assistant on a realm's channel. Named by the appliance, never by the sender. */
+export interface PairedAsker {
+    installationId: string;
+    realm: string;
+    /** The realm's consumer they write to, and their thread on it: a phone number or an address, on some channels. */
+    consumer: string;
+    thread: string;
+}
 export interface AgentRequest {
     id: string;
     ownerId: string;
@@ -16,6 +24,11 @@ export interface AgentRequest {
     raisedBy?: string | null;
     /** `raisedBy`'s display name, for whoever reads the request who is not them. */
     raisedByName?: string | null;
+    /**
+     * The paired sender whose message led to the call. `raisedBy` and usually `agent` are then empty and `routine` is the
+     * placeholder: the owner did not ask for it. Absent when nobody paired did, and on older appliances.
+     */
+    pairedSender?: PairedAsker | null;
     /**
      * The request's rule asks for a second person's approval. The person who raised it may still
      * approve it themselves; the appliance records that it was their own. Absent on older appliances.

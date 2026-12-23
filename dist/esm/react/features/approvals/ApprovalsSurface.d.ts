@@ -7,9 +7,12 @@ export declare function displayName(slug: string): string;
  * Who asked, as the card's reader sees it. A person's own held call is theirs: "You" to the person who
  * made it — today the only one shown it, as the request's owner — and their name to anyone else, as
  * the appliance words its notification. Otherwise the agent, else the routine. A person's request
- * carries the appliance's placeholder routine, which names nobody, so it is never the fallback there.
+ * carries the appliance's placeholder routine, which names nobody, so it is never the fallback there; nor is it
+ * for a paired sender's, who is named by the realm they are paired with.
  */
 export declare function askerOf(request: AgentRequest, viewer?: string): string;
+/** The verb's arguments as rows of name and value, whole; null when they are not a JSON object. */
+export declare function argumentRows(args: string): Array<[string, string]> | null;
 /**
  * @deprecated A host built on desk draws state with desk's `Led` and the words beside it, not this
  * pill: see "Hosts built on desk" in the README. The pill is `display: flex`, so anywhere but a

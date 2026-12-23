@@ -99,7 +99,7 @@ export type { AgentProposal, ProposalChange } from './agentReflection.ts'
 export type { AgentRun, Firing, Receipt, ReceiptVerification, RunDetail, RunKind, RunOutcome, Upcoming } from './agentRuns.ts'
 export type { AgentSuggestion, SuggestionEvidence, SuggestionKind, SuggestionStatus } from './agentSuggestions.ts'
 export type { Attachment, AttachmentKind, AttachmentRequest, Sender, SenderKind, Thread, ThreadMessage, ThreadView } from './threads.ts'
-export type { AgentRequest, RequestStatus } from './requests.ts'
+export type { AgentRequest, PairedAsker, RequestStatus } from './requests.ts'
 export type { Agent, AgentDuty, AgentRoutine, AgentStage, AgentState, AgentVersion, DutyCheck, DutyState, Halt } from './agents.ts'
 
 export { HandlersClient } from './handlers.ts'
