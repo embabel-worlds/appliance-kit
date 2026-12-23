@@ -2874,6 +2874,7 @@ describe('an approval request', () => {
 
     it('tells text from what it could be taken for', async () => {
       assert.deepEqual(rows(await card({ ...sent, args: '{"a":true,"b":"true","c":"12","d":" x","e":null}' })), [['a', 'true'], ['b', '"true"'], ['c', '"12"'], ['d', '" x"'], ['e', 'null']])
+      assert.deepEqual(rows(await card({ ...sent, args: '{"body":"Hi,\\n\\nThanks\\n"}' })), [['body', '"Hi,\n\nThanks\n"']], 'and its lines stay lines')
     })
 
     it('shows the text itself when rows would not say exactly what is sent', async () => {

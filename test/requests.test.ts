@@ -54,12 +54,15 @@ describe('plainly', () => {
       ['x\u{E0041}\u3164\u2800\u2028\u0007\ry', 'x[U+E0041][U+3164][U+2800][U+2028][U+0007][U+000D]y'],
       ['\u200Fשלום', '[U+200F]שלום'],
       ['❤\uFE0F\u200D', '❤\uFE0F[U+200D]'],
+      ['🏴\u{E0067}\u{E0062}\u{E0078}\u{E007F}', '🏴[U+E0067][U+E0062][U+E0078][U+E007F]'],
+      ['a\u{E0100}b \u{1D159}', 'a[U+E0100]b [U+1D159]'],
     ] as const) assert.equal(plainly(text), shown)
   })
 
   it('leaves ordinary writing as it is, in any script', () => {
     for (const text of [
       '❤\uFE0F 👍🏽 👩\u200D👩\u200D👧 🏳\uFE0F\u200D🌈 1\uFE0F\u20E3 ✌🏽', 'می\u200Cخواهم', 'क्\u200Dष र्\u200Dय', 'שלום 100 200', 'مرحبا', '日本語',
+      '🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}', '❤\uFE0E', '葛\u{E0100}城', 'សូម\u200Bផ្ញើ\u200Bប្រាក់', 'ᠮᠣᠩᠭᠣᠯ\u180Eᠠ', 'അവന\u0D4D\u200D', '\u0600١٢',
       '10\u00A0000 €', 'naïve résumé', 'one\r\ntwo\n\tthree',
     ]) assert.equal(plainly(text), text)
   })

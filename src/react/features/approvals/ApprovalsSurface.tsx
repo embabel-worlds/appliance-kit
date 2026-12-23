@@ -56,7 +56,8 @@ function pretty(args: string): string {
 /** A string as it is, in quotes when it could be taken for something else: a number, `true`, nothing, or its own spaces. */
 function valueText(value: unknown): string {
   if (typeof value !== 'string') return JSON.stringify(value, null, 2)
-  if (value !== value.trim() || value === '') return JSON.stringify(value)
+  // Its lines stay lines: a message that ends in a line's end is still there to read.
+  if (value !== value.trim() || value === '') return `"${value}"`
   try {
     JSON.parse(value)
     return JSON.stringify(value)

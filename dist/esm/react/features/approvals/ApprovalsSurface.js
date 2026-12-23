@@ -52,8 +52,9 @@ function pretty(args) {
 function valueText(value) {
     if (typeof value !== 'string')
         return JSON.stringify(value, null, 2);
+    // Its lines stay lines: a message that ends in a line's end is still there to read.
     if (value !== value.trim() || value === '')
-        return JSON.stringify(value);
+        return `"${value}"`;
     try {
         JSON.parse(value);
         return JSON.stringify(value);
