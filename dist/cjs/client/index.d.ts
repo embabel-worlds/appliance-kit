@@ -21,7 +21,7 @@ export type { CitedSource, SourceKind } from './citations.ts';
 export { CronClient } from './cron.ts';
 export type { CompiledSchedule } from './cron.ts';
 export { AgentsClient } from './agents.ts';
-export { RequestsClient } from './requests.ts';
+export { RequestsClient, askerOf, plainly } from './requests.ts';
 export { ThreadsClient } from './threads.ts';
 export { AgentSuggestionsClient } from './agentSuggestions.ts';
 export { AgentRunsClient } from './agentRuns.ts';

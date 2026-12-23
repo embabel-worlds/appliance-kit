@@ -17,7 +17,7 @@ export { ToursClient } from "./tours.js";
 export { classifySource } from "./citations.js";
 export { CronClient } from "./cron.js";
 export { AgentsClient } from "./agents.js";
-export { RequestsClient } from "./requests.js";
+export { RequestsClient, askerOf, plainly } from "./requests.js";
 export { ThreadsClient } from "./threads.js";
 export { AgentSuggestionsClient } from "./agentSuggestions.js";
 export { AgentRunsClient } from "./agentRuns.js";

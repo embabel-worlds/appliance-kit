@@ -45,6 +45,7 @@ var EmbabelApplianceClient = (() => {
     WORLD_LIST_QUERIES: () => QUERIES,
     WORLD_REBUILDING: () => WORLD_REBUILDING,
     WorldLists: () => WorldLists,
+    askerOf: () => askerOf,
     basicAuth: () => basicAuth,
     categoriesQuery: () => categoriesQuery,
     classifySource: () => classifySource,
@@ -58,6 +59,7 @@ var EmbabelApplianceClient = (() => {
     isWorldRebuilding: () => isWorldRebuilding,
     newOperationId: () => newOperationId,
     ok: () => ok,
+    plainly: () => plainly,
     ranInBackground: () => ranInBackground,
     realmsQuery: () => realmsQuery,
     tagsQuery: () => tagsQuery,
@@ -1042,6 +1044,27 @@ var EmbabelApplianceClient = (() => {
   };
 
   // src/client/requests.ts
+  function displayName(slug) {
+    const words = slug.replace(/[-_]/g, " ").trim();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+  function askerOf(request, viewer = request.ownerId) {
+    if (request.pairedSender) return `A sender paired with ${request.pairedSender.realm}`;
+    if (request.raisedBy) {
+      if (request.raisedBy === viewer) return "You";
+      return request.raisedByName?.trim() || request.raisedBy;
+    }
+    return displayName(request.agent ?? request.routine);
+  }
+  var JOINED = "[" + ["Arabic", "Syriac", "Devanagari", "Bengali", "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada", "Malayalam", "Sinhala", "Khmer", "Myanmar"].map((script) => `\\p{scx=${script}}`).join("") + "]";
+  var EMOJI = "\\p{Extended_Pictographic}\\p{Emoji_Modifier}?\\uFE0F?";
+  var UNSEEN = new RegExp(
+    `${EMOJI}(?:\\u200D${EMOJI})*|[0-9#*]\\uFE0F\\u20E3|${JOINED}(?:[\\u200C\\u200D]${JOINED})+|\\r\\n|([\\p{Default_Ignorable_Code_Point}\\p{Zl}\\p{Zp}\\u2800\\uFFF9-\\uFFFB]|(?![\\t\\n])\\p{Cc})`,
+    "gu"
+  );
+  function plainly(text3) {
+    return text3.replace(UNSEEN, (kept, unseen) => unseen === void 0 ? kept : `[U+${unseen.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}]`);
+  }
   var REQUESTS = "/api/v1/requests";
   var RequestsClient = class {
     constructor(transport) {

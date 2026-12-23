@@ -2847,7 +2847,7 @@ describe('an approval request', () => {
       const el = await card(sent)
       assert.equal(el.querySelector('details'), null)
       const call = el.querySelector('section.request-call')
-      assert.equal(call.querySelector('p').textContent, 'From +61400000001 on inbox. It would call mail_send with:')
+      assert.equal(call.querySelector('p').textContent, 'From +61400000001 on inbox, calling mail_send with:')
       assert.deepEqual(rows(el), [
         ['to', 'ada@example.com'], ['body', 'Line one\nLine two'],
         ['copies', JSON.stringify([{ to: 'bob@example.com' }], null, 2)], ['subject', '""'],
@@ -2863,12 +2863,13 @@ describe('an approval request', () => {
       assert.equal(el.querySelector('.request-quote').textContent, 'pay[U+200B]pal')
     })
 
-    it('writes them out in the sentence, in the names, and where they pass for a space', async () => {
+    it('writes them out in the sentence and in the names', async () => {
       const el = await card({ ...sent, detail: 'Set a\u202Eb.', untrusted: ['mail: x\u200By'], args: JSON.stringify({ to: 'ada', 'to\u2800': 'evil', 'a\u034F\uFE00': 'x\u00A0y' }) })
       assert.equal(el.dataset.request, 'req_9')
       assert.equal(el.querySelector('.request-detail').textContent, 'Set a[U+202E]b.')
       assert.match(el.querySelector('.request-untrusted').textContent, /mail: x\[U\+200B\]y/)
-      assert.deepEqual(rows(el), [['to', 'ada'], ['to[U+2800]', 'evil'], ['a[U+034F][U+FE00]', 'x[U+00A0]y']])
+      assert.deepEqual(rows(el), [['to', 'ada'], ['to[U+2800]', 'evil'], ['a[U+034F][U+FE00]', 'x\u00A0y']])
+      assert.deepEqual(rows(await card({ ...sent, args: '{"to":"ada","to ":"evil","":1}' })), [['to', 'ada'], ['"to "', 'evil'], ['""', '1']], 'a name is told from one with spaces at its edge')
     })
 
     it('tells text from what it could be taken for', async () => {
@@ -2892,15 +2893,24 @@ describe('an approval request', () => {
       }
     })
 
-    it('leaves every other request as it was written', async () => {
-      assert.equal((await card({ ...held, detail: 'Set a\u200Bb.' })).querySelector('.request-detail').textContent, 'Set a\u200Bb.')
+    it('says so when the arguments are missing', async () => {
+      assert.equal((await card({ ...sent, args: undefined })).querySelector('.request-paired pre').textContent, '(missing)')
     })
 
-    it('folds the call away once it is decided', async () => {
-      const el = await card({ ...sent, status: 'REJECTED', decidedBy: 'rod', decidedAt: '2026-10-05T08:00:00Z', reason: 'No' })
-      assert.equal(el.querySelector('.request-paired'), null)
-      assert.match(el.querySelector('details.request-call').textContent, /This would call mail_send/)
+    it('keeps the sender and the exact call once it is decided, folded away', async () => {
+      const el = await card({ ...sent, args: '{"to":"evil\u202E@x","to":"ada@x"}', status: 'REJECTED', decidedBy: 'rod', decidedAt: '2026-10-05T08:00:00Z', reason: 'No' })
+      const call = el.querySelector('details.request-call > .request-paired')
+      assert.match(call.querySelector('p').textContent, /^From \+61400000001 on inbox, calling mail_send with:$/)
+      assert.equal(call.querySelector('pre').textContent, '{"to":"evil[U+202E]@x","to":"ada@x"}')
+      assert.equal(el.querySelectorAll('pre').length, 1)
     })
+  })
+
+  it('writes out what cannot be seen on any request, and draws no paired call on one nobody paired sent', async () => {
+    const { container } = await render(h(features.ApprovalsSurface, { services: services({ ...held, detail: 'Set a\u200Bb.' }) }))
+    assert.equal(container.querySelector('.request-detail').textContent, 'Set a[U+200B]b.')
+    assert.equal(container.querySelector('.request-paired'), null)
+    assert.match(container.querySelector('details.request-call').textContent, /This would call/)
   })
 
 })

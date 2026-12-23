@@ -7,7 +7,7 @@
  * load in either.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ApplianceClient = exports.HandlersClient = exports.toRealm = exports.experimentalQuery = exports.categoriesQuery = exports.tagsQuery = exports.realmsQuery = exports.ranInBackground = exports.RealmCatalog = exports.WORLD_LIST_QUERIES = exports.WorldLists = exports.AgentAccountsClient = exports.AgentReflectionClient = exports.AgentRunsClient = exports.AgentSuggestionsClient = exports.ThreadsClient = exports.RequestsClient = exports.AgentsClient = exports.CronClient = exports.classifySource = exports.ToursClient = exports.PreferenceSync = exports.ConsolePreferencesClient = exports.HintsClient = exports.followIngest = exports.DEFAULT_INGEST_STALLED_AFTER_MS = exports.DEFAULT_INGEST_POLL_MS = exports.newOperationId = exports.DocumentsClient = exports.DEFAULT_INGEST_TIMEOUT_MS = exports.isWorldRebuilding = exports.isBackgroundHandle = exports.goalViewsSupported = exports.WORLD_REBUILDING = exports.KgClient = exports.ok = exports.expect = exports.isOk = exports.createSseParser = exports.basicAuth = exports.HttpTransport = void 0;
+exports.ApplianceClient = exports.HandlersClient = exports.toRealm = exports.experimentalQuery = exports.categoriesQuery = exports.tagsQuery = exports.realmsQuery = exports.ranInBackground = exports.RealmCatalog = exports.WORLD_LIST_QUERIES = exports.WorldLists = exports.AgentAccountsClient = exports.AgentReflectionClient = exports.AgentRunsClient = exports.AgentSuggestionsClient = exports.ThreadsClient = exports.plainly = exports.askerOf = exports.RequestsClient = exports.AgentsClient = exports.CronClient = exports.classifySource = exports.ToursClient = exports.PreferenceSync = exports.ConsolePreferencesClient = exports.HintsClient = exports.followIngest = exports.DEFAULT_INGEST_STALLED_AFTER_MS = exports.DEFAULT_INGEST_POLL_MS = exports.newOperationId = exports.DocumentsClient = exports.DEFAULT_INGEST_TIMEOUT_MS = exports.isWorldRebuilding = exports.isBackgroundHandle = exports.goalViewsSupported = exports.WORLD_REBUILDING = exports.KgClient = exports.ok = exports.expect = exports.isOk = exports.createSseParser = exports.basicAuth = exports.HttpTransport = void 0;
 var transport_ts_1 = require("./transport.js");
 Object.defineProperty(exports, "HttpTransport", { enumerable: true, get: function () { return transport_ts_1.HttpTransport; } });
 Object.defineProperty(exports, "basicAuth", { enumerable: true, get: function () { return transport_ts_1.basicAuth; } });
@@ -46,6 +46,8 @@ var agents_ts_1 = require("./agents.js");
 Object.defineProperty(exports, "AgentsClient", { enumerable: true, get: function () { return agents_ts_1.AgentsClient; } });
 var requests_ts_1 = require("./requests.js");
 Object.defineProperty(exports, "RequestsClient", { enumerable: true, get: function () { return requests_ts_1.RequestsClient; } });
+Object.defineProperty(exports, "askerOf", { enumerable: true, get: function () { return requests_ts_1.askerOf; } });
+Object.defineProperty(exports, "plainly", { enumerable: true, get: function () { return requests_ts_1.plainly; } });
 var threads_ts_1 = require("./threads.js");
 Object.defineProperty(exports, "ThreadsClient", { enumerable: true, get: function () { return threads_ts_1.ThreadsClient; } });
 var agentSuggestions_ts_1 = require("./agentSuggestions.js");

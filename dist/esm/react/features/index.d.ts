@@ -9,7 +9,7 @@ export { CodingAgentsSurface } from './coding-agents/CodingAgentsSurface.tsx';
 export { ApiKeysSurface } from './api-keys/ApiKeysSurface.tsx';
 export { AgentsSurface, StagePill, firingOf } from './agents/AgentsSurface.tsx';
 export { presentationOf, canTalkNow, unavailableBecause, type AgentPresentation } from './agents/presentation.ts';
-export { ApprovalsSurface, RequestStatusPill } from './approvals/ApprovalsSurface.tsx';
+export { ApprovalsSurface, PairedCall, RequestStatusPill } from './approvals/ApprovalsSurface.tsx';
 export { Prose, type ProseProps } from './prose/Prose.tsx';
 export { ThreadsSurface } from './threads/ThreadsSurface.tsx';
 export { MentionMenu, type MentionableAgent } from './threads/MentionMenu.tsx';

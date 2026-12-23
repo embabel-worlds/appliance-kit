@@ -64,6 +64,21 @@ export interface AgentRequest {
      */
     untrusted?: string[];
 }
+/** An agent or routine name as a person reads it: `chase-failed-payment` is "Chase failed payment". */
+export declare function displayName(slug: string): string;
+/**
+ * Who asked, as the card's reader sees it. A person's own held call is theirs: "You" to the person who
+ * made it — today the only one shown it, as the request's owner — and their name to anyone else, as
+ * the appliance words its notification. Otherwise the agent, else the routine. A person's request
+ * carries the appliance's placeholder routine, which names nobody, so it is never the fallback there; nor is it
+ * for a paired sender's, who is named by the realm they are paired with.
+ */
+export declare function askerOf(request: AgentRequest, viewer?: string): string;
+/**
+ * [text] with each character written out that draws nothing or turns the text around, so it cannot read as other than
+ * what it is: a right-to-left override reads `[U+202E]`. Letters that run right to left are left as they are written.
+ */
+export declare function plainly(text: string): string;
 export declare class RequestsClient {
     private readonly transport;
     constructor(transport: Transport);

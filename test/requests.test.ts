@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { RequestsClient } from '../src/client/requests.ts'
+import { RequestsClient, askerOf, plainly } from '../src/client/requests.ts'
+import type { AgentRequest } from '../src/client/requests.ts'
 import { failure, ok, type Outcome } from '../src/client/outcome.ts'
 import type { RequestSpec, Transport } from '../src/client/transport.ts'
 
@@ -42,4 +43,30 @@ describe('RequestsClient', () => {
     assert.equal(result.ok, false)
     assert.equal(!result.ok && result.message, 'this request is expired')
   })
+})
+
+describe('plainly', () => {
+  it('writes out what draws nothing or turns the text around', () => {
+    for (const [text, shown] of [
+      ['invoice\u202Efdp.exe', 'invoice[U+202E]fdp.exe'],
+      ['pay\u200Bpal, pay\u200Cpal, pay\u200Dpal', 'pay[U+200B]pal, pay[U+200C]pal, pay[U+200D]pal'],
+      ['a\uFE0Fb 1\uFE0F2', 'a[U+FE0F]b 1[U+FE0F]2'],
+      ['x\u{E0041}\u3164\u2800\u2028\u0007\ry', 'x[U+E0041][U+3164][U+2800][U+2028][U+0007][U+000D]y'],
+      ['\u200Fשלום', '[U+200F]שלום'],
+      ['❤\uFE0F\u200D', '❤\uFE0F[U+200D]'],
+    ] as const) assert.equal(plainly(text), shown)
+  })
+
+  it('leaves ordinary writing as it is, in any script', () => {
+    for (const text of [
+      '❤\uFE0F 👍🏽 👩\u200D👩\u200D👧 🏳\uFE0F\u200D🌈 1\uFE0F\u20E3 ✌🏽', 'می\u200Cخواهم', 'क्\u200Dष र्\u200Dय', 'שלום 100 200', 'مرحبا', '日本語',
+      '10\u00A0000 €', 'naïve résumé', 'one\r\ntwo\n\tthree',
+    ]) assert.equal(plainly(text), text)
+  })
+})
+
+it('names a paired sender as who asked, whichever agent or routine the request also carries', () => {
+  const asked = { ownerId: 'rod', routine: '(unnamed routine)', agent: 'chaser' } as AgentRequest
+  assert.equal(askerOf(asked), 'Chaser')
+  assert.equal(askerOf({ ...asked, pairedSender: { installationId: 'i', realm: 'whatsapp-desk', consumer: 'inbox', thread: '1' } }), 'A sender paired with whatsapp-desk')
 })

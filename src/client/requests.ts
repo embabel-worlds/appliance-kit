@@ -78,6 +78,46 @@ export interface AgentRequest {
   untrusted?: string[]
 }
 
+/** An agent or routine name as a person reads it: `chase-failed-payment` is "Chase failed payment". */
+export function displayName(slug: string): string {
+  const words = slug.replace(/[-_]/g, ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/**
+ * Who asked, as the card's reader sees it. A person's own held call is theirs: "You" to the person who
+ * made it — today the only one shown it, as the request's owner — and their name to anyone else, as
+ * the appliance words its notification. Otherwise the agent, else the routine. A person's request
+ * carries the appliance's placeholder routine, which names nobody, so it is never the fallback there; nor is it
+ * for a paired sender's, who is named by the realm they are paired with.
+ */
+export function askerOf(request: AgentRequest, viewer: string = request.ownerId): string {
+  if (request.pairedSender) return `A sender paired with ${request.pairedSender.realm}`
+  if (request.raisedBy) {
+    if (request.raisedBy === viewer) return 'You'
+    return request.raisedByName?.trim() || request.raisedBy
+  }
+  return displayName(request.agent ?? request.routine)
+}
+
+/* Scripts whose words need joiners inside them. */
+const JOINED = '[' + ['Arabic', 'Syriac', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Khmer', 'Myanmar']
+  .map((script) => `\\p{scx=${script}}`).join('') + ']'
+const EMOJI = '\\p{Extended_Pictographic}\\p{Emoji_Modifier}?\\uFE0F?'
+/* First what is kept because its unseen characters are part of how it is written: an emoji, a keycap, a joined word, a line's end. */
+const UNSEEN = new RegExp(
+  `${EMOJI}(?:\\u200D${EMOJI})*|[0-9#*]\\uFE0F\\u20E3|${JOINED}(?:[\\u200C\\u200D]${JOINED})+|\\r\\n|`
+  + '([\\p{Default_Ignorable_Code_Point}\\p{Zl}\\p{Zp}\\u2800\\uFFF9-\\uFFFB]|(?![\\t\\n])\\p{Cc})', 'gu')
+
+/**
+ * [text] with each character written out that draws nothing or turns the text around, so it cannot read as other than
+ * what it is: a right-to-left override reads `[U+202E]`. Letters that run right to left are left as they are written.
+ */
+export function plainly(text: string): string {
+  return text.replace(UNSEEN, (kept: string, unseen?: string) =>
+    unseen === undefined ? kept : `[U+${unseen.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`)
+}
+
 interface DecisionResponse {
   request: AgentRequest | null
   refused: string | null

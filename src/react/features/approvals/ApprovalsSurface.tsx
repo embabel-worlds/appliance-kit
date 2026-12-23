@@ -7,7 +7,8 @@
  * its raw arguments are folded under technical details, there to check, never to read first.
  *
  * A call a PAIRED SENDER's message led to is the exception: somebody else's words chose what it carries, so while it
- * waits, the tool and every argument stand open above the buttons, and the card names the sender.
+ * waits, the tool and every argument stand open above the buttons, and the card names the sender. Decided, the same call
+ * is folded as any other's.
  *
  * Approving calls the verb as the person who approves. Rejecting needs a reason — the appliance
  * refuses one without — so the box for it is part of the reject control, not an afterthought.
@@ -16,7 +17,8 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import type { AgentRequest, PairedAsker, RequestStatus } from '../../../client/requests.ts'
+import { askerOf, plainly } from '../../../client/requests.ts'
+import type { AgentRequest, RequestStatus } from '../../../client/requests.ts'
 import type { ApprovalsSurfaceProps } from '../contracts.ts'
 import { Status, StudioPanel, failureMessage } from '../studio/chrome.tsx'
 
@@ -42,28 +44,6 @@ function when(iso: string | null): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString()
 }
 
-/** An agent or routine name as a person reads it: `chase-failed-payment` is "Chase failed payment". */
-export function displayName(slug: string): string {
-  const words = slug.replace(/[-_]/g, ' ').trim()
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-/**
- * Who asked, as the card's reader sees it. A person's own held call is theirs: "You" to the person who
- * made it — today the only one shown it, as the request's owner — and their name to anyone else, as
- * the appliance words its notification. Otherwise the agent, else the routine. A person's request
- * carries the appliance's placeholder routine, which names nobody, so it is never the fallback there; nor is it
- * for a paired sender's, who is named by the realm they are paired with.
- */
-export function askerOf(request: AgentRequest, viewer: string = request.ownerId): string {
-  if (request.pairedSender) return `A sender paired with ${request.pairedSender.realm}`
-  if (request.raisedBy) {
-    if (request.raisedBy === viewer) return 'You'
-    return request.raisedByName?.trim() || request.raisedBy
-  }
-  return displayName(request.agent ?? request.routine)
-}
-
 /** The verb's arguments, indented if they are JSON, as they were if not. */
 function pretty(args: string): string {
   try {
@@ -71,14 +51,6 @@ function pretty(args: string): string {
   } catch {
     return args
   }
-}
-
-/* Characters that draw nothing, pass for a plain space or turn the text around, so words can read as other than what is sent. */
-const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Zl}\p{Zp}\u2800]|(?! )\p{Zs}|(?![\t\n])\p{Cc}/gu
-
-/** [text] with each such character written out: a right-to-left override reads `[U+202E]`. */
-function plainly(text: string): string {
-  return text.replace(UNSEEN, (c) => `[U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`)
 }
 
 /** A string as it is, in quotes when it could be taken for something else: a number, `true`, nothing, or its own spaces. */
@@ -97,26 +69,31 @@ function valueText(value: unknown): string {
  * The verb's arguments as rows of name and value, whole; null when rows would not say exactly what is sent, so the text
  * itself must be shown: they are not a JSON object, or reading them drops a repeated name or respells a number.
  */
-export function argumentRows(args: string): Array<[string, string]> | null {
-  let sent: unknown
+function argumentRows(args: string): Array<[string, string]> | null {
   try {
-    sent = JSON.parse(args)
+    const sent: unknown = JSON.parse(args)
+    if (sent === null || typeof sent !== 'object' || Array.isArray(sent)) return null
+    const withoutLayout = args.replace(/("(?:\\.|[^"\\])*")|\s+/g, '$1')
+    if (JSON.stringify(sent) !== withoutLayout) return null
+    return Object.entries(sent).map(([name, value]) => [plainly(name === name.trim() && name ? name : JSON.stringify(name)), plainly(valueText(value))])
   } catch {
     return null
   }
-  if (sent === null || typeof sent !== 'object' || Array.isArray(sent)) return null
-  const withoutLayout = args.replace(/("(?:\\.|[^"\\])*")|\s+/g, '$1')
-  if (JSON.stringify(sent) !== withoutLayout) return null
-  return Object.entries(sent).map(([name, value]) => [plainly(name), plainly(valueText(value))])
 }
 
-/* What a paired sender's waiting call would do, open: the class keeps it where a host looks for the call. */
-function PairedCall({ request, sender }: { request: AgentRequest; sender: PairedAsker }) {
-  const rows = request.args.trim() ? argumentRows(request.args) : []
+/**
+ * The call a paired sender's message led to, whole: the sender's thread, the tool, and every argument as it is sent.
+ * Nothing for any other request. A surface that shows such a request in its own way draws the call with this.
+ */
+export function PairedCall({ request }: { request: AgentRequest }) {
+  const sender = request.pairedSender
+  if (!sender) return null
+  const args = request.args ?? '(missing)'
+  const rows = args.trim() ? argumentRows(args) : []
   return (
-    <section className="request-call request-paired" aria-label="What it would send">
-      <p>From <code>{plainly(sender.thread)}</code> on {sender.consumer}. It would call <code>{request.verb}</code> {rows?.length === 0 ? 'with nothing.' : 'with:'}</p>
-      {rows === null ? <pre>{plainly(request.args)}</pre> : rows.length > 0 && (
+    <section className="request-call request-paired" aria-label="What it sends">
+      <p>From <code>{plainly(sender.thread)}</code> on {sender.consumer}, calling <code>{request.verb}</code> {rows?.length === 0 ? 'with nothing.' : 'with:'}</p>
+      {rows === null ? <pre>{plainly(args)}</pre> : rows.length > 0 && (
         <table>
           <tbody>
             {rows.map(([name, value], i) => <tr key={i}><th scope="row">{name}</th><td>{value}</td></tr>)}
@@ -242,9 +219,7 @@ function RequestCard({
   }
 
   const person = Boolean(request.raisedBy)
-  const paired = request.pairedSender ?? null
-  /* What a paired sender's words may have reached is drawn with nothing unseen in it. */
-  const words = paired ? plainly : (text: string) => text
+  const paired = Boolean(request.pairedSender)
   const asker = askerOf(request)
   /*
    * A second person is what the rule asks for, but the appliance lets the person who asked approve
@@ -271,11 +246,11 @@ function RequestCard({
         </span>
         <RequestStatusPill status={request.status} />
       </header>
-      <p className="request-detail">{words(request.detail)}</p>
-      {request.quote && <blockquote className="request-quote">{words(request.quote)}</blockquote>}
+      <p className="request-detail">{plainly(request.detail)}</p>
+      {request.quote && <blockquote className="request-quote">{plainly(request.quote)}</blockquote>}
       {request.untrusted && request.untrusted.length > 0 && (
         <p className="request-untrusted">
-          Drafted after reading text from outside the business ({words(request.untrusted.join('; '))}). Such text can
+          Drafted after reading text from outside the business ({plainly(request.untrusted.join('; '))}). Such text can
           carry instructions meant for whoever reads it: read the draft with that in mind.
         </p>
       )}
@@ -288,20 +263,24 @@ function RequestCard({
             </thead>
             <tbody>
               {request.evidence.map((row, i) => (
-                <tr key={i}>{columns.map((c) => <td key={c}>{String(row[c] ?? '')}</td>)}</tr>
+                <tr key={i}>{columns.map((c) => <td key={c}>{plainly(String(row[c] ?? ''))}</td>)}</tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
 
-      {open && paired ? <PairedCall request={request} sender={paired} /> : (
+      {open && paired ? <PairedCall request={request} /> : (
         <details className="request-call">
           <summary>Technical details</summary>
-          <p className="hint">
-            {person || paired ? 'This' : <>Routine <code>{request.routine}</code></>} would call <code>{request.verb}</code> with:
-          </p>
-          <pre>{pretty(request.args)}</pre>
+          {paired ? <PairedCall request={request} /> : (
+            <>
+              <p className="hint">
+                {person ? 'This' : <>Routine <code>{request.routine}</code></>} would call <code>{request.verb}</code> with:
+              </p>
+              <pre>{pretty(request.args)}</pre>
+            </>
+          )}
         </details>
       )}
 
@@ -319,7 +298,7 @@ function RequestCard({
         )}
       </p>
       {request.reason && <p className="request-reason">Why not: {request.reason}</p>}
-      {request.status === 'FAILED' && request.result && <Status tone="error">{request.result}</Status>}
+      {request.status === 'FAILED' && request.result && <Status tone="error">{plainly(request.result)}</Status>}
 
       {refusal && <Status tone="error">{refusal}</Status>}
       {open && secondPerson && (
