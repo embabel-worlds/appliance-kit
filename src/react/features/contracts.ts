@@ -467,9 +467,13 @@ export interface QueryStudioSectionsParts {
   /** Shows a section, scrolling it into view. Schema is ignored while not `compact`. */
   select(id: QueryStudioSectionId): void
   /**
-   * Counts the times the kit has asked for focus on the control for `current`: 0 until then. It
-   * rises when an insert from the Schema section returns to Query, so focus does not stay on the
-   * rail that has just been hidden. A host focuses its control for `current` when it changes.
+   * Counts the times the kit has asked for focus on the control for `current`. It starts at 0 with
+   * each mount of the surface, and rises by one when an insert from the Schema section returns to
+   * Query, in the same draw that makes `current` Query, so focus does not stay on the rail that has
+   * just been hidden. A host focuses its control for `current` when the count rises past the value
+   * its controls were first drawn with, never on that first value: a request made before they
+   * were drawn is not theirs to answer. This function is called while the surface renders, so the
+   * effect that answers belongs in a component it returns, as the kit's own buttons do.
    */
   focusRequest: number
 }

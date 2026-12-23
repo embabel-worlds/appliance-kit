@@ -142,7 +142,7 @@ bar, `.studiotabs`. A host that draws tabs with its own controls, such as desk's
 | `current` | the section shown: `query`, `results`, `session` or `schema` |
 | `compact` | whether the window is compact, and so whether `sections` ends with Schema |
 | `select(id)` | shows a section and scrolls it into view |
-| `focusRequest` | rises when the kit asks for focus on the control for `current`: after an insert from Schema returns to Query |
+| `focusRequest` | a count, 0 with each mount of the surface. It rises by one when an insert from Schema returns to Query, in the same draw that makes `current` Query. When it rises past the value your tabs were first drawn with, focus your control for `current`; never on that first value. |
 
 The kit still decides which section is shown and follows scrolling. Compact is the host's
 posture: its stylesheet sets `--query-compact: 1` on `.kit-feature-query` (the kit's own never
@@ -163,6 +163,10 @@ import { Tabs } from '@liberation-data/desk/react'
   )}
 />
 ```
+
+`renderSections` is called while the surface renders, so it holds no hooks of its own. To answer
+`focusRequest`, return a component that keeps the value it was first drawn with and focuses the tab
+for `current` in an effect when the count rises past it, as the kit's own buttons do.
 
 ## Commands
 

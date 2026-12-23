@@ -392,6 +392,50 @@ describe('the public browser feature entry point', () => {
     assert.equal(document.activeElement, elsewhere, 'an old request is not answered again')
   })
 
+  it('starts the focus request at 0 again when the whole surface is mounted afresh, and takes no focus for it', async () => {
+    const tabs = hostTabs()
+    const props = sectionsStudio()
+    const { container, root } = await render(h(features.QueryStudioSurface, { ...props, key: 'first', renderSections: tabs.renderSections }))
+    await posture(container, true)
+    await act(async () => tabs.last().select('schema'))
+    await act(async () => container.querySelector('.studio-side .schemarow > .btn').click())
+    await frames()
+    assert.equal(tabs.last().focusRequest, 1)
+    const elsewhere = document.createElement('input')
+    document.body.append(elsewhere)
+    elsewhere.focus()
+    const handedBefore = tabs.handed.length
+    await act(async () => root.render(h(features.QueryStudioSurface, { ...props, key: 'second', renderSections: tabs.renderSections })))
+    await frames()
+    assert.equal(tabs.handed[handedBefore].focusRequest, 0, 'a fresh surface starts its count at 0')
+    assert.equal(tabs.last().current, 'query')
+    await act(async () => root.render(h(features.QueryStudioSurface, { ...props, key: 'third' })))
+    await frames()
+    assert.ok(container.querySelector('.studiotabs > [data-studio-pane="query"]'))
+    assert.equal(document.activeElement, elsewhere)
+  })
+
+  it('keeps compact, the open rail and the focus request to each of two surfaces on one page', async () => {
+    const first = hostTabs()
+    const second = hostTabs()
+    const { container } = await render(h('div', null,
+      h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: first.renderSections }),
+      h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: second.renderSections })))
+    /* The second: the schema goes to the surface mounted last, as it did before sections. */
+    const [one, two] = container.querySelectorAll('.kit-feature-query')
+    two.style.setProperty('--query-compact', '1')
+    await act(async () => resize(two, 400))
+    assert.equal(second.last().compact, true)
+    assert.equal(first.last().compact, false)
+    await act(async () => second.last().select('schema'))
+    assert.equal(two.dataset.schemaOpen, 'true')
+    assert.equal(one.hasAttribute('data-schema-open'), false)
+    await act(async () => two.querySelector('.studio-side .schemarow > .btn').click())
+    await frames()
+    assert.equal(second.last().focusRequest, 1)
+    assert.equal(first.last().focusRequest, 0)
+  })
+
   it('reads compact from the host stylesheet on the first render, before any resize', async () => {
     const tabs = hostTabs()
     const sheet = document.createElement('style')

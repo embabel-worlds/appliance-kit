@@ -35,7 +35,10 @@ the host draws them, in the kit's `.studiotabs` bar, from `QueryStudioSectionsPa
 - `compact`: Schema is in `sections` only while the host's stylesheet sets `--query-compact: 1`
   on `.kit-feature-query`. The surface carries `data-schema-open` while Schema is current.
 - `select(id)`: shows a section. The kit keeps deciding what is shown and follows scrolling.
-- `focusRequest`: rises after an insert from Schema returns to Query; focus the tab for `current`.
+- `focusRequest`: a count, 0 with each mount of the surface; it rises by one when an insert from
+  Schema returns to Query, in the draw that makes `current` Query. Focus the tab for `current` when
+  it rises past the value your tabs were first drawn with, never on that first value, from an
+  effect in a component `renderSections` returns (it is called during render: no hooks in it).
 
 Never hide the kit's buttons and mirror them: pass `renderSections`.
 
