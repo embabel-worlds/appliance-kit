@@ -50,7 +50,10 @@ import {
 } from '../../../vc/index.ts'
 import * as Vc from '../../../vc/index.ts'
 import { CYPHER_KEYWORDS, createCypherHint, createDefinitionTooltip, definitionTitle, formatDuration } from '../../../studio-kit/index.ts'
-import type { KgFill, QueryHistoryEntry, QueryStudioSurfaceProps, QueryStudioServices } from '../contracts.ts'
+import type {
+  KgFill, QueryHistoryEntry, QueryStudioSection, QueryStudioSectionId, QueryStudioSectionsParts, QueryStudioSurfaceProps,
+  QueryStudioServices,
+} from '../contracts.ts'
 import { CodeMirror, useEditor } from '../studio/editor.ts'
 import { useRunProgress } from '../studio/progress.ts'
 import { CopyButton, REBUILDING_FALLBACK, RowTable, Status, StudioPanel, type Tone, failureMessage, isAbsent } from '../studio/chrome.tsx'
@@ -118,15 +121,33 @@ async function inFlightRunId(services: QueryStudioServices, cypher: string | nul
  *   changing value lands again; null never clobbers what is already in the editor.
  * @param initialCypher a starter landed once into an empty editor; unlike a handoff it never replays.
  */
-export function QueryStudioSurface({ services, host, handedOver, initialCypher, handoffRevision, onCypherChange }: QueryStudioSurfaceProps) {
+export function QueryStudioSurface({ services, host, handedOver, initialCypher, handoffRevision, onCypherChange, renderSections }: QueryStudioSurfaceProps) {
   return (
     <QueryRuntimeProvider services={services} host={host}>
-      <QueryStudioBody handedOver={handedOver} initialCypher={initialCypher} handoffRevision={handoffRevision} onCypherChange={onCypherChange} />
+      <QueryStudioBody handedOver={handedOver} initialCypher={initialCypher} handoffRevision={handoffRevision} onCypherChange={onCypherChange}
+                       renderSections={renderSections} />
     </QueryRuntimeProvider>
   )
 }
 
-function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherChange }: Pick<QueryStudioSurfaceProps, 'handedOver' | 'initialCypher' | 'handoffRevision' | 'onCypherChange'>) {
+/** The kit's own section controls: one button per section, the current one lit. */
+function StudioSections({ sections, current, select, focusRequest }: QueryStudioSectionsParts) {
+  const buttons = useRef<Partial<Record<QueryStudioSectionId, HTMLButtonElement>>>({})
+  useEffect(() => {
+    if (focusRequest > 0) buttons.current[current]?.focus({ preventScroll: true })
+  }, [focusRequest])
+  return sections.map((section) => (
+    <button key={section.id} data-studio-pane={section.id} aria-current={current === section.id ? 'page' : undefined}
+            className={`studiotab${current === section.id ? ' is-on' : ''}`} onClick={() => select(section.id)}
+            ref={(node) => { buttons.current[section.id] = node ?? undefined }}>
+      {section.live ? `${section.label} ●` : section.label}
+    </button>
+  ))
+}
+
+const studioSections = (parts: QueryStudioSectionsParts): React.ReactNode => <StudioSections {...parts} />
+
+function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherChange, renderSections = studioSections }: Pick<QueryStudioSurfaceProps, 'handedOver' | 'initialCypher' | 'handoffRevision' | 'onCypherChange' | 'renderSections'>) {
   const { services, host } = useQueryRuntime()
   const reportCypher = useRef(onCypherChange)
   reportCypher.current = onCypherChange
@@ -161,6 +182,17 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
   const [result, setResult] = useState<KgQueryResult | null>(null)
   const [view, setView] = useState<ResultView>('table')
   const [pane, setPane] = useState<Pane>('query')
+  /*
+   * THE SCHEMA SECTION. In a compact window the rail is not beside the work column, so it is offered
+   * as a section of its own, shown in the column's place. Compact is the host's posture: its
+   * stylesheet sets `--query-compact: 1` on the surface, by the same rule that lays it out compact.
+   * Leaving compact closes the rail, so it does not reopen by surprise later.
+   */
+  const [compact, setCompact] = useState(false)
+  const [schemaOpen, setSchemaOpen] = useState(false)
+  const schemaShown = compact && schemaOpen
+  const [focusRequest, setFocusRequest] = useState(0)
+  const studioRef = useRef<HTMLDivElement>(null)
   const [editorExpanded, setEditorExpanded] = useState(false)
   const [ran, setRan] = useState(false)
   const [running, setRunning] = useState(false)
@@ -653,6 +685,41 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     requestAnimationFrame(() => { pendingPaneScroll.current = false })
   }
 
+  useLayoutEffect(() => {
+    const studio = studioRef.current
+    if (!studio) return
+    const read = () => {
+      const now = studio.ownerDocument.defaultView?.getComputedStyle(studio).getPropertyValue('--query-compact').trim() === '1'
+      setCompact(now)
+      if (!now) setSchemaOpen(false)
+    }
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+    observer.observe(studio)
+    return () => observer.disconnect()
+  }, [])
+
+  function selectSection(section: QueryStudioSectionId): void {
+    if (section === 'schema') {
+      if (compact) setSchemaOpen(true)
+      return
+    }
+    setSchemaOpen(false)
+    showPane(section)
+  }
+
+  /* Inserting from the rail while it stands in the work column's place changes the query, so the
+   * rail closes and Query is shown, whichever section Schema was opened from, with focus on its
+   * control rather than on the rail just hidden. Beside the work column the rail stays put. */
+  function insertFromRail(cypher: string): void {
+    land(cypher)
+    if (!schemaShown) return
+    setSchemaOpen(false)
+    showPane('query')
+    setFocusRequest((count) => count + 1)
+  }
+
   function showPane(nextPane: Pane): void {
     const alreadyActive = pane === nextPane
     pendingPaneScroll.current = true
@@ -697,30 +764,32 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     }
   }, [pane])
 
+  const sections: QueryStudioSection[] = [
+    { id: 'query', label: 'Query', live: false },
+    { id: 'results', label: 'Results', live: progress.live },
+    { id: 'session', label: 'Interactive', live: false },
+    ...(compact ? [{ id: 'schema' as const, label: 'Schema', live: false }] : []),
+  ]
+
   const columns = rowColumns(rows)
   const graph = useMemo(() => rowGraph(rows), [rows])
   const views: ResultView[] = graph.nodes.length > 0 ? ['table', 'graph', 'raw', 'stats', 'trace'] : ['table', 'raw', 'stats', 'trace']
 
   return (
-    <div className="kit-feature kit-feature-query studio">
+    <div className="kit-feature kit-feature-query studio" ref={studioRef} data-schema-open={schemaShown || undefined}>
       {/* Me's distribution, panel for panel: the rail is what FEEDS a query — controls, saved
           views, the schema, what you ran before. Ask, the editor and the results are the work
           itself and share the wide column. */}
       <div className="studio-side">
-        <SchemaPanel schema={schema} error={schemaError} onInsert={land} onReload={() => void loadSchema()} />
-        <ScopesPanel version={scopesVersion} onInsert={land} />
+        <SchemaPanel schema={schema} error={schemaError} onInsert={insertFromRail} onReload={() => void loadSchema()} />
+        <ScopesPanel version={scopesVersion} onInsert={insertFromRail} />
         <FillsPanel version={fillsVersion} onRefused={setFillsRefused} />
       </div>
 
       {/* Same as Views: the work column is the scroller. Tabs jump to Query / Results / Interactive. */}
       <div className="studio-tabbed">
         <nav className="studiotabs" aria-label="Query Studio sections" ref={paneNavRef}>
-          {(['query', 'results', 'session'] as Pane[]).map((p) => (
-            <button key={p} data-studio-pane={p} aria-current={pane === p ? 'page' : undefined}
-                    className={`studiotab${pane === p ? ' is-on' : ''}`} onClick={() => showPane(p)}>
-              {p === 'query' ? 'Query' : p === 'session' ? 'Interactive' : progress.live ? 'Results ●' : 'Results'}
-            </button>
-          ))}
+          {renderSections({ sections, current: schemaShown ? 'schema' : pane, compact, select: selectSection, focusRequest })}
         </nav>
 
       <div className="studio-sections" ref={sectionsRef}>

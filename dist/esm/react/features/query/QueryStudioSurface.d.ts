@@ -5,7 +5,7 @@ import type { QueryStudioSurfaceProps } from '../contracts.ts';
  *   changing value lands again; null never clobbers what is already in the editor.
  * @param initialCypher a starter landed once into an empty editor; unlike a handoff it never replays.
  */
-export declare function QueryStudioSurface({ services, host, handedOver, initialCypher, handoffRevision, onCypherChange }: QueryStudioSurfaceProps): React.JSX.Element;
+export declare function QueryStudioSurface({ services, host, handedOver, initialCypher, handoffRevision, onCypherChange, renderSections }: QueryStudioSurfaceProps): React.JSX.Element;
 /**
  * Save the query in the editor as a named view. Writing one belongs HERE, next to the thing being
  * written; browsing and running them is the Views tab.

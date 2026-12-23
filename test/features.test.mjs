@@ -200,6 +200,165 @@ describe('the public browser feature entry point', () => {
   })
 
   /*
+   * THE SECTIONS SLOT (#75). A host that draws its tabs with its own controls is handed the
+   * sections, the current one and a way to select one; the kit still decides what is shown.
+   */
+  function sectionsStudio() {
+    const services = {
+      kg: {
+        runs: async () => ok([]),
+        schema: async () => ok({ labels: [{ label: 'Person', properties: [] }], relationships: [] }),
+        scopes: async () => ok({ scopes: [] }), validate: async () => ok({ ok: true, violations: [] }),
+        execute: () => new Promise(() => {}), kill: async () => ok({ killed: true }),
+      },
+      fills: { list: async () => ok([]) }, subscribeProgress() {},
+    }
+    const host = { history: { read: () => [], write() {} }, interactive: { session: { read: () => null, write() {} } } }
+    return { services, host, handedOver: 'RETURN 1' }
+  }
+  const frames = (count = 2) => act(async () => {
+    for (let i = 0; i < count; i += 1) await nextFrame()
+  })
+  async function posture(container, compact) {
+    const studio = container.querySelector('.kit-feature-query')
+    if (compact) studio.style.setProperty('--query-compact', '1')
+    else studio.style.removeProperty('--query-compact')
+    await act(async () => resize(studio, compact ? 400 : 1200))
+  }
+  /* A host's own tabs, recording every set of parts it was handed. */
+  function hostTabs() {
+    const handed = []
+    const renderSections = (parts) => {
+      handed.push(parts)
+      return h('div', { className: 'host-tabs', role: 'tablist' }, parts.sections.map((section) => h('button', {
+        key: section.id, role: 'tab', className: 'host-tab', 'data-value': section.id,
+        'aria-selected': parts.current === section.id, onClick: () => parts.select(section.id),
+      }, section.id === 'query' ? 'Editor' : section.label)))
+    }
+    return { handed, renderSections, last: () => handed.at(-1) }
+  }
+
+  it('draws its own section buttons, as before, when the host draws none', async () => {
+    const { container } = await render(h(features.QueryStudioSurface, sectionsStudio()))
+    const nav = container.querySelector('nav.studiotabs')
+    assert.equal(nav.getAttribute('aria-label'), 'Query Studio sections')
+    assert.equal(nav.innerHTML,
+      '<button data-studio-pane="query" aria-current="page" class="studiotab is-on">Query</button>'
+      + '<button data-studio-pane="results" class="studiotab">Results</button>'
+      + '<button data-studio-pane="session" class="studiotab">Interactive</button>')
+    assert.equal(container.querySelector('.kit-feature-query').hasAttribute('data-schema-open'), false)
+    const cm = container.querySelector('.CodeMirror').CodeMirror
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 750)) })
+    await act(async () => button(container, 'Run (').click())
+    assert.equal(nav.querySelector('[data-studio-pane="results"]').textContent, 'Results ●')
+    assert.equal(nav.querySelector('[data-studio-pane="results"]').getAttribute('aria-current'), 'page')
+    assert.equal(cm.getValue(), 'RETURN 1')
+  })
+
+  it('hands a host render the sections, their labels, the live marker, the compact flag and the current one', async () => {
+    const tabs = hostTabs()
+    const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: tabs.renderSections }))
+    const nav = container.querySelector('nav.studiotabs')
+    assert.equal(nav.querySelector('.studiotab'), null, 'the kit draws no buttons of its own')
+    assert.deepEqual([...nav.querySelectorAll('.host-tab')].map((tab) => tab.textContent), ['Editor', 'Results', 'Interactive'])
+    assert.deepEqual(tabs.last().sections, [
+      { id: 'query', label: 'Query', live: false },
+      { id: 'results', label: 'Results', live: false },
+      { id: 'session', label: 'Interactive', live: false },
+    ])
+    assert.equal(tabs.last().current, 'query')
+    assert.equal(tabs.last().compact, false)
+    assert.equal(tabs.last().focusRequest, 0)
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 750)) })
+    await act(async () => button(container, 'Run (').click())
+    assert.equal(tabs.last().sections.find((section) => section.id === 'results').live, true)
+    assert.equal(tabs.last().current, 'results', 'a run shows its results')
+    await posture(container, true)
+    assert.equal(tabs.last().compact, true)
+    assert.deepEqual(tabs.last().sections.map((section) => section.id), ['query', 'results', 'session', 'schema'])
+    assert.equal(tabs.last().sections.at(-1).label, 'Schema')
+  })
+
+  it('shows the section a host selects, and follows scrolling as its own buttons do', async () => {
+    const tabs = hostTabs()
+    const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: tabs.renderSections }))
+    const sections = [...container.querySelectorAll('.studio-pane')]
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    const reveals = []
+    HTMLElement.prototype.scrollIntoView = function (options) { reveals.push([this.dataset.studioPane, options]) }
+    try {
+      await act(async () => tabs.last().select('session'))
+      await frames()
+      assert.equal(tabs.last().current, 'session')
+      assert.equal(container.querySelector('.host-tab[aria-selected="true"]').dataset.value, 'session')
+      assert.equal(reveals.some(([target, options]) => target === 'session' && options.block === 'start'), true)
+      await act(async () => tabs.last().select('schema'))
+      assert.equal(tabs.last().current, 'session', 'Schema is not offered in a wide window')
+
+      container.querySelector('.studiotabs').getBoundingClientRect = () => ({ bottom: 44 })
+      const tops = { query: -200, results: -100, session: 200 }
+      for (const section of sections) section.getBoundingClientRect = () => ({ top: tops[section.dataset.studioPane] })
+      container.querySelector('.studio-sections').dispatchEvent(new Event('scroll'))
+      await frames(1)
+      assert.equal(tabs.last().current, 'results')
+      tops.session = 20
+      container.querySelector('.studio-sections').dispatchEvent(new Event('scroll'))
+      await frames(1)
+      assert.equal(tabs.last().current, 'session')
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
+  })
+
+  it('in a compact window, returns from Schema to Query after an insert, and asks for focus there', async () => {
+    const tabs = hostTabs()
+    const changes = []
+    const { container } = await render(h(features.QueryStudioSurface, {
+      ...sectionsStudio(), renderSections: tabs.renderSections, onCypherChange: (text) => changes.push(text),
+    }))
+    const studio = container.querySelector('.kit-feature-query')
+    await posture(container, true)
+    await act(async () => tabs.last().select('results'))
+    await act(async () => tabs.last().select('schema'))
+    assert.equal(tabs.last().current, 'schema')
+    assert.equal(studio.dataset.schemaOpen, 'true')
+    const insert = container.querySelector('.studio-side .schemarow > .btn')
+    await act(async () => insert.click())
+    await frames()
+    assert.equal(tabs.last().current, 'query', 'the changed query is shown, whichever section Schema came from')
+    assert.equal(tabs.last().focusRequest, 1)
+    assert.equal(studio.hasAttribute('data-schema-open'), false)
+    assert.equal(changes.at(-1), container.querySelector('.CodeMirror').CodeMirror.getValue())
+    assert.match(changes.at(-1), /Person/)
+
+    await act(async () => tabs.last().select('schema'))
+    await act(async () => tabs.last().select('session'))
+    assert.equal(tabs.last().current, 'session', 'another section closes the rail')
+    assert.equal(studio.hasAttribute('data-schema-open'), false)
+    await act(async () => tabs.last().select('schema'))
+    await posture(container, false)
+    assert.equal(tabs.last().compact, false)
+    assert.equal(tabs.last().current, 'session', 'leaving compact closes the rail')
+    await act(async () => container.querySelector('.studio-side .schemarow > .btn').click())
+    assert.equal(tabs.last().current, 'session', 'beside the work column, an insert leaves the section alone')
+    assert.equal(tabs.last().focusRequest, 1)
+  })
+
+  it('focuses its own Query button after an insert from Schema, when it draws the buttons', async () => {
+    const { container } = await render(h(features.QueryStudioSurface, sectionsStudio()))
+    await posture(container, true)
+    const schemaButton = container.querySelector('.studiotabs > [data-studio-pane="schema"]')
+    assert.equal(schemaButton.textContent, 'Schema')
+    await act(async () => schemaButton.click())
+    assert.equal(schemaButton.getAttribute('aria-current'), 'page')
+    await act(async () => container.querySelector('.studio-side .schemarow > .btn').click())
+    await frames()
+    const query = container.querySelector('.studiotabs > [data-studio-pane="query"]')
+    assert.equal(query.getAttribute('aria-current'), 'page')
+    assert.equal(document.activeElement, query)
+  })
+
+  /*
    * STARTER QUERIES. Offered over an empty editor while the appliance says this person still needs
    * them; clicking one validates and runs it, attributed to the studio; dismissing is recorded by the
    * appliance; Examples brings them back. A starter query never lands underneath them.

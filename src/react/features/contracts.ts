@@ -426,6 +426,52 @@ export interface QueryStudioSurfaceProps {
   handoffRevision?: number
   /** Current editor text, including generated and recalled queries. */
   onCypherChange?(cypher: string): void
+  /**
+   * Draws the section controls in the kit's section bar (`.studiotabs`). Omitted, the kit draws its
+   * own buttons. A host that draws tabs with its own controls passes one that draws them from
+   * `sections`, marks `current`, and calls `select`. The kit still decides which section is shown,
+   * follows scrolling, offers Schema only in a compact window, and returns to Query after an
+   * insert from the Schema section.
+   */
+  renderSections?: (parts: QueryStudioSectionsParts) => ReactNode
+}
+
+/**
+ * A section of Query Studio's work column. `schema` is the rail (Schema, Scopes, Fills) shown in the
+ * work column's place, offered only in a compact window.
+ */
+export type QueryStudioSectionId = 'query' | 'results' | 'session' | 'schema'
+
+export interface QueryStudioSection {
+  id: QueryStudioSectionId
+  /** The kit's own name for it: Query, Results, Interactive or Schema. A host may relabel by `id`. */
+  label: string
+  /** A run is in flight (Results only). The kit's own button shows it as "Results ●". */
+  live: boolean
+}
+
+/**
+ * What [QueryStudioSurfaceProps.renderSections] is handed.
+ *
+ * Compact is the host's posture, read from its stylesheet: the surface is compact while
+ * `.kit-feature-query` has `--query-compact: 1`, re-read whenever the surface resizes. The kit's
+ * own stylesheet never sets it. While the Schema section is current the surface carries
+ * `data-schema-open`, and the host's compact layout shows the rail in the work column's place.
+ */
+export interface QueryStudioSectionsParts {
+  /** In order: Query, Results, Interactive, and Schema last while `compact`. */
+  sections: QueryStudioSection[]
+  current: QueryStudioSectionId
+  /** Whether the window is compact, and so whether `sections` offers Schema. */
+  compact: boolean
+  /** Shows a section, scrolling it into view. Schema is ignored while not `compact`. */
+  select(id: QueryStudioSectionId): void
+  /**
+   * Counts the times the kit has asked for focus on the control for `current`: 0 until then. It
+   * rises when an insert from the Schema section returns to Query, so focus does not stay on the
+   * rail that has just been hidden. A host focuses its control for `current` when it changes.
+   */
+  focusRequest: number
 }
 
 export interface McpProbe {

@@ -82,10 +82,20 @@ async function inFlightRunId(services, cypher) {
  *   changing value lands again; null never clobbers what is already in the editor.
  * @param initialCypher a starter landed once into an empty editor; unlike a handoff it never replays.
  */
-export function QueryStudioSurface({ services, host, handedOver, initialCypher, handoffRevision, onCypherChange }) {
-    return (_jsx(QueryRuntimeProvider, { services: services, host: host, children: _jsx(QueryStudioBody, { handedOver: handedOver, initialCypher: initialCypher, handoffRevision: handoffRevision, onCypherChange: onCypherChange }) }));
+export function QueryStudioSurface({ services, host, handedOver, initialCypher, handoffRevision, onCypherChange, renderSections }) {
+    return (_jsx(QueryRuntimeProvider, { services: services, host: host, children: _jsx(QueryStudioBody, { handedOver: handedOver, initialCypher: initialCypher, handoffRevision: handoffRevision, onCypherChange: onCypherChange, renderSections: renderSections }) }));
 }
-function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherChange }) {
+/** The kit's own section controls: one button per section, the current one lit. */
+function StudioSections({ sections, current, select, focusRequest }) {
+    const buttons = useRef({});
+    useEffect(() => {
+        if (focusRequest > 0)
+            buttons.current[current]?.focus({ preventScroll: true });
+    }, [focusRequest]);
+    return sections.map((section) => (_jsx("button", { "data-studio-pane": section.id, "aria-current": current === section.id ? 'page' : undefined, className: `studiotab${current === section.id ? ' is-on' : ''}`, onClick: () => select(section.id), ref: (node) => { buttons.current[section.id] = node ?? undefined; }, children: section.live ? `${section.label} ●` : section.label }, section.id)));
+}
+const studioSections = (parts) => _jsx(StudioSections, { ...parts });
+function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherChange, renderSections = studioSections }) {
     const { services, host } = useQueryRuntime();
     const reportCypher = useRef(onCypherChange);
     reportCypher.current = onCypherChange;
@@ -116,6 +126,17 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     const [result, setResult] = useState(null);
     const [view, setView] = useState('table');
     const [pane, setPane] = useState('query');
+    /*
+     * THE SCHEMA SECTION. In a compact window the rail is not beside the work column, so it is offered
+     * as a section of its own, shown in the column's place. Compact is the host's posture: its
+     * stylesheet sets `--query-compact: 1` on the surface, by the same rule that lays it out compact.
+     * Leaving compact closes the rail, so it does not reopen by surprise later.
+     */
+    const [compact, setCompact] = useState(false);
+    const [schemaOpen, setSchemaOpen] = useState(false);
+    const schemaShown = compact && schemaOpen;
+    const [focusRequest, setFocusRequest] = useState(0);
+    const studioRef = useRef(null);
     const [editorExpanded, setEditorExpanded] = useState(false);
     const [ran, setRan] = useState(false);
     const [running, setRunning] = useState(false);
@@ -614,6 +635,43 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         sectionRefs.current[nextPane]?.scrollIntoView({ block: 'start', inline: 'nearest' });
         requestAnimationFrame(() => { pendingPaneScroll.current = false; });
     }
+    useLayoutEffect(() => {
+        const studio = studioRef.current;
+        if (!studio)
+            return;
+        const read = () => {
+            const now = studio.ownerDocument.defaultView?.getComputedStyle(studio).getPropertyValue('--query-compact').trim() === '1';
+            setCompact(now);
+            if (!now)
+                setSchemaOpen(false);
+        };
+        read();
+        if (typeof ResizeObserver === 'undefined')
+            return;
+        const observer = new ResizeObserver(read);
+        observer.observe(studio);
+        return () => observer.disconnect();
+    }, []);
+    function selectSection(section) {
+        if (section === 'schema') {
+            if (compact)
+                setSchemaOpen(true);
+            return;
+        }
+        setSchemaOpen(false);
+        showPane(section);
+    }
+    /* Inserting from the rail while it stands in the work column's place changes the query, so the
+     * rail closes and Query is shown, whichever section Schema was opened from, with focus on its
+     * control rather than on the rail just hidden. Beside the work column the rail stays put. */
+    function insertFromRail(cypher) {
+        land(cypher);
+        if (!schemaShown)
+            return;
+        setSchemaOpen(false);
+        showPane('query');
+        setFocusRequest((count) => count + 1);
+    }
     function showPane(nextPane) {
         const alreadyActive = pane === nextPane;
         pendingPaneScroll.current = true;
@@ -662,10 +720,16 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
             scroller.removeEventListener('scroll', follow);
         };
     }, [pane]);
+    const sections = [
+        { id: 'query', label: 'Query', live: false },
+        { id: 'results', label: 'Results', live: progress.live },
+        { id: 'session', label: 'Interactive', live: false },
+        ...(compact ? [{ id: 'schema', label: 'Schema', live: false }] : []),
+    ];
     const columns = rowColumns(rows);
     const graph = useMemo(() => rowGraph(rows), [rows]);
     const views = graph.nodes.length > 0 ? ['table', 'graph', 'raw', 'stats', 'trace'] : ['table', 'raw', 'stats', 'trace'];
-    return (_jsxs("div", { className: "kit-feature kit-feature-query studio", children: [_jsxs("div", { className: "studio-side", children: [_jsx(SchemaPanel, { schema: schema, error: schemaError, onInsert: land, onReload: () => void loadSchema() }), _jsx(ScopesPanel, { version: scopesVersion, onInsert: land }), _jsx(FillsPanel, { version: fillsVersion, onRefused: setFillsRefused })] }), _jsxs("div", { className: "studio-tabbed", children: [_jsx("nav", { className: "studiotabs", "aria-label": "Query Studio sections", ref: paneNavRef, children: ['query', 'results', 'session'].map((p) => (_jsx("button", { "data-studio-pane": p, "aria-current": pane === p ? 'page' : undefined, className: `studiotab${pane === p ? ' is-on' : ''}`, onClick: () => showPane(p), children: p === 'query' ? 'Query' : p === 'session' ? 'Interactive' : progress.live ? 'Results ●' : 'Results' }, p))) }), _jsxs("div", { className: "studio-sections", ref: sectionsRef, children: [_jsxs("section", { className: `studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`, "data-studio-pane": "query", ref: (node) => { sectionRefs.current.query = node ?? undefined; }, children: [_jsx(Ask, { onLand: land, current: () => handle.getText() }), _jsxs("details", { className: "queryhistory", ref: historyRef, children: [_jsxs("summary", { className: "queryhistory-title", children: ["History ", _jsx("span", { className: "queryhistory-count", children: history.length })] }), history.length === 0 ? _jsx("p", { className: "hint", children: "Run a query to keep it here for quick recall." }) : (_jsx("div", { className: "historylist", children: history.map((entry) => {
+    return (_jsxs("div", { className: "kit-feature kit-feature-query studio", ref: studioRef, "data-schema-open": schemaShown || undefined, children: [_jsxs("div", { className: "studio-side", children: [_jsx(SchemaPanel, { schema: schema, error: schemaError, onInsert: insertFromRail, onReload: () => void loadSchema() }), _jsx(ScopesPanel, { version: scopesVersion, onInsert: insertFromRail }), _jsx(FillsPanel, { version: fillsVersion, onRefused: setFillsRefused })] }), _jsxs("div", { className: "studio-tabbed", children: [_jsx("nav", { className: "studiotabs", "aria-label": "Query Studio sections", ref: paneNavRef, children: renderSections({ sections, current: schemaShown ? 'schema' : pane, compact, select: selectSection, focusRequest }) }), _jsxs("div", { className: "studio-sections", ref: sectionsRef, children: [_jsxs("section", { className: `studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`, "data-studio-pane": "query", ref: (node) => { sectionRefs.current.query = node ?? undefined; }, children: [_jsx(Ask, { onLand: land, current: () => handle.getText() }), _jsxs("details", { className: "queryhistory", ref: historyRef, children: [_jsxs("summary", { className: "queryhistory-title", children: ["History ", _jsx("span", { className: "queryhistory-count", children: history.length })] }), history.length === 0 ? _jsx("p", { className: "hint", children: "Run a query to keep it here for quick recall." }) : (_jsx("div", { className: "historylist", children: history.map((entry) => {
                                                     const firstLine = entry.cypher.split('\n').find((l) => l.trim() && !l.trim().startsWith('//')) ?? entry.cypher;
                                                     return (_jsxs("button", { className: "history-item", title: entry.cypher, onClick: () => recall(entry.cypher), children: [_jsx("span", { className: "history-cypher", children: firstLine }), _jsx("span", { className: "history-meta", children: entry.rows == null ? '· not run' : `· ${entry.rows} row(s)` })] }, entry.at));
                                                 }) }))] }), _jsxs(StudioPanel, { title: "Query", aside: validity.violations.length > 0 && !showViolations

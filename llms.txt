@@ -25,6 +25,20 @@ like that:
   `InfoTip` for explanation nobody needs on every visit, `Table`, `Toggle`, `Disclosure`.
 - Take data, types and vocabulary from the kit. Do not take its primitives.
 
+## Query Studio's section tabs are a slot
+
+`QueryStudioSurface` draws its own section buttons unless the host passes `renderSections`. Then
+the host draws them, in the kit's `.studiotabs` bar, from `QueryStudioSectionsParts`:
+
+- `sections`: `{ id, label, live }`; `live` is Results' run marker. Relabel by `id`.
+- `current`: `query`, `results`, `session` or `schema`.
+- `compact`: Schema is in `sections` only while the host's stylesheet sets `--query-compact: 1`
+  on `.kit-feature-query`. The surface carries `data-schema-open` while Schema is current.
+- `select(id)`: shows a section. The kit keeps deciding what is shown and follows scrolling.
+- `focusRequest`: rises after an insert from Schema returns to Query; focus the tab for `current`.
+
+Never hide the kit's buttons and mirror them: pass `renderSections`.
+
 ## Do not use the kit's pills
 
 `StatusPill`, `StagePill` and `RequestStatusPill` are deprecated, and so is the `.pill` class.
