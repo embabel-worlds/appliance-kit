@@ -30,17 +30,23 @@ like that:
 `QueryStudioSurface` draws its own section buttons unless the host passes `renderSections`. Then
 the host draws them, in the kit's `.studiotabs` bar, from `QueryStudioSectionsParts`:
 
-- `sections`: `{ id, label, live }`; `live` is Results' run marker. Relabel by `id`.
-- `current`: `query`, `results`, `session` or `schema`.
+- `sections`: `{ id, label, live, panelId }`; `live` is Results' run marker. Relabel by `id`.
+  `panelId` is the section's panel id, unique per surface (Schema's is the rail): the tab's
+  `aria-controls`.
+- `current`: `query`, `results`, `session` or `schema`. Mark its control `aria-selected="true"` or
+  `aria-current`, or every control `data-studio-pane={id}`: the kit scrolls it into view in the bar.
 - `compact`: Schema is in `sections` only while the host's stylesheet sets `--query-compact: 1`
   on `.kit-feature-query`. The surface carries `data-schema-open` while Schema is current.
-- `select(id)`: shows a section. The kit keeps deciding what is shown and follows scrolling.
-- `focusRequest`: a count, 0 with each mount of the surface; it rises by one when an insert from
-  Schema returns to Query, in the draw that makes `current` Query. Focus the tab for `current` when
+- `select(id)`: shows a section; an id not in `sections` is ignored. The kit keeps deciding what is
+  shown and follows scrolling.
+- `focusRequest`: a count, 0 with each mount of the surface; it rises by one when the query changes
+  from outside the editor while Schema is shown (an insert from the rail, a handoff), which returns
+  to Query, in the draw that makes `current` Query. Focus the tab for `current` when
   it rises past the value your tabs were first drawn with, never on that first value, from an
   effect in a component `renderSections` returns (it is called during render: no hooks in it).
 
-Never hide the kit's buttons and mirror them: pass `renderSections`.
+Never hide the kit's buttons and mirror them: pass `renderSections`. Desk's `Tabs` (0.85) always
+draws its own empty tabpanel and points `aria-controls` at it: draw the tabs yourself in this slot.
 
 ## Do not use the kit's pills
 

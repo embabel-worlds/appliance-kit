@@ -429,9 +429,10 @@ export interface QueryStudioSurfaceProps {
   /**
    * Draws the section controls in the kit's section bar (`.studiotabs`). Omitted, the kit draws its
    * own buttons. A host that draws tabs with its own controls passes one that draws them from
-   * `sections`, marks `current`, and calls `select`. The kit still decides which section is shown,
-   * follows scrolling, offers Schema only in a compact window, and returns to Query after an
-   * insert from the Schema section.
+   * `sections`, marks `current` (`aria-selected="true"` on a tab, or `aria-current`), and calls
+   * `select`. The kit still decides which section is shown, follows scrolling, scrolls the control
+   * for `current` into view in the bar, offers Schema only in a compact window, and returns to Query
+   * when the query changes from outside the editor while Schema is shown.
    */
   renderSections?: (parts: QueryStudioSectionsParts) => ReactNode
 }
@@ -448,6 +449,11 @@ export interface QueryStudioSection {
   label: string
   /** A run is in flight (Results only). The kit's own button shows it as "Results ●". */
   live: boolean
+  /**
+   * The id of the section's panel, unique to this surface, for a tab's `aria-controls`. Schema's
+   * panel is the rail. The kit's own buttons point at it.
+   */
+  panelId: string
 }
 
 /**
@@ -461,15 +467,24 @@ export interface QueryStudioSection {
 export interface QueryStudioSectionsParts {
   /** In order: Query, Results, Interactive, and Schema last while `compact`. */
   sections: QueryStudioSection[]
+  /**
+   * The section shown. The kit scrolls its control into view in the bar, which may scroll sideways:
+   * the control in the bar with `data-studio-pane` set to its id, else the one marked selected
+   * (`aria-selected="true"`) or current (`aria-current`), as a tab strip marks its selected tab.
+   */
   current: QueryStudioSectionId
   /** Whether the window is compact, and so whether `sections` offers Schema. */
   compact: boolean
-  /** Shows a section, scrolling it into view. Schema is ignored while not `compact`. */
-  select(id: QueryStudioSectionId): void
+  /**
+   * Shows a section, scrolling it into view. An id not in `sections` is ignored, so Schema is
+   * ignored while not `compact`.
+   */
+  select: (id: QueryStudioSectionId) => void
   /**
    * Counts the times the kit has asked for focus on the control for `current`. It starts at 0 with
-   * each mount of the surface, and rises by one when an insert from the Schema section returns to
-   * Query, in the same draw that makes `current` Query, so focus does not stay on the rail that has
+   * each mount of the surface, and rises by one when the query changes from outside the editor (an
+   * insert from the Schema section, a handoff) while Schema is shown and so returns to Query, in the
+   * same draw that makes `current` Query, so focus does not stay on the rail that has
    * just been hidden. A host focuses its control for `current` when the count rises past the value
    * its controls were first drawn with, never on that first value: a request made before they
    * were drawn is not theirs to answer. This function is called while the surface renders, so the

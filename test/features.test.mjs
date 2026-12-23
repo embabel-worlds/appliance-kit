@@ -242,10 +242,12 @@ describe('the public browser feature entry point', () => {
     const { container } = await render(h(features.QueryStudioSurface, sectionsStudio()))
     const nav = container.querySelector('nav.studiotabs')
     assert.equal(nav.getAttribute('aria-label'), 'Query Studio sections')
+    /* As before, but for aria-controls: each button points at its section's panel. */
+    const panel = (id) => container.querySelector(`.studio-pane[data-studio-pane="${id}"]`).id
     assert.equal(nav.innerHTML,
-      '<button data-studio-pane="query" aria-current="page" class="studiotab is-on">Query</button>'
-      + '<button data-studio-pane="results" class="studiotab">Results</button>'
-      + '<button data-studio-pane="session" class="studiotab">Interactive</button>')
+      `<button data-studio-pane="query" aria-current="page" aria-controls="${panel('query')}" class="studiotab is-on">Query</button>`
+      + `<button data-studio-pane="results" aria-controls="${panel('results')}" class="studiotab">Results</button>`
+      + `<button data-studio-pane="session" aria-controls="${panel('session')}" class="studiotab">Interactive</button>`)
     assert.equal(container.querySelector('.kit-feature-query').hasAttribute('data-schema-open'), false)
     const cm = container.querySelector('.CodeMirror').CodeMirror
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 750)) })
@@ -261,7 +263,7 @@ describe('the public browser feature entry point', () => {
     const nav = container.querySelector('nav.studiotabs')
     assert.equal(nav.querySelector('.studiotab'), null, 'the kit draws no buttons of its own')
     assert.deepEqual([...nav.querySelectorAll('.host-tab')].map((tab) => tab.textContent), ['Editor', 'Results', 'Interactive'])
-    assert.deepEqual(tabs.last().sections, [
+    assert.deepEqual(tabs.last().sections.map(({ id, label, live }) => ({ id, label, live })), [
       { id: 'query', label: 'Query', live: false },
       { id: 'results', label: 'Results', live: false },
       { id: 'session', label: 'Interactive', live: false },
@@ -308,6 +310,109 @@ describe('the public browser feature entry point', () => {
     } finally {
       HTMLElement.prototype.scrollIntoView = originalScrollIntoView
     }
+  })
+
+  it('scrolls a host tab into view, found by its selected mark, when its section becomes current', async () => {
+    const tabs = hostTabs()
+    const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: tabs.renderSections }))
+    const sections = [...container.querySelectorAll('.studio-pane')]
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    const reveals = []
+    HTMLElement.prototype.scrollIntoView = function () { if (this.classList.contains('host-tab')) reveals.push(this.dataset.value) }
+    try {
+      await act(async () => tabs.last().select('session'))
+      await frames()
+      assert.equal(reveals.at(-1), 'session', 'a chosen section scrolls its tab into view')
+      container.querySelector('.studiotabs').getBoundingClientRect = () => ({ bottom: 44 })
+      const tops = { query: -200, results: -100, session: 200 }
+      for (const section of sections) section.getBoundingClientRect = () => ({ top: tops[section.dataset.studioPane] })
+      container.querySelector('.studio-sections').dispatchEvent(new Event('scroll'))
+      await frames(1)
+      assert.equal(tabs.last().current, 'results')
+      assert.equal(reveals.at(-1), 'results', 'scrolling to a section scrolls its tab into view')
+      await posture(container, true)
+      await act(async () => tabs.last().select('schema'))
+      await frames()
+      assert.equal(reveals.at(-1), 'schema')
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
+  })
+
+  it('scrolls a host control marked with data-studio-pane into view, not another selected one', async () => {
+    const renderSections = (parts) => h('div', null, parts.sections.map((section) => h('button', {
+      key: section.id, className: 'marked', 'data-studio-pane': section.id, 'aria-current': parts.current === section.id ? 'true' : 'false',
+      onClick: () => parts.select(section.id),
+    }, section.label)))
+    let last
+    const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: (parts) => { last = parts; return renderSections(parts) } }))
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    const reveals = []
+    HTMLElement.prototype.scrollIntoView = function () { if (this.classList.contains('marked')) reveals.push(this.dataset.studioPane) }
+    try {
+      await act(async () => last.select('results'))
+      await frames()
+      assert.equal(reveals.at(-1), 'results')
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
+  })
+
+  it('in a compact window, returns from Schema to Query when a handoff arrives, as an insert does', async () => {
+    const tabs = hostTabs()
+    const props = { ...sectionsStudio(), renderSections: tabs.renderSections }
+    const { container, root } = await render(h(features.QueryStudioSurface, props))
+    const studio = container.querySelector('.kit-feature-query')
+    await posture(container, true)
+    await act(async () => tabs.last().select('results'))
+    await act(async () => tabs.last().select('schema'))
+    assert.equal(tabs.last().current, 'schema')
+    await act(async () => root.render(h(features.QueryStudioSurface, { ...props, handedOver: 'RETURN 2' })))
+    await frames()
+    assert.equal(container.querySelector('.CodeMirror').CodeMirror.getValue(), 'RETURN 2')
+    assert.equal(tabs.last().current, 'query', 'the query handed over is shown')
+    assert.equal(studio.hasAttribute('data-schema-open'), false)
+    assert.equal(tabs.last().focusRequest, 1)
+
+    await act(async () => tabs.last().select('session'))
+    await act(async () => root.render(h(features.QueryStudioSurface, { ...props, handedOver: 'RETURN 3' })))
+    await frames()
+    assert.equal(tabs.last().current, 'session', 'with the rail closed, a handoff leaves the section alone')
+    assert.equal(tabs.last().focusRequest, 1)
+  })
+
+  it('ignores a section id it does not offer', async () => {
+    const tabs = hostTabs()
+    const { container } = await render(h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: tabs.renderSections }))
+    await act(async () => tabs.last().select('results'))
+    await act(async () => tabs.last().select('bogus'))
+    await frames()
+    assert.equal(tabs.last().current, 'results')
+    assert.equal(container.querySelector('.host-tab[aria-selected="true"]').dataset.value, 'results')
+  })
+
+  it('gives each section a panel id unique to its surface, on the panel itself', async () => {
+    const first = hostTabs()
+    const second = hostTabs()
+    const { container } = await render(h('div', null,
+      h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: first.renderSections }),
+      h(features.QueryStudioSurface, { ...sectionsStudio(), renderSections: second.renderSections })))
+    const [one, two] = container.querySelectorAll('.kit-feature-query')
+    two.style.setProperty('--query-compact', '1')
+    await act(async () => resize(two, 400))
+    for (const [tabs, studio] of [[first, one], [second, two]]) {
+      for (const section of tabs.last().sections) {
+        assert.equal(typeof section.panelId, 'string')
+        const panel = studio.querySelector(`[id="${section.panelId}"]`)
+        assert.ok(panel, `${section.id} has its panel`)
+        assert.equal(section.id === 'schema' ? panel.classList.contains('studio-side') : panel.dataset.studioPane === section.id, true)
+      }
+    }
+    const ids = [...first.last().sections, ...second.last().sections].map((section) => section.panelId)
+    assert.equal(new Set(ids).size, ids.length, 'no two panels share an id')
+    const rerendered = first.last().sections.map((section) => section.panelId)
+    await act(async () => first.last().select('results'))
+    assert.deepEqual(first.last().sections.map((section) => section.panelId), rerendered, 'stable across draws')
   })
 
   it('in a compact window, returns from Schema to Query after an insert, and asks for focus there', async () => {

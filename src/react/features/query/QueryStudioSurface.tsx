@@ -23,7 +23,7 @@
  */
 
 import { ArrowClockwise, Lightbulb, Question } from '@phosphor-icons/react'
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   type KgQueryExample,
   type KgQueryExamples,
@@ -142,6 +142,7 @@ function StudioSections({ sections, current, select, focusRequest }: QueryStudio
   }, [focusRequest])
   return sections.map((section) => (
     <button key={section.id} data-studio-pane={section.id} aria-current={current === section.id ? 'page' : undefined}
+            aria-controls={section.panelId}
             className={`studiotab${current === section.id ? ' is-on' : ''}`} onClick={() => select(section.id)}
             ref={(node) => { buttons.current[section.id] = node ?? undefined }}>
       {section.live ? `${section.label} ●` : section.label}
@@ -196,6 +197,9 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
   const [schemaOpen, setSchemaOpen] = useState(false)
   const schemaShown = compact && schemaOpen
   const [focusRequest, setFocusRequest] = useState(0)
+  /* Each section's panel has an id of its own, unique to this surface, for the tabs that control it. */
+  const panelBase = useId()
+  const panelId = (section: QueryStudioSectionId): string => `${panelBase}-panel-${section}`
   const studioRef = useRef<HTMLDivElement>(null)
   const [editorExpanded, setEditorExpanded] = useState(false)
   const [ran, setRan] = useState(false)
@@ -628,7 +632,10 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     initialized.current = true
     // The cards are the starter when the appliance offers them; a query under them would hide them.
     if (examples?.show) return
-    if (initialCypher && handedOver == null && !handle.getText().trim()) land(initialCypher)
+    if (initialCypher && handedOver == null && !handle.getText().trim()) {
+      land(initialCypher)
+      leaveRail()
+    }
   }, [examples, handedOver, handle, initialCypher, land])
 
   useEffect(() => {
@@ -670,6 +677,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     if (landed.current?.cypher === handedOver && landed.current.revision === handoffRevision) return
     landed.current = { cypher: handedOver, revision: handoffRevision }
     land(handedOver)
+    leaveRail()
   }, [handedOver, handoffRevision, handle.editor, land])
 
   useEffect(() => {
@@ -679,8 +687,19 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
 
   useEffect(() => { handle.editor?.refresh() }, [editorExpanded, handle.editor])
 
-  function revealPaneButton(nextPane: Pane): void {
-    paneNavRef.current?.querySelector<HTMLElement>(`[data-studio-pane="${nextPane}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  /*
+   * THE CONTROL FOR A SECTION, scrolled into view in the section bar, which may scroll sideways. The
+   * kit's own buttons, and a host's controls marked so, carry `data-studio-pane`; otherwise it is the
+   * one the host marks selected (`aria-selected="true"`, a tab) or current (`aria-current`), so a
+   * host's tabs are found by what any tab strip says of its selected tab.
+   */
+  function revealPaneButton(nextPane: QueryStudioSectionId): void {
+    const nav = paneNavRef.current
+    const control = nav?.querySelector<HTMLElement>(`[data-studio-pane="${nextPane}"]`)
+      ?? (current === nextPane
+        ? nav?.querySelector<HTMLElement>('[aria-selected="true"], [aria-current]:not([aria-current="false"])')
+        : null)
+    control?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 
   function revealPane(nextPane: Pane): void {
@@ -705,6 +724,8 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
   }, [])
 
   function selectSection(section: QueryStudioSectionId): void {
+    // Only a section offered now: Schema while compact, never an id the kit does not have.
+    if (!sections.some((offered) => offered.id === section)) return
     if (section === 'schema') {
       if (compact) setSchemaOpen(true)
       return
@@ -713,15 +734,20 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     showPane(section)
   }
 
-  /* Inserting from the rail while it stands in the work column's place changes the query, so the
-   * rail closes and Query is shown, whichever section Schema was opened from, with focus on its
-   * control rather than on the rail just hidden. Beside the work column the rail stays put. */
-  function insertFromRail(cypher: string): void {
-    land(cypher)
+  /* The query changing from outside the editor while the rail stands in the work column's place (an
+   * insert from the rail, a handoff, the starter query) closes the rail and shows Query, whichever
+   * section Schema was opened from, with focus on its control rather than on the rail just hidden.
+   * Beside the work column the rail stays put. */
+  function leaveRail(): void {
     if (!schemaShown) return
     setSchemaOpen(false)
     showPane('query')
     setFocusRequest((count) => count + 1)
+  }
+
+  function insertFromRail(cypher: string): void {
+    land(cypher)
+    leaveRail()
   }
 
   function showPane(nextPane: Pane): void {
@@ -756,7 +782,6 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         if (atBottom) current = 'session'
         if (current === pane) return
         setPane(current)
-        revealPaneButton(current)
       })
     }
     const scroller = sectionsRef.current
@@ -769,11 +794,21 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
   }, [pane])
 
   const sections: QueryStudioSection[] = [
-    { id: 'query', label: 'Query', live: false },
-    { id: 'results', label: 'Results', live: progress.live },
-    { id: 'session', label: 'Interactive', live: false },
-    ...(compact ? [{ id: 'schema' as const, label: 'Schema', live: false }] : []),
+    { id: 'query', label: 'Query', live: false, panelId: panelId('query') },
+    { id: 'results', label: 'Results', live: progress.live, panelId: panelId('results') },
+    { id: 'session', label: 'Interactive', live: false, panelId: panelId('session') },
+    ...(compact ? [{ id: 'schema' as const, label: 'Schema', live: false, panelId: panelId('schema') }] : []),
   ]
+  const current: QueryStudioSectionId = schemaShown ? 'schema' : pane
+
+  /* The control for the section now current, scrolled into view once it is drawn so, a host's too:
+   * after a section is chosen, scrolled to, or returned to. Not on the first draw. */
+  const revealedCurrent = useRef(current)
+  useEffect(() => {
+    if (revealedCurrent.current === current) return
+    revealedCurrent.current = current
+    revealPaneButton(current)
+  })
 
   const columns = rowColumns(rows)
   const graph = useMemo(() => rowGraph(rows), [rows])
@@ -784,7 +819,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
       {/* Me's distribution, panel for panel: the rail is what FEEDS a query — controls, saved
           views, the schema, what you ran before. Ask, the editor and the results are the work
           itself and share the wide column. */}
-      <div className="studio-side">
+      <div className="studio-side" id={panelId('schema')}>
         <SchemaPanel schema={schema} error={schemaError} onInsert={insertFromRail} onReload={() => void loadSchema()} />
         <ScopesPanel version={scopesVersion} onInsert={insertFromRail} />
         <FillsPanel version={fillsVersion} onRefused={setFillsRefused} />
@@ -793,11 +828,11 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
       {/* Same as Views: the work column is the scroller. Tabs jump to Query / Results / Interactive. */}
       <div className="studio-tabbed">
         <nav className="studiotabs" aria-label="Query Studio sections" ref={paneNavRef}>
-          {renderSections({ sections, current: schemaShown ? 'schema' : pane, compact, select: selectSection, focusRequest })}
+          {renderSections({ sections, current, compact, select: selectSection, focusRequest })}
         </nav>
 
       <div className="studio-sections" ref={sectionsRef}>
-      <section className={`studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`} data-studio-pane="query" ref={(node) => { sectionRefs.current.query = node ?? undefined }}>
+      <section className={`studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`} data-studio-pane="query" id={panelId('query')} ref={(node) => { sectionRefs.current.query = node ?? undefined }}>
         {/* Ask sits ABOVE the query, not beside it. Tucked into the rail it was the last thing
             anyone found, and "describe what you want" is the shortest path into this surface for
             someone who does not write Cypher — it has to be the first thing on the page. */}
@@ -908,7 +943,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         </StudioPanel>
       </section>
 
-      <section className="studio-pane" data-studio-pane="results" ref={(node) => { sectionRefs.current.results = node ?? undefined }}>
+      <section className="studio-pane" data-studio-pane="results" id={panelId('results')} ref={(node) => { sectionRefs.current.results = node ?? undefined }}>
         {/* Table / Raw / Stats / Trace share one selector. Trace selects itself while a run is
             live so progress is visible without hiding the eventual result. */}
         <StudioPanel
@@ -970,7 +1005,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         </StudioPanel>
       </section>
 
-      <section className="studio-pane studio-pane-session" data-studio-pane="session" ref={(node) => { sectionRefs.current.session = node ?? undefined }}>
+      <section className="studio-pane studio-pane-session" data-studio-pane="session" id={panelId('session')} ref={(node) => { sectionRefs.current.session = node ?? undefined }}>
         <SessionPane
           onCaptured={() => setScopesVersion((v) => v + 1)}
           onOpenInEditor={(cypher) => { land(cypher); showPane('query') }}

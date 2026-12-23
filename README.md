@@ -133,36 +133,46 @@ an error in the consumer's dev server, not a convenience.
 ## Query Studio's section tabs
 
 `QueryStudioSurface` draws its own section buttons (Query, Results, Interactive) in its section
-bar, `.studiotabs`. A host that draws tabs with its own controls, such as desk's `Tabs`, passes
-`renderSections` and draws them in that bar instead. It is handed `QueryStudioSectionsParts`:
+bar, `.studiotabs`. A host that draws tabs with its own controls passes `renderSections` and
+draws them in that bar instead. It is handed `QueryStudioSectionsParts`:
 
 | Part | What |
 | --- | --- |
-| `sections` | `{ id, label, live }` in order. `live` is set on Results while a run is in flight; the kit's own button shows it as "Results ●". Relabel by `id`. |
-| `current` | the section shown: `query`, `results`, `session` or `schema` |
+| `sections` | `{ id, label, live, panelId }` in order. `live` is set on Results while a run is in flight; the kit's own button shows it as "Results ●". Relabel by `id`. `panelId` is the id of the section's panel, unique to the surface (Schema's is the rail): set it as the tab's `aria-controls`, as the kit's own buttons do. |
+| `current` | the section shown: `query`, `results`, `session` or `schema`. Mark its control `aria-selected="true"` (a tab) or `aria-current`, or give every control `data-studio-pane={id}`: the kit scrolls that control into view in the bar, which may scroll sideways. |
 | `compact` | whether the window is compact, and so whether `sections` ends with Schema |
-| `select(id)` | shows a section and scrolls it into view |
-| `focusRequest` | a count, 0 with each mount of the surface. It rises by one when an insert from Schema returns to Query, in the same draw that makes `current` Query. When it rises past the value your tabs were first drawn with, focus your control for `current`; never on that first value. |
+| `select(id)` | shows a section and scrolls it into view. An id not in `sections` is ignored. |
+| `focusRequest` | a count, 0 with each mount of the surface. It rises by one when the query changes from outside the editor while Schema is shown (an insert from the rail, a handoff), which returns to Query, in the same draw that makes `current` Query. When it rises past the value your tabs were first drawn with, focus your control for `current`; never on that first value. |
 
 The kit still decides which section is shown and follows scrolling. Compact is the host's
 posture: its stylesheet sets `--query-compact: 1` on `.kit-feature-query` (the kit's own never
 does), read whenever the surface resizes. Only then is Schema offered; while it is current the
 surface carries `data-schema-open`, and the host's compact layout shows the rail in the work
-column's place. Choosing another section, leaving compact, or inserting a query from the rail
-closes it; an insert returns to Query.
+column's place. Choosing another section or leaving compact closes it, and so does the query
+changing from outside the editor (an insert from the rail, a handoff), which returns to Query.
 
 ```tsx
-import { Tabs } from '@liberation-data/desk/react'
-
 <QueryStudioSurface
   services={services}
   host={host}
   renderSections={({ sections, current, select }) => (
-    <Tabs label="Query sections" value={current} onChange={select}
-          tabs={sections.map(({ id, label, live }) => ({ value: id, label: id === 'query' ? 'Editor' : live ? `${label} ●` : label }))} />
+    <div role="tablist" aria-label="Query sections" className="query-tabs">
+      {sections.map(({ id, label, live, panelId }) => (
+        <button key={id} type="button" role="tab" data-studio-pane={id}
+                aria-selected={id === current} aria-controls={panelId}
+                tabIndex={id === current ? 0 : -1} onClick={() => select(id)}>
+          {id === 'query' ? 'Editor' : live ? `${label} ●` : label}
+        </button>
+      ))}
+    </div>
   )}
 />
 ```
+
+Desk's `Tabs` (0.85) does not fit this slot: it always draws a `role="tabpanel"` of its own and
+points its selected tab's `aria-controls` there, with no way to leave the panel out, name panels
+elsewhere, or set attributes on a tab. In the bar it leaves an empty panel, while the sections it
+would switch sit outside it.
 
 `renderSections` is called while the surface renders, so it holds no hooks of its own. To answer
 `focusRequest`, return a component that keeps the value it was first drawn with and focuses the tab

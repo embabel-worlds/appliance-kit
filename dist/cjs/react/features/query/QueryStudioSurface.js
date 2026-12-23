@@ -133,7 +133,7 @@ function StudioSections({ sections, current, select, focusRequest }) {
         answered.current = focusRequest;
         buttons.current[current]?.focus({ preventScroll: true });
     }, [focusRequest]);
-    return sections.map((section) => ((0, jsx_runtime_1.jsx)("button", { "data-studio-pane": section.id, "aria-current": current === section.id ? 'page' : undefined, className: `studiotab${current === section.id ? ' is-on' : ''}`, onClick: () => select(section.id), ref: (node) => { buttons.current[section.id] = node ?? undefined; }, children: section.live ? `${section.label} ●` : section.label }, section.id)));
+    return sections.map((section) => ((0, jsx_runtime_1.jsx)("button", { "data-studio-pane": section.id, "aria-current": current === section.id ? 'page' : undefined, "aria-controls": section.panelId, className: `studiotab${current === section.id ? ' is-on' : ''}`, onClick: () => select(section.id), ref: (node) => { buttons.current[section.id] = node ?? undefined; }, children: section.live ? `${section.label} ●` : section.label }, section.id)));
 }
 const studioSections = (parts) => (0, jsx_runtime_1.jsx)(StudioSections, { ...parts });
 function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherChange, renderSections = studioSections }) {
@@ -177,6 +177,9 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
     const [schemaOpen, setSchemaOpen] = (0, react_2.useState)(false);
     const schemaShown = compact && schemaOpen;
     const [focusRequest, setFocusRequest] = (0, react_2.useState)(0);
+    /* Each section's panel has an id of its own, unique to this surface, for the tabs that control it. */
+    const panelBase = (0, react_2.useId)();
+    const panelId = (section) => `${panelBase}-panel-${section}`;
     const studioRef = (0, react_2.useRef)(null);
     const [editorExpanded, setEditorExpanded] = (0, react_2.useState)(false);
     const [ran, setRan] = (0, react_2.useState)(false);
@@ -614,8 +617,10 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         // The cards are the starter when the appliance offers them; a query under them would hide them.
         if (examples?.show)
             return;
-        if (initialCypher && handedOver == null && !handle.getText().trim())
+        if (initialCypher && handedOver == null && !handle.getText().trim()) {
             land(initialCypher);
+            leaveRail();
+        }
     }, [examples, handedOver, handle, initialCypher, land]);
     (0, react_2.useEffect)(() => {
         if (!services.kg.examples)
@@ -661,6 +666,7 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
             return;
         landed.current = { cypher: handedOver, revision: handoffRevision };
         land(handedOver);
+        leaveRail();
     }, [handedOver, handoffRevision, handle.editor, land]);
     (0, react_2.useEffect)(() => {
         const el = progressRef.current;
@@ -668,8 +674,19 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
             el.scrollTop = el.scrollHeight;
     }, [progress.lines]);
     (0, react_2.useEffect)(() => { handle.editor?.refresh(); }, [editorExpanded, handle.editor]);
+    /*
+     * THE CONTROL FOR A SECTION, scrolled into view in the section bar, which may scroll sideways. The
+     * kit's own buttons, and a host's controls marked so, carry `data-studio-pane`; otherwise it is the
+     * one the host marks selected (`aria-selected="true"`, a tab) or current (`aria-current`), so a
+     * host's tabs are found by what any tab strip says of its selected tab.
+     */
     function revealPaneButton(nextPane) {
-        paneNavRef.current?.querySelector(`[data-studio-pane="${nextPane}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const nav = paneNavRef.current;
+        const control = nav?.querySelector(`[data-studio-pane="${nextPane}"]`)
+            ?? (current === nextPane
+                ? nav?.querySelector('[aria-selected="true"], [aria-current]:not([aria-current="false"])')
+                : null);
+        control?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     function revealPane(nextPane) {
         revealPaneButton(nextPane);
@@ -694,6 +711,9 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         return () => observer.disconnect();
     }, []);
     function selectSection(section) {
+        // Only a section offered now: Schema while compact, never an id the kit does not have.
+        if (!sections.some((offered) => offered.id === section))
+            return;
         if (section === 'schema') {
             if (compact)
                 setSchemaOpen(true);
@@ -702,16 +722,20 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         setSchemaOpen(false);
         showPane(section);
     }
-    /* Inserting from the rail while it stands in the work column's place changes the query, so the
-     * rail closes and Query is shown, whichever section Schema was opened from, with focus on its
-     * control rather than on the rail just hidden. Beside the work column the rail stays put. */
-    function insertFromRail(cypher) {
-        land(cypher);
+    /* The query changing from outside the editor while the rail stands in the work column's place (an
+     * insert from the rail, a handoff, the starter query) closes the rail and shows Query, whichever
+     * section Schema was opened from, with focus on its control rather than on the rail just hidden.
+     * Beside the work column the rail stays put. */
+    function leaveRail() {
         if (!schemaShown)
             return;
         setSchemaOpen(false);
         showPane('query');
         setFocusRequest((count) => count + 1);
+    }
+    function insertFromRail(cypher) {
+        land(cypher);
+        leaveRail();
     }
     function showPane(nextPane) {
         const alreadyActive = pane === nextPane;
@@ -749,7 +773,6 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
                 if (current === pane)
                     return;
                 setPane(current);
-                revealPaneButton(current);
             });
         };
         const scroller = sectionsRef.current;
@@ -762,28 +785,38 @@ function QueryStudioBody({ handedOver, initialCypher, handoffRevision, onCypherC
         };
     }, [pane]);
     const sections = [
-        { id: 'query', label: 'Query', live: false },
-        { id: 'results', label: 'Results', live: progress.live },
-        { id: 'session', label: 'Interactive', live: false },
-        ...(compact ? [{ id: 'schema', label: 'Schema', live: false }] : []),
+        { id: 'query', label: 'Query', live: false, panelId: panelId('query') },
+        { id: 'results', label: 'Results', live: progress.live, panelId: panelId('results') },
+        { id: 'session', label: 'Interactive', live: false, panelId: panelId('session') },
+        ...(compact ? [{ id: 'schema', label: 'Schema', live: false, panelId: panelId('schema') }] : []),
     ];
+    const current = schemaShown ? 'schema' : pane;
+    /* The control for the section now current, scrolled into view once it is drawn so, a host's too:
+     * after a section is chosen, scrolled to, or returned to. Not on the first draw. */
+    const revealedCurrent = (0, react_2.useRef)(current);
+    (0, react_2.useEffect)(() => {
+        if (revealedCurrent.current === current)
+            return;
+        revealedCurrent.current = current;
+        revealPaneButton(current);
+    });
     const columns = (0, index_ts_1.rowColumns)(rows);
     const graph = (0, react_2.useMemo)(() => (0, index_ts_1.rowGraph)(rows), [rows]);
     const views = graph.nodes.length > 0 ? ['table', 'graph', 'raw', 'stats', 'trace'] : ['table', 'raw', 'stats', 'trace'];
-    return ((0, jsx_runtime_1.jsxs)("div", { className: "kit-feature kit-feature-query studio", ref: studioRef, "data-schema-open": schemaShown || undefined, children: [(0, jsx_runtime_1.jsxs)("div", { className: "studio-side", children: [(0, jsx_runtime_1.jsx)(SchemaPanel, { schema: schema, error: schemaError, onInsert: insertFromRail, onReload: () => void loadSchema() }), (0, jsx_runtime_1.jsx)(ScopesPanel, { version: scopesVersion, onInsert: insertFromRail }), (0, jsx_runtime_1.jsx)(FillsPanel, { version: fillsVersion, onRefused: setFillsRefused })] }), (0, jsx_runtime_1.jsxs)("div", { className: "studio-tabbed", children: [(0, jsx_runtime_1.jsx)("nav", { className: "studiotabs", "aria-label": "Query Studio sections", ref: paneNavRef, children: renderSections({ sections, current: schemaShown ? 'schema' : pane, compact, select: selectSection, focusRequest }) }), (0, jsx_runtime_1.jsxs)("div", { className: "studio-sections", ref: sectionsRef, children: [(0, jsx_runtime_1.jsxs)("section", { className: `studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`, "data-studio-pane": "query", ref: (node) => { sectionRefs.current.query = node ?? undefined; }, children: [(0, jsx_runtime_1.jsx)(Ask, { onLand: land, current: () => handle.getText() }), (0, jsx_runtime_1.jsxs)("details", { className: "queryhistory", ref: historyRef, children: [(0, jsx_runtime_1.jsxs)("summary", { className: "queryhistory-title", children: ["History ", (0, jsx_runtime_1.jsx)("span", { className: "queryhistory-count", children: history.length })] }), history.length === 0 ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Run a query to keep it here for quick recall." }) : ((0, jsx_runtime_1.jsx)("div", { className: "historylist", children: history.map((entry) => {
+    return ((0, jsx_runtime_1.jsxs)("div", { className: "kit-feature kit-feature-query studio", ref: studioRef, "data-schema-open": schemaShown || undefined, children: [(0, jsx_runtime_1.jsxs)("div", { className: "studio-side", id: panelId('schema'), children: [(0, jsx_runtime_1.jsx)(SchemaPanel, { schema: schema, error: schemaError, onInsert: insertFromRail, onReload: () => void loadSchema() }), (0, jsx_runtime_1.jsx)(ScopesPanel, { version: scopesVersion, onInsert: insertFromRail }), (0, jsx_runtime_1.jsx)(FillsPanel, { version: fillsVersion, onRefused: setFillsRefused })] }), (0, jsx_runtime_1.jsxs)("div", { className: "studio-tabbed", children: [(0, jsx_runtime_1.jsx)("nav", { className: "studiotabs", "aria-label": "Query Studio sections", ref: paneNavRef, children: renderSections({ sections, current, compact, select: selectSection, focusRequest }) }), (0, jsx_runtime_1.jsxs)("div", { className: "studio-sections", ref: sectionsRef, children: [(0, jsx_runtime_1.jsxs)("section", { className: `studio-pane studio-pane-query${editorExpanded ? ' is-editor-expanded' : ''}`, "data-studio-pane": "query", id: panelId('query'), ref: (node) => { sectionRefs.current.query = node ?? undefined; }, children: [(0, jsx_runtime_1.jsx)(Ask, { onLand: land, current: () => handle.getText() }), (0, jsx_runtime_1.jsxs)("details", { className: "queryhistory", ref: historyRef, children: [(0, jsx_runtime_1.jsxs)("summary", { className: "queryhistory-title", children: ["History ", (0, jsx_runtime_1.jsx)("span", { className: "queryhistory-count", children: history.length })] }), history.length === 0 ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Run a query to keep it here for quick recall." }) : ((0, jsx_runtime_1.jsx)("div", { className: "historylist", children: history.map((entry) => {
                                                     const firstLine = entry.cypher.split('\n').find((l) => l.trim() && !l.trim().startsWith('//')) ?? entry.cypher;
                                                     return ((0, jsx_runtime_1.jsxs)("button", { className: "history-item", title: entry.cypher, onClick: () => recall(entry.cypher), children: [(0, jsx_runtime_1.jsx)("span", { className: "history-cypher", children: firstLine }), (0, jsx_runtime_1.jsx)("span", { className: "history-meta", children: entry.rows == null ? '· not run' : `· ${entry.rows} row(s)` })] }, entry.at));
                                                 }) }))] }), (0, jsx_runtime_1.jsxs)(chrome_tsx_1.StudioPanel, { title: "Query", aside: validity.violations.length > 0 && !showViolations
                                             ? ((0, jsx_runtime_1.jsxs)("button", { className: "status error as-link", onClick: () => setShowViolations(true), children: [validity.text, " \u2014 show"] }))
                                             : (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: validity.tone, children: validity.text }), children: [examples && examplesShown && ((0, jsx_runtime_1.jsx)(QueryExamples_tsx_1.QueryExampleCards, { examples: examples.examples, requested: examplesMode === 'open', onRun: (example) => void runExample(example), onClose: () => setExamplesMode('closed'), onDismiss: services.kg.setExamplesDismissed && examples.show ? () => void dismissExamples() : undefined })), (0, jsx_runtime_1.jsxs)("div", { className: `editor-wrap${editorExpanded ? ' is-expanded' : ''}`, children: [(0, jsx_runtime_1.jsxs)("div", { className: "editor-toolbar", children: [(0, jsx_runtime_1.jsx)(chrome_tsx_1.CopyButton, { label: "Copy", text: handle.getText() }), (0, jsx_runtime_1.jsx)("button", { className: "btn ghost tiny", "aria-expanded": editorExpanded, onClick: () => setEditorExpanded((expanded) => !expanded), children: editorExpanded ? 'Collapse editor' : 'Expand editor' })] }), (0, jsx_runtime_1.jsx)("div", { className: "editor-host", ref: editorRef })] }), showViolations && validity.violations.length > 0 && ((0, jsx_runtime_1.jsx)("div", { className: "verdict", children: validity.violations.map((v, i) => (0, jsx_runtime_1.jsx)("div", { className: "violation", children: v }, i)) })), (0, jsx_runtime_1.jsxs)("div", { className: "row studio-actions", children: [(0, jsx_runtime_1.jsx)("button", { className: "btn primary", disabled: running || validity.tone !== 'ok'
-                                                            || validatedCypher.current !== (0, index_ts_1.completeQuery)(handle.getText()).cypher, onClick: () => void run(), title: "Run query (Ctrl+Enter or \u2318+Enter)", children: running ? 'running…' : 'Run (⌘/Ctrl+Enter)' }), running && ((0, jsx_runtime_1.jsx)("button", { className: "btn ghost", onClick: () => void stop(), children: stopping ? 'stopping…' : 'Stop' })), (0, jsx_runtime_1.jsx)(SaveView, { current: () => handle.getText() }), (0, jsx_runtime_1.jsx)(CaptureScope, { current: () => handle.getText(), onCaptured: () => setScopesVersion((v) => v + 1) }), !fillsRefused && (0, jsx_runtime_1.jsx)(StartFill, { current: () => (0, index_ts_1.completeQuery)(handle.getText()).cypher, onStarted: () => setFillsVersion((v) => v + 1) }), examples && ((0, jsx_runtime_1.jsxs)("button", { className: "btn ghost tiny query-examples-toggle", "aria-pressed": examplesShown, title: "Example queries, each showing one thing the query language can do", onClick: () => setExamplesMode(examplesShown ? 'closed' : 'open'), children: [(0, jsx_runtime_1.jsx)(react_1.Lightbulb, { size: 14, weight: "bold", "aria-hidden": "true" }), "Examples"] })), (0, jsx_runtime_1.jsxs)("details", { className: "editor-help", children: [(0, jsx_runtime_1.jsxs)("summary", { className: "btn ghost tiny", children: [(0, jsx_runtime_1.jsx)(react_1.Question, { size: 14, weight: "bold", "aria-hidden": "true" }), "Help"] }), (0, jsx_runtime_1.jsxs)("p", { className: "editor-help-copy", children: [(0, jsx_runtime_1.jsx)("kbd", { children: "\u2318" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Enter" }), " on Mac or ", (0, jsx_runtime_1.jsx)("kbd", { children: "Ctrl" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Enter" }), " on other keyboards runs the query.", ' ', (0, jsx_runtime_1.jsx)("kbd", { children: "Control" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Space" }), " completes from the schema."] })] })] }), stopStatus.text && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: stopStatus.tone, className: "query-stop-status", children: stopStatus.text })] })] }), (0, jsx_runtime_1.jsx)("section", { className: "studio-pane", "data-studio-pane": "results", ref: (node) => { sectionRefs.current.results = node ?? undefined; }, children: (0, jsx_runtime_1.jsxs)(chrome_tsx_1.StudioPanel, { title: "Results", aside: (ran || progress.lines.length > 0) && ((0, jsx_runtime_1.jsx)("span", { className: "viewtabs", role: "tablist", children: views.map((v) => ((0, jsx_runtime_1.jsx)("button", { role: "tab", "aria-selected": view === v, className: `viewtab${view === v ? ' is-on' : ''}`, onClick: () => setView(v), children: v === 'trace' && progress.live ? 'Trace ●' : v[0].toUpperCase() + v.slice(1) }, v))) })), children: [view === 'table' && (!ran ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Nothing run yet." }) :
+                                                            || validatedCypher.current !== (0, index_ts_1.completeQuery)(handle.getText()).cypher, onClick: () => void run(), title: "Run query (Ctrl+Enter or \u2318+Enter)", children: running ? 'running…' : 'Run (⌘/Ctrl+Enter)' }), running && ((0, jsx_runtime_1.jsx)("button", { className: "btn ghost", onClick: () => void stop(), children: stopping ? 'stopping…' : 'Stop' })), (0, jsx_runtime_1.jsx)(SaveView, { current: () => handle.getText() }), (0, jsx_runtime_1.jsx)(CaptureScope, { current: () => handle.getText(), onCaptured: () => setScopesVersion((v) => v + 1) }), !fillsRefused && (0, jsx_runtime_1.jsx)(StartFill, { current: () => (0, index_ts_1.completeQuery)(handle.getText()).cypher, onStarted: () => setFillsVersion((v) => v + 1) }), examples && ((0, jsx_runtime_1.jsxs)("button", { className: "btn ghost tiny query-examples-toggle", "aria-pressed": examplesShown, title: "Example queries, each showing one thing the query language can do", onClick: () => setExamplesMode(examplesShown ? 'closed' : 'open'), children: [(0, jsx_runtime_1.jsx)(react_1.Lightbulb, { size: 14, weight: "bold", "aria-hidden": "true" }), "Examples"] })), (0, jsx_runtime_1.jsxs)("details", { className: "editor-help", children: [(0, jsx_runtime_1.jsxs)("summary", { className: "btn ghost tiny", children: [(0, jsx_runtime_1.jsx)(react_1.Question, { size: 14, weight: "bold", "aria-hidden": "true" }), "Help"] }), (0, jsx_runtime_1.jsxs)("p", { className: "editor-help-copy", children: [(0, jsx_runtime_1.jsx)("kbd", { children: "\u2318" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Enter" }), " on Mac or ", (0, jsx_runtime_1.jsx)("kbd", { children: "Ctrl" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Enter" }), " on other keyboards runs the query.", ' ', (0, jsx_runtime_1.jsx)("kbd", { children: "Control" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "Space" }), " completes from the schema."] })] })] }), stopStatus.text && (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: stopStatus.tone, className: "query-stop-status", children: stopStatus.text })] })] }), (0, jsx_runtime_1.jsx)("section", { className: "studio-pane", "data-studio-pane": "results", id: panelId('results'), ref: (node) => { sectionRefs.current.results = node ?? undefined; }, children: (0, jsx_runtime_1.jsxs)(chrome_tsx_1.StudioPanel, { title: "Results", aside: (ran || progress.lines.length > 0) && ((0, jsx_runtime_1.jsx)("span", { className: "viewtabs", role: "tablist", children: views.map((v) => ((0, jsx_runtime_1.jsx)("button", { role: "tab", "aria-selected": view === v, className: `viewtab${view === v ? ' is-on' : ''}`, onClick: () => setView(v), children: v === 'trace' && progress.live ? 'Trace ●' : v[0].toUpperCase() + v.slice(1) }, v))) })), children: [view === 'table' && (!ran ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Nothing run yet." }) :
                                             rows.length === 0 ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "No rows." }) :
                                                 (0, jsx_runtime_1.jsx)(chrome_tsx_1.RowTable, { rows: rows, columns: columns })), view === 'graph' && (!ran ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Nothing run yet." }) :
                                             graph.nodes.length === 0 ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "These rows hold no nodes to draw. The table has them." }) :
                                                 (0, jsx_runtime_1.jsx)(ResultGraph_tsx_1.ResultGraph, { graph: graph })), view === 'raw' && (!ran ? (0, jsx_runtime_1.jsx)("p", { className: "hint", children: "Nothing run yet." }) :
                                             (0, jsx_runtime_1.jsx)("pre", { className: "rawresult", children: JSON.stringify(result ?? rows, null, 2) })), view === 'stats' && (0, jsx_runtime_1.jsx)(ResultStats, { result: result, rowCount: rows.length, ran: ran }), view === 'trace' && ((0, jsx_runtime_1.jsxs)("div", { className: "progresslist", ref: progressRef, children: [progress.lines.map((line) => ((0, jsx_runtime_1.jsx)("div", { className: `progressline${line.failed ? ' failed' : ''}`, children: line.text }, line.key))), progress.lines.length === 0 && ((0, jsx_runtime_1.jsx)("p", { className: "hint", children: progress.live
                                                         ? 'Waiting for the engine to report…'
-                                                        : 'No trace is available for queries without virtual labels.' }))] })), (0, jsx_runtime_1.jsxs)("div", { className: "row results-foot", children: [ran && rows.length > 0 && view === 'table' && ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(chrome_tsx_1.CopyButton, { label: "Copy as Markdown", text: (0, index_ts_1.rowsToMarkdown)(rows) }), (0, jsx_runtime_1.jsx)(chrome_tsx_1.CopyButton, { label: "Copy as CSV", text: (0, index_ts_1.rowsToCsv)(rows) })] })), (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: runStatus.tone, children: runStatus.text })] })] }) }), (0, jsx_runtime_1.jsx)("section", { className: "studio-pane studio-pane-session", "data-studio-pane": "session", ref: (node) => { sectionRefs.current.session = node ?? undefined; }, children: (0, jsx_runtime_1.jsx)(SessionPane_tsx_1.SessionPane, { onCaptured: () => setScopesVersion((v) => v + 1), onOpenInEditor: (cypher) => { land(cypher); showPane('query'); } }) })] })] })] }));
+                                                        : 'No trace is available for queries without virtual labels.' }))] })), (0, jsx_runtime_1.jsxs)("div", { className: "row results-foot", children: [ran && rows.length > 0 && view === 'table' && ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(chrome_tsx_1.CopyButton, { label: "Copy as Markdown", text: (0, index_ts_1.rowsToMarkdown)(rows) }), (0, jsx_runtime_1.jsx)(chrome_tsx_1.CopyButton, { label: "Copy as CSV", text: (0, index_ts_1.rowsToCsv)(rows) })] })), (0, jsx_runtime_1.jsx)(chrome_tsx_1.Status, { tone: runStatus.tone, children: runStatus.text })] })] }) }), (0, jsx_runtime_1.jsx)("section", { className: "studio-pane studio-pane-session", "data-studio-pane": "session", id: panelId('session'), ref: (node) => { sectionRefs.current.session = node ?? undefined; }, children: (0, jsx_runtime_1.jsx)(SessionPane_tsx_1.SessionPane, { onCaptured: () => setScopesVersion((v) => v + 1), onOpenInEditor: (cypher) => { land(cypher); showPane('query'); } }) })] })] })] }));
 }
 // ── ask: English in, Cypher out ───────────────────────────────────────────────────────────────
 /**
