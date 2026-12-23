@@ -3809,6 +3809,10 @@
       "ChatRequest" : {
         "description" : "A user message for the open chat session; the body of POST /chat. The reply arrives on the SSE stream",
         "properties" : {
+          "continues" : {
+            "description" : "The `turnId` of the voice turn this message joins (#5405): one of the caller's in this conversation, stopped with `continued: true` on POST /chat/turn/{turnId}/stop because the person went on speaking before its reply started. The message carries everything said, joined in order. Its turn is on the same voice call (a `voice` left out takes it; another `callId` is a 400), reads what the stopped turn's tools already did, and its echo, `turn` events and question in GET /chat/history carry `continues`. A turn is joined once: one another question already continues, or any other turn, is a 400",
+            "type" : "string"
+          },
           "message" : {
             "description" : "The user's message text, sent to the assistant as their turn",
             "type" : "string"
@@ -3861,11 +3865,25 @@
         "required" : [ "message", "status" ],
         "type" : "object"
       },
+      "ChatTurnStopRequest" : {
+        "description" : "Optional body of POST /chat/turn/{turnId}/stop",
+        "properties" : {
+          "continued" : {
+            "description" : "True to stop a voice question's turn because the person went on speaking before its reply started (#5405): a tool it is running finishes, nothing starts after it, a reply already on its way is dropped, and it ends `stopped` with `continued: true`, its question marked with a reply of kind `continued`. Then send the joined question with `continues` naming it. A typed or job turn is a 400. Left out or false, a plain Stop",
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ChatTurnStopped" : {
         "description" : "A turn that is stopped now, or had already ended. A question stopped now gets a reply of kind `stopped`, linked by `inReplyTo`, in GET /chat/history, unless the turn stored its own reply before it stopped",
         "properties" : {
+          "continued" : {
+            "description" : "Only when the Stop asked for `continued: true` (#5405): true when the turn is stopped as continued, so a question naming it in `continues` is taken; false when it had already ended or been stopped otherwise, or its reply had started (then it is not stopped and finishes), and its reply, if any, stands: send what was said next as a question of its own, without `continues`",
+            "type" : "boolean"
+          },
           "state" : {
-            "description" : "How the turn stands: `stopped`, or for a turn that had already ended how it ended (`done`, `failed` or `stopped`)",
+            "description" : "How the turn stands: `stopped`, or for a turn that had already ended how it ended (`done`, `failed` or `stopped`); `running` only for a `continued: true` Stop that came after the turn's reply started, which stops nothing",
             "example" : "stopped",
             "type" : "string"
           },
@@ -25949,7 +25967,7 @@
               }
             }
           },
-          "description" : "The user's turn: `message` is echoed to every stream the caller has open and then sent to the assistant. The answer is not in the response; it arrives on the SSE stream, which must already be open or the request is refused with 409. A message sent while a turn of the same conversation is running waits behind it and is answered in order, one at a time; the stream says so with a `turn` event in state `queued` carrying its `position`. At most 5 wait; another is refused with 429 and not stored. `spoken`, optional, says the person spoke the message and will hear the reply, which is then written for listening. `voice`, optional, names the voice call it was asked on as `callId`: its turn's events, its question and replies in GET /history, and what a job it started posts later, all carry it as `voiceCallId`",
+          "description" : "The user's turn: `message` is echoed to every stream the caller has open and then sent to the assistant. The answer is not in the response; it arrives on the SSE stream, which must already be open or the request is refused with 409. A message sent while a turn of the same conversation is running waits behind it and is answered in order, one at a time; the stream says so with a `turn` event in state `queued` carrying its `position`. At most 5 wait; another is refused with 429 and not stored. `spoken`, optional, says the person spoke the message and will hear the reply, which is then written for listening. `voice`, optional, names the voice call it was asked on as `callId`: its turn's events, its question and replies in GET /history, and what a job it started posts later, all carry it as `voiceCallId`. `continues`, optional, names the voice turn this message joins, stopped with `continued: true` because the person went on speaking (#5405); see the field",
           "required" : true
         },
         "responses" : {
@@ -25974,7 +25992,7 @@
                 }
               }
             },
-            "description" : "`voice` was sent without a `callId` of 1 to 64 ASCII letters, digits and hyphens; nothing is stored or sent"
+            "description" : "`voice` was sent without a `callId` of 1 to 64 ASCII letters, digits and hyphens, or `continues` names no voice turn of the caller's in this conversation stopped as continued, or one on another call, or one another question already continues (#5405); nothing is stored or sent"
           },
           "409" : {
             "content" : {
@@ -26283,7 +26301,7 @@
     },
     "/api/v1/chat/history" : {
       "get" : {
-        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`. A reply the turn's chat model wrote carries `model: {name, where, via?}`, as that turn's running `turn` event named it. Nothing else does: what the server writes (a failure, a refusal, a notice, a command's or a job's output), an end reply, and a reply stored before replies were signed carry no `model`. A question asked on a voice call (`voice.callId` of POST /chat), and every item filed under it, a background job's later posts included, carry the call's id as `voiceCallId`; other items have no such key.",
+        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`. A reply the turn's chat model wrote carries `model: {name, where, via?}`, as that turn's running `turn` event named it. Nothing else does: what the server writes (a failure, a refusal, a notice, a command's or a job's output), an end reply, and a reply stored before replies were signed carry no `model`. A question asked on a voice call (`voice.callId` of POST /chat), and every item filed under it, a background job's later posts included, carry the call's id as `voiceCallId`; other items have no such key. A question that joined a voice turn the person added to (`continues` of POST /chat, #5405) carries that turn's id as `continues`; the turn it joined has a reply of kind `continued`.",
         "operationId" : "history",
         "responses" : {
           "200" : {
@@ -26590,13 +26608,21 @@
     },
     "/api/v1/chat/sessions/{sessionId}" : {
       "delete" : {
-        "description" : "Hard-deletes a session and its messages. Refuses (404) if the session doesn't exist or isn't owned by the caller — [ChatSessionService.deleteSession] can't tell those two cases apart from the outside, and shouldn't: leaking which is which would tell a caller whether an id belongs to someone else. If the deleted session was the one currently attached to this user's live chat stream, it's detached too (`wasActive: true` in the response), so the SPA knows to navigate back to a blank chat rather than keep talking into a session that no longer exists — mirrors ChatSessionsSidebar.onDelete's navigate-to-blank-/chat.",
+        "description" : "Hard-deletes a session and its messages. A thread is kept, and answered 404, unless `kind=thread` says it is meant: threads are listed beside chats, and a client clearing what it was listed must not take them. Refuses (404) if the session doesn't exist or isn't owned by the caller — [ChatSessionService.deleteSession] can't tell those two cases apart from the outside, and shouldn't: leaking which is which would tell a caller whether an id belongs to someone else. If the deleted session was the one currently attached to this user's live chat stream, it's detached too (`wasActive: true` in the response), so the SPA knows to navigate back to a blank chat rather than keep talking into a session that no longer exists — mirrors ChatSessionsSidebar.onDelete's navigate-to-blank-/chat.",
         "operationId" : "deleteSession",
         "parameters" : [ {
           "description" : "Id of the session to delete, as listed in `sessionId` by GET /api/v1/chat/sessions; 404 when no session of the caller's has it",
           "in" : "path",
           "name" : "sessionId",
           "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "`thread` to delete a thread, and only a thread; without it only a session that is not one is deleted",
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
           "schema" : {
             "type" : "string"
           }
@@ -26620,7 +26646,7 @@
                 }
               }
             },
-            "description" : "No such session, or not owned by the caller"
+            "description" : "No such session, not owned by the caller, or not of the kind meant: a thread without `kind=thread`, or something else with it"
           }
         },
         "summary" : "Delete a chat session",
@@ -26659,7 +26685,7 @@
     },
     "/api/v1/chat/stream" : {
       "get" : {
-        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`; a turn a finished background job asked for, to tell its result, has no question and carries `origin` `job`, its `jobId`, `readOnly: true`, as it may only read, and `spoken`, whether its reply is spoken; each `message` it sends carries `origin`, `jobId` and `readOnly` too) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own. Each `user` echo, and each `message`, `progress`, `step` and `image` the running turn itself sends, names that turn as `turnId`, the id the send's 202 carries; what a background job posts later (its picture, result or milestone) names the turn that started it, even while a later turn runs; any other, such as one sent after its turn ended, carries none, never another turn's. An event naming a turn asked on a voice call (`voice.callId` of POST /chat), a job's later post included, carries the call's id as `voiceCallId`; any other has no such key. GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
+        "description" : "Opens a Server-Sent Events stream for receiving chat responses, background events, progress updates, each step a turn takes (`step`), each turn's start and end (`turn`, the state `queued` with its `position` for one waiting behind another turn of its conversation, sent again as it moves up, then `running` and at its end `done`, `failed` or `stopped`; the start naming the chat model answering as `model`: `{name, where, via?}`, `where` `local` or `hosted`; a turn a finished background job asked for, to tell its result, has no question and carries `origin` `job`, its `jobId`, `readOnly: true`, as it may only read, and `spoken`, whether its reply is spoken; each `message` it sends carries `origin`, `jobId` and `readOnly` too) and each picture a model made (`image`: `{turnId, id, url, mediaType, alt, width?, height?, model: {name, where, via?, role?}}`, after the `media` message that also lists it). One stream carries all the caller's conversations: every `turn` event, each `user` echo of a question, and each `message`, `progress`, `step` and `image` from a conversation's process, names its conversation as `sessionId`, the id GET /chat/sessions lists, so a turn still running in one conversation after the caller moved to another is shown in its own. Each `user` echo, and each `message`, `progress`, `step` and `image` the running turn itself sends, names that turn as `turnId`, the id the send's 202 carries; what a background job posts later (its picture, result or milestone) names the turn that started it, even while a later turn runs; any other, such as one sent after its turn ended, carries none, never another turn's. An event naming a turn asked on a voice call (`voice.callId` of POST /chat), a job's later post included, carries the call's id as `voiceCallId`; any other has no such key. A question that joins a voice turn (`continues` of POST /chat, #5405) carries that turn's id as `continues` on its `user` echo and `turn` events; a turn stopped as continued ends `stopped` with `continued: true`. GET /chat/turns lists where a conversation's turns stand now. Creates a headless chat session if no session exists for this user and no sessionId is given. Pass sessionId to open (or switch to) one of the user's persisted sessions — see GET /chat/sessions for the list. Multiple clients can connect simultaneously and all will receive events.",
         "operationId" : "stream",
         "parameters" : [ {
           "description" : "Id of one of the caller's persisted sessions to open, or switch to from the one attached, as listed in `sessionId` by GET /api/v1/chat/sessions. Omitted, the session already attached is reused, or a new one is created when there is none. An id that is unknown or not the caller's attaches nothing: the stream still opens, and says so with a `session-error` event rather than an HTTP error. A conversation that cannot be opened just now is said the same way, with the reason `unavailable` and a `message` to show, and the stream then closes so the client opens it again",
@@ -26688,7 +26714,7 @@
     },
     "/api/v1/chat/turn/{turnId}/stop" : {
       "post" : {
-        "description" : "Stops one of the caller's chat turns, by the `turnId` its `turn` events and the 202 of POST /chat carry. A running turn has its process killed; a turn waiting behind another is dropped and never runs. Either way every open stream hears a `turn` event in state `stopped`: at once for a running turn, and for a waiting one as soon as its queue has let it go, after any place it was told before. The turn waiting next, if any, starts once the stopped one has ended. A running turn stops at its next action: a model call or tool already under way finishes first, and a reply it makes may still be stored and streamed after the `stopped` event. A Stop never waits in the queue itself. Stopping a turn again, or one that has ended, changes nothing and answers how it stands. A stopped question with no reply gets one of kind `stopped` in GET /chat/history, so the turns after it do not answer it, and it is never marked interrupted; one the turn answered before it stopped keeps that answer alone. A turn a finished background job asked for (`origin` `job`) has no question: stopped, running or waiting, the job's result is posted in the conversation as a message of its own, even after a reply.",
+        "description" : "Stops one of the caller's chat turns, by the `turnId` its `turn` events and the 202 of POST /chat carry. A running turn has its process killed; a turn waiting behind another is dropped and never runs. Either way every open stream hears a `turn` event in state `stopped`: at once for a running turn, and for a waiting one as soon as its queue has let it go, after any place it was told before. The turn waiting next, if any, starts once the stopped one has ended. A running turn stops at its next action: a model call or tool already under way finishes first, and a reply it makes may still be stored and streamed after the `stopped` event. A Stop never waits in the queue itself. Stopping a turn again, or one that has ended, changes nothing and answers how it stands. A stopped question with no reply gets one of kind `stopped` in GET /chat/history, so the turns after it do not answer it, and it is never marked interrupted; one the turn answered before it stopped keeps that answer alone. A turn a finished background job asked for (`origin` `job`) has no question: stopped, running or waiting, the job's result is posted in the conversation as a message of its own, even after a reply. A body of `{\"continued\": true}` stops a voice question's turn because the person went on speaking before its reply started (#5405): it is not killed but halted, so a tool already running finishes and nothing starts after it, a model reply already on its way is dropped, and its `stopped` event carries `continued: true`. Its question gets a reply of kind `continued` in GET /chat/history, filed with the tool calls the turn finished, which the joined question (POST /chat with `continues`) reads. The answer then carries `continued`: whether the turn is stopped as continued. A turn whose reply has already started is not stopped: it finishes, the answer has `continued: false` and `state` `running` (or how it ended), and what was said next is a question of its own. A typed or job turn is a 400 and is not stopped.",
         "operationId" : "stop",
         "parameters" : [ {
           "description" : "The turn's id, as `turnId` in the stream's `turn` events or in the 202 of POST /api/v1/chat; 404 when it is unknown, not the caller's, or ended so long ago it is no longer remembered (the last 512 are)",
@@ -26699,6 +26725,16 @@
             "type" : "string"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChatTurnStopRequest"
+              }
+            }
+          },
+          "description" : "Optional. `continued: true` stops a voice question's turn because the person added to their question (#5405); left out, a plain Stop"
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -26708,7 +26744,17 @@
                 }
               }
             },
-            "description" : "The turn is stopped, or had already ended"
+            "description" : "The turn is stopped, or had already ended, or its reply had started before a continued Stop"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatStatusRefusal"
+                }
+              }
+            },
+            "description" : "`continued: true` for a turn that is not a voice question's; it is not stopped"
           },
           "404" : {
             "content" : {
@@ -40773,7 +40819,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:33465"
+    "url" : "http://localhost:45977"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
