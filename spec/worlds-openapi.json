@@ -678,6 +678,190 @@
         },
         "type" : "object"
       },
+      "AgentCreationAnswers" : {
+        "description" : "The answers so far. One that is null or absent is still to be asked. Each is at most 2,000 characters",
+        "properties" : {
+          "avatar" : {
+            "description" : "How it looks: default, initials, role-pattern, role-initials, or the `upload:` code POST /agent-avatar-uploads answered. Never asked for: without one it is default",
+            "type" : "string"
+          },
+          "job" : {
+            "description" : "What the person wants taken off their plate, in one sentence",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "A name, if the person has one in mind. Never asked for: without one it is named after its Role and place",
+            "type" : "string"
+          },
+          "never" : {
+            "description" : "What it may never do, one plain sentence each. An empty list is an answer: nothing in particular",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "place" : {
+            "description" : "The repository or system the job happens in: its address, an owner/name, or the name of a connected system",
+            "type" : "string"
+          },
+          "realm" : {
+            "description" : "The installed realm to read the place through. Asked only when more than one could serve it",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "The Role it starts from, by name, or `none`",
+            "type" : "string"
+          },
+          "schedule" : {
+            "description" : "When it does the job, in words, such as: every Monday at 9am",
+            "type" : "string"
+          },
+          "surface" : {
+            "description" : "Where it answers: console-card or coding-tool",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AgentCreationChoice" : {
+        "description" : "One choice a question offers",
+        "properties" : {
+          "description" : {
+            "description" : "What picking it means; null when the label says it all",
+            "type" : "string"
+          },
+          "label" : {
+            "description" : "The choice as the person reads it",
+            "type" : "string"
+          },
+          "value" : {
+            "description" : "What to send back as the answer",
+            "type" : "string"
+          }
+        },
+        "required" : [ "label", "value" ],
+        "type" : "object"
+      },
+      "AgentCreationDone" : {
+        "description" : "The agent created, when `step` is `created`: unsigned and not observing until its Sponsor signs it",
+        "properties" : {
+          "agent" : {
+            "$ref" : "#/components/schemas/AgentView",
+            "description" : "The agent, as its card shows it. GET /agents/{name} answers it once the world has been read again, a moment later"
+          },
+          "step" : {
+            "description" : "Always `created`",
+            "enum" : [ "created" ],
+            "type" : "string"
+          },
+          "summary" : {
+            "description" : "What was created and what happens next, in plain words",
+            "type" : "string"
+          }
+        },
+        "required" : [ "agent", "step", "summary" ],
+        "type" : "object"
+      },
+      "AgentCreationDraft" : {
+        "description" : "The draft to confirm, when `step` is `confirm`. Nothing is written yet",
+        "properties" : {
+          "avatar" : {
+            "$ref" : "#/components/schemas/AgentAvatar",
+            "description" : "The look it will wear"
+          },
+          "code" : {
+            "description" : "Send this back as `confirm`, with the same answers, to create the agent. It covers this draft alone",
+            "type" : "string"
+          },
+          "looks" : {
+            "description" : "The looks it could wear instead, drawn from its name and Role",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentAvatar"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "description" : "What the agent will be called",
+            "type" : "string"
+          },
+          "note" : {
+            "description" : "That, in words, for the person; null when no code came",
+            "type" : "string"
+          },
+          "stale" : {
+            "description" : "True when a code came that does not cover this draft, so nothing was created",
+            "type" : "boolean"
+          },
+          "step" : {
+            "description" : "Always `confirm`",
+            "enum" : [ "confirm" ],
+            "type" : "string"
+          },
+          "summary" : {
+            "description" : "The draft in plain words, one line for each thing it settles",
+            "type" : "string"
+          }
+        },
+        "required" : [ "avatar", "code", "looks", "name", "stale", "step", "summary" ],
+        "type" : "object"
+      },
+      "AgentCreationQuestion" : {
+        "description" : "The next question in creating an agent, when `step` is `ask`",
+        "properties" : {
+          "choices" : {
+            "description" : "What to pick from; empty when the answer is in the person's own words",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentCreationChoice"
+            },
+            "type" : "array"
+          },
+          "field" : {
+            "description" : "The answer this question is after, by its name in `answers`",
+            "enum" : [ "job", "place", "realm", "never", "role", "schedule", "surface", "avatar" ],
+            "type" : "string"
+          },
+          "question" : {
+            "description" : "The question, as the person reads it",
+            "type" : "string"
+          },
+          "step" : {
+            "description" : "Always `ask`",
+            "enum" : [ "ask" ],
+            "type" : "string"
+          },
+          "suggested" : {
+            "description" : "The value of the choice the question suggests; null when it suggests none",
+            "type" : "string"
+          }
+        },
+        "required" : [ "choices", "field", "question", "step" ],
+        "type" : "object"
+      },
+      "AgentCreationRefused" : {
+        "description" : "Why the agent cannot be created; answered by POST /agent-creations with 409",
+        "properties" : {
+          "refused" : {
+            "description" : "The reason, in words the person can act on",
+            "type" : "string"
+          }
+        },
+        "required" : [ "refused" ],
+        "type" : "object"
+      },
+      "AgentCreationRequest" : {
+        "description" : "The next step in creating an agent; sent to POST /agent-creations",
+        "properties" : {
+          "answers" : {
+            "$ref" : "#/components/schemas/AgentCreationAnswers",
+            "description" : "What the person has said so far; null or absent before anything has been said"
+          },
+          "confirm" : {
+            "description" : "The code the draft came with, sent only once the person has read that draft and said yes to it",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AgentExtension" : {
         "properties" : {
           "description" : {
@@ -694,6 +878,186 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "AgentImportDone" : {
+        "description" : "What came of each agent in a confirmed import, when `step` is `created`",
+        "properties" : {
+          "agents" : {
+            "description" : "One entry for each agent in the text, in its order",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentImportOutcome"
+            },
+            "type" : "array"
+          },
+          "step" : {
+            "description" : "Always `created`",
+            "enum" : [ "created" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "agents", "step" ],
+        "type" : "object"
+      },
+      "AgentImportDraft" : {
+        "description" : "One pasted agent as it would be created: what is kept, what was decided from prose, and what is left out",
+        "properties" : {
+          "conflict" : {
+            "description" : "Why it cannot be created, in words; null when it can",
+            "type" : "string"
+          },
+          "inferred" : {
+            "description" : "What was decided from its prose, for a person to check",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentImportInference"
+            },
+            "type" : "array"
+          },
+          "job" : {
+            "description" : "Its job in one sentence; empty when none was found",
+            "type" : "string"
+          },
+          "kept" : {
+            "description" : "What it keeps, one line each: what people ask it about, its routines, its proposed Duties and its Rules",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "leftOut" : {
+            "description" : "What is not kept, and why",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentImportLeftOut"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "description" : "The name it would have here",
+            "type" : "string"
+          },
+          "secrets" : {
+            "description" : "Where something that looked like a secret was dropped, by line and field; never the secret itself",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "source" : {
+            "description" : "Its name where it came from; empty when the text gives none",
+            "type" : "string"
+          },
+          "warning" : {
+            "description" : "Said first when something that may limit it is not kept as a Rule, each such thing being in `leftOut`; null when nothing is",
+            "type" : "string"
+          }
+        },
+        "required" : [ "inferred", "job", "kept", "leftOut", "name", "secrets", "source" ],
+        "type" : "object"
+      },
+      "AgentImportInference" : {
+        "description" : "One thing an import decided from prose",
+        "properties" : {
+          "became" : {
+            "description" : "What they became",
+            "type" : "string"
+          },
+          "from" : {
+            "description" : "The words it was read from",
+            "type" : "string"
+          }
+        },
+        "required" : [ "became", "from" ],
+        "type" : "object"
+      },
+      "AgentImportLeftOut" : {
+        "description" : "One thing an import does not keep",
+        "properties" : {
+          "what" : {
+            "description" : "What it is",
+            "type" : "string"
+          },
+          "why" : {
+            "description" : "Why it is not kept",
+            "type" : "string"
+          }
+        },
+        "required" : [ "what", "why" ],
+        "type" : "object"
+      },
+      "AgentImportOutcome" : {
+        "description" : "What came of one agent in a confirmed import",
+        "properties" : {
+          "created" : {
+            "description" : "True when this import created it now; false when it was already imported or could not be created",
+            "type" : "boolean"
+          },
+          "name" : {
+            "description" : "Its name here",
+            "type" : "string"
+          },
+          "said" : {
+            "description" : "What happened, in words",
+            "type" : "string"
+          }
+        },
+        "required" : [ "created", "name", "said" ],
+        "type" : "object"
+      },
+      "AgentImportPreview" : {
+        "description" : "What each pasted agent would become, when `step` is `preview`. Nothing is written yet",
+        "properties" : {
+          "agents" : {
+            "description" : "One draft for each agent in the text, in its order",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentImportDraft"
+            },
+            "type" : "array"
+          },
+          "code" : {
+            "description" : "Send this back as `confirm`, with the same text, to create the agents. It covers these drafts alone",
+            "type" : "string"
+          },
+          "note" : {
+            "description" : "That, in words, for the person; null when it is false",
+            "type" : "string"
+          },
+          "stale" : {
+            "description" : "True when a code came that does not cover these drafts, so nothing was created",
+            "type" : "boolean"
+          },
+          "step" : {
+            "description" : "Always `preview`",
+            "enum" : [ "preview" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "agents", "code", "stale", "step" ],
+        "type" : "object"
+      },
+      "AgentImportRefused" : {
+        "description" : "Why nothing in the text can be imported; answered by POST /agent-imports with 409",
+        "properties" : {
+          "refused" : {
+            "description" : "The reason, in words the person can act on",
+            "type" : "string"
+          }
+        },
+        "required" : [ "refused" ],
+        "type" : "object"
+      },
+      "AgentImportRequest" : {
+        "description" : "Agents pasted from another product; sent to POST /agent-imports",
+        "properties" : {
+          "confirm" : {
+            "description" : "The code the preview came with, sent only once the person has read it and said yes",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "The settings, as they were pasted: one or more agents, at most 100,000 characters",
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
         "type" : "object"
       },
       "AgentInterface" : {
@@ -804,6 +1168,10 @@
       "AgentProposal" : {
         "description" : "A better version of an agent, proposed by the agent from its own record, with the evidence for each change. Made by POST /agents/{name}/reflect, listed by GET /agents/{name}/proposals, settled by its adopt and dismiss endpoints",
         "properties" : {
+          "acknowledged" : {
+            "$ref" : "#/components/schemas/VerdictAcknowledgement",
+            "description" : "When it was adopted although a run it came from has a failed Verdict: who acknowledged that, the run, and what failed. Null otherwise"
+          },
           "agent" : {
             "description" : "Name of the agent the proposal is for",
             "type" : "string"
@@ -998,6 +1366,17 @@
             "description" : "True when the verb's publisher asks for an approver other than the caller. Advisory: the world does not enforce it",
             "type" : "boolean"
           },
+          "secretsDigest" : {
+            "description" : "Keyed digest of the held secrets, whose key is kept in the owner's wallet: the same call with another secret is another request. Null when it held none, or the wallet was not open to compute it, in which case it matches no other request",
+            "type" : "string"
+          },
+          "secretsHeld" : {
+            "description" : "JSON pointers into args of the values kept in the owner's wallet and shown as `[secret held]`, put back only when it is sent; empty when the call held none, null for a request stored before this was recorded",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "selfApproved" : {
             "description" : "True when it was approved by the same person who raised it (raisedBy); allowed, and recorded so",
             "type" : "boolean"
@@ -1074,6 +1453,10 @@
               "type" : "string"
             },
             "type" : "array"
+          },
+          "conversation" : {
+            "description" : "Id of the chat conversation a conversation turn belongs to; null for other work and for a turn kept before this was recorded",
+            "type" : "string"
           },
           "endedAt" : {
             "description" : "ISO-8601 instant the run ended; null while it is running",
@@ -1534,6 +1917,10 @@
             "description" : "The Agent whose conversation the summary is scoped to; null for the whole world",
             "type" : "string"
           },
+          "conversationId" : {
+            "description" : "The one chat conversation with that Agent the summary is scoped to; null for all of your conversations with it, or the whole world",
+            "type" : "string"
+          },
           "done" : {
             "$ref" : "#/components/schemas/SummaryList",
             "description" : "What the Agents did: finished, failed and allowed work, skips and stage changes"
@@ -1640,8 +2027,12 @@
             "$ref" : "#/components/schemas/BudgetSpec",
             "description" : "The hard limits it runs within, as declared; null when it declares none"
           },
+          "canReadMemory" : {
+            "description" : "Whether you, the person asking, may read its Memory: true for its Sponsor, or for the world's owner when it has no Sponsor. Set by GET /agents/{name}; null in the list",
+            "type" : "boolean"
+          },
           "channel" : {
-            "description" : "Where it answers its person, as chosen when it was created: coding-tool. console-card and thread are kept for later and not offered. Null when not chosen",
+            "description" : "Where it answers its person, as chosen when it was created: coding-tool, or console-card for one created in the console. thread is kept for later and not offered. Null when not chosen",
             "enum" : [ "thread", "coding-tool", "console-card" ],
             "type" : "string"
           },
@@ -1649,6 +2040,13 @@
             "description" : "One line per declared check, saying which workspace files it reads, which no agent's run may change, or that it names none, so the host cannot tell what it reads and a pass of it does not count",
             "items" : {
               "type" : "string"
+            },
+            "type" : "array"
+          },
+          "checks" : {
+            "description" : "The checks its work must pass, as it now stands, so one that still waits for a signature is listed too",
+            "items" : {
+              "$ref" : "#/components/schemas/CheckView"
             },
             "type" : "array"
           },
@@ -1780,7 +2178,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "authoritySummary", "avatar", "checkFiles", "duties", "identity", "job", "name", "needs", "operators", "origin", "owners", "routines", "routing", "rules", "stage", "stageText", "state", "sweeps", "unsignedChanges", "version" ],
+        "required" : [ "authoritySummary", "avatar", "checkFiles", "checks", "duties", "identity", "job", "name", "needs", "operators", "origin", "owners", "routines", "routing", "rules", "stage", "stageText", "state", "sweeps", "unsignedChanges", "version" ],
         "type" : "object"
       },
       "AnnotateDryRunRequest" : {
@@ -1954,6 +2352,10 @@
             "description" : "What happens if nobody answers, in plain words. Nothing is ever approved by default",
             "type" : "string"
           },
+          "file" : {
+            "description" : "For an item about a file, the file's path relative to its realm or repository, never an absolute path; null otherwise",
+            "type" : "string"
+          },
           "id" : {
             "description" : "Id to decide it with: `req_…` for a request, `pr_…` for a proposal, `q_…` for a question",
             "type" : "string"
@@ -1967,6 +2369,10 @@
             "$ref" : "#/components/schemas/ApprovalOrigin",
             "description" : "Where it came from: the run, the Agent or the conversation that raised it, or a person's own call"
           },
+          "realm" : {
+            "description" : "For an item about a file in a realm, the realm's name; null otherwise",
+            "type" : "string"
+          },
           "runId" : {
             "description" : "The run it was raised from; null when it came from no run",
             "type" : "string"
@@ -1977,7 +2383,12 @@
           },
           "verdict" : {
             "$ref" : "#/components/schemas/Verdict",
-            "description" : "The Verdict card of that run when the run has ended and one can be built; null otherwise"
+            "description" : "The Verdict card of that run when the run has ended and one can be built; for a proposal, of the run its changes came from, a failed one first. Null otherwise"
+          },
+          "verdictOutcome" : {
+            "description" : "PASS, FAIL or UNPROVEN, the outcome of `verdict`; null when there is none. Approving an item whose outcome is FAIL answers 409 with code `verdict-failed` until it is approved again with acknowledgeFailedVerdict",
+            "enum" : [ "PASS", "FAIL", "UNPROVEN" ],
+            "type" : "string"
           }
         },
         "required" : [ "actions", "ageSeconds", "approving", "askedAt", "asker", "blocks", "defaultIfUnanswered", "id", "kind", "summary" ],
@@ -3953,12 +4364,45 @@
         },
         "type" : "object"
       },
+      "CheckRequest" : {
+        "description" : "A check to add to an agent, sent to POST /agents/{name}/checks",
+        "properties" : {
+          "command" : {
+            "description" : "The program to run and its arguments, one per item, such as [\"./mvnw\", \"-q\", \"test\"]",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "files" : {
+            "description" : "The workspace paths the check reads (a file, or a folder and all in it), which no agent's run may change; [] when it reads none",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "description" : "The check's name, unique within the agent, such as unit-tests",
+            "type" : "string"
+          },
+          "network" : {
+            "description" : "True when the check needs the network. It can then also reach this computer's own services and other devices on its network. Default false",
+            "type" : "boolean"
+          },
+          "required" : {
+            "description" : "False lets the host skip the check when it judges it need not run. Default true",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "command", "name", "network", "required" ],
+        "type" : "object"
+      },
       "CheckResult" : {
         "description" : "What the host saw of one command in an agent's run: the command, how it ended, its exit code and the end of its output",
         "properties" : {
           "cause" : {
             "description" : "Why the host could not run the check, as a code; absent when no code applies",
-            "enum" : [ "NO_CODE_TO_CHECK" ],
+            "enum" : [ "NO_CODE_TO_CHECK", "NO_COPY" ],
             "type" : "string"
           },
           "check" : {
@@ -4002,6 +4446,10 @@
           "ranBy" : {
             "description" : "Who ran the command: the agent, watched by the host, or the host itself. A pass the agent ran is never counted as proof",
             "enum" : [ "HOST", "AGENT" ],
+            "type" : "string"
+          },
+          "ranOn" : {
+            "description" : "When the host ran the check on a commit the run only read rather than on work it made, that commit in words; absent otherwise",
             "type" : "string"
           },
           "reason" : {
@@ -4050,6 +4498,71 @@
           }
         },
         "required" : [ "command", "mayBeSkipped", "name", "network" ],
+        "type" : "object"
+      },
+      "CheckToolsStatus" : {
+        "description" : "Whether this computer can run signed checks now; answered by GET /check-tools",
+        "properties" : {
+          "message" : {
+            "description" : "What the state means for the person, and what to do, in plain words",
+            "type" : "string"
+          },
+          "missing" : {
+            "description" : "What to install or open before checks can run, such as Docker Desktop or git; empty when nothing is",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "percent" : {
+            "description" : "How far the download has got, 0 to 100, while downloading; null otherwise or before docker has said",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "description" : "ready: checks can run. downloading: the check tools are downloading, the first time only. missing: something named in missing is needed first. unsupported: checks cannot run on this computer",
+            "enum" : [ "ready", "downloading", "missing", "unsupported" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "message", "missing", "state" ],
+        "type" : "object"
+      },
+      "CheckView" : {
+        "description" : "A check an agent's work must pass (AgentView.checks), as POST /agents/{name}/checks takes one",
+        "properties" : {
+          "command" : {
+            "description" : "The command the host runs for it, as its words: the program, then each argument",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "files" : {
+            "description" : "The workspace paths the command reads. Empty when it reads none, or when it names none; the agent's `checkFiles` says which",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "masked" : {
+            "description" : "True when part of command or files is masked here: a key the appliance holds, something shaped like a secret, or the folders of an absolute path. The host signs and runs the check as written, not as shown",
+            "type" : "boolean"
+          },
+          "name" : {
+            "description" : "The check's name, unique within the agent",
+            "type" : "string"
+          },
+          "network" : {
+            "description" : "True when the check needs the network. Without it the host runs the command cut off from the network",
+            "type" : "boolean"
+          },
+          "required" : {
+            "description" : "False when the host may let it go unrun",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "command", "files", "masked", "name", "network", "required" ],
         "type" : "object"
       },
       "Choice" : {
@@ -5343,6 +5856,10 @@
       "DecisionRequest" : {
         "description" : "The owner's decision on an agent's request, the body of `POST /requests/{id}/decision`.",
         "properties" : {
+          "acknowledgeFailedVerdict" : {
+            "description" : "Set true to approve a request whose run's Verdict failed, after reading what failed. Without it such an approval answers 409 with code `verdict-failed`, and one whose ended run's checks are still running or could not be read answers 409 with code `verdict-pending`; with it the approval goes through and its Receipt says what was acknowledged. Default false",
+            "type" : "boolean"
+          },
           "decision" : {
             "description" : "`approve` or `reject`, case-insensitive. Approving calls the request's verb as the caller. For an UNKNOWN request, `committed` or `not_sent` resolves it after you checked whether it happened; nothing is sent.",
             "type" : "string"
@@ -5352,7 +5869,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "decision" ],
+        "required" : [ "acknowledgeFailedVerdict", "decision" ],
         "type" : "object"
       },
       "DecisionResponse" : {
@@ -5372,6 +5889,10 @@
       "DecisionView" : {
         "description" : "A Team decision",
         "properties" : {
+          "changedAt" : {
+            "description" : "When its words last changed, ISO-8601 instant; null when they never have",
+            "type" : "string"
+          },
           "decidedAt" : {
             "description" : "When it was first decided, ISO-8601 instant",
             "type" : "string"
@@ -7029,6 +7550,111 @@
           "type" : "object"
         } ],
         "required" : [ "text" ]
+      },
+      "FileHistoryView" : {
+        "description" : "What touched a file in a stretch of time; answered by GET /file-history",
+        "properties" : {
+          "from" : {
+            "description" : "The start of the time looked at, ISO-8601 instant",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "The file, as it was looked for",
+            "type" : "string"
+          },
+          "project" : {
+            "description" : "The project whose commits were read; null when none was named",
+            "type" : "string"
+          },
+          "to" : {
+            "description" : "The end of it, ISO-8601 instant",
+            "type" : "string"
+          },
+          "touches" : {
+            "description" : "What touched it, newest first. At least these: a change made some other way may not show",
+            "items" : {
+              "$ref" : "#/components/schemas/FileTouch"
+            },
+            "type" : "array"
+          },
+          "withCommits" : {
+            "description" : "True when commits were asked for, by naming a project",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "from", "path", "to", "touches", "withCommits" ],
+        "type" : "object"
+      },
+      "FileTouch" : {
+        "description" : "One thing that touched a file: a Receipt of a call that named it, or a commit that changed it",
+        "properties" : {
+          "agent" : {
+            "description" : "The agent that made the call; for a commit, the agents whose changes landed in it. Null when none did",
+            "type" : "string"
+          },
+          "approvedBy" : {
+            "description" : "Username of the person who approved it; null when nobody did",
+            "type" : "string"
+          },
+          "askedBy" : {
+            "description" : "Who asked for the work, such as person:dana or trigger:schedule; null when nobody is recorded",
+            "type" : "string"
+          },
+          "at" : {
+            "description" : "When, ISO-8601 instant",
+            "type" : "string"
+          },
+          "author" : {
+            "description" : "Who wrote the commit; null for a Receipt",
+            "type" : "string"
+          },
+          "commitKey" : {
+            "description" : "The commit's key; for a Receipt, the commit its change most likely landed in, null when none has",
+            "type" : "string"
+          },
+          "decision" : {
+            "description" : "What was decided on the call: act, request, refused, approved or rejected; null for a commit",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "The Receipt's id, or the commit's key",
+            "type" : "string"
+          },
+          "kind" : {
+            "description" : "receipt or commit",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "The file as the record named it; as it was asked for when the record named it from the disk's root",
+            "type" : "string"
+          },
+          "requestOutcome" : {
+            "description" : "What came of the request it raised: done, failed, unknown, rejected, expired or pending; null when it raised none",
+            "type" : "string"
+          },
+          "run" : {
+            "description" : "The run the call was made in; null for a commit",
+            "type" : "string"
+          },
+          "runKind" : {
+            "description" : "What kind of run that was, such as routine or conversation",
+            "type" : "string"
+          },
+          "runOutcome" : {
+            "description" : "How that run ended, such as done or failed",
+            "type" : "string"
+          },
+          "sha" : {
+            "description" : "The commit's SHA; null for a Receipt",
+            "type" : "string"
+          },
+          "subject" : {
+            "description" : "The first line of the commit's message; null for a Receipt",
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "id", "kind", "path" ],
+        "type" : "object"
       },
       "Fill" : {
         "description" : "A fill: a slow, resumable materialization of one query, re-run a budgeted chunk per tick until a pass buys nothing. What `/admin/kg/fills` starts and lists.",
@@ -14796,6 +15422,38 @@
         },
         "type" : "object"
       },
+      "RunAcceptance" : {
+        "description" : "Whether a run's work was accepted, and why or why not; answered by POST /agents/{name}/runs/{id}/accept and kept beside the run",
+        "properties" : {
+          "accepted" : {
+            "description" : "True only when the run's Verdict passed; false keeps the work open",
+            "type" : "boolean"
+          },
+          "decidedAt" : {
+            "description" : "When it was decided, an ISO-8601 instant",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "decidedBy" : {
+            "description" : "Who asked: a person's username, or `agent:<name>` for an Agent's attempt, which is always refused",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "Why the work is still open, naming each failed, unproven and skipped check; for accepted work, what stood beside the pass",
+            "type" : "string"
+          },
+          "runId" : {
+            "description" : "The run decided on",
+            "type" : "string"
+          },
+          "verdict" : {
+            "$ref" : "#/components/schemas/Verdict",
+            "description" : "The Verdict the decision was made on; null when the run has none yet"
+          }
+        },
+        "required" : [ "accepted", "decidedAt", "decidedBy", "reason", "runId" ],
+        "type" : "object"
+      },
       "RunCall" : {
         "description" : "One model call a run made, with its model and cost",
         "properties" : {
@@ -14824,6 +15482,10 @@
       "RunDetail" : {
         "description" : "One run of an agent, with a receipt for every decision made on its behalf; answered by GET /agents/{name}/runs/{id}",
         "properties" : {
+          "acceptance" : {
+            "$ref" : "#/components/schemas/RunAcceptance",
+            "description" : "The last decision on accepting the run's work, from POST /agents/{name}/runs/{id}/accept: accepted, or open with the reason. Null when nobody has asked yet"
+          },
           "applied" : {
             "description" : "The line the result card shows when a Rule kept from a correction was in force, such as `Applied your correction from the 14th.`; null when none was",
             "type" : "string"
@@ -17313,6 +17975,10 @@
             "enum" : [ "PASS", "FAIL", "UNPROVEN" ],
             "type" : "string"
           },
+          "ranOn" : {
+            "description" : "When the checks ran on a commit the run only read, which commit and what a pass of it shows; empty otherwise",
+            "type" : "string"
+          },
           "reason" : {
             "description" : "Why the outcome is UNPROVEN when no settled checks were kept, in words; empty otherwise",
             "type" : "string"
@@ -17337,7 +18003,31 @@
             "type" : "array"
           }
         },
-        "required" : [ "agent", "agentDigest", "agentSummary", "agentVersion", "checks", "decidedAt", "filesNotNamed", "notProvenByHost", "outcome", "reason", "reviewerModel", "reviewerNote", "runId", "skipped" ],
+        "required" : [ "agent", "agentDigest", "agentSummary", "agentVersion", "checks", "decidedAt", "filesNotNamed", "notProvenByHost", "outcome", "ranOn", "reason", "reviewerModel", "reviewerNote", "runId", "skipped" ],
+        "type" : "object"
+      },
+      "VerdictAcknowledgement" : {
+        "description" : "A person adopted a proposal although a run it came from has a failed Verdict: who, which run, what failed and when",
+        "properties" : {
+          "at" : {
+            "description" : "When, ISO-8601 instant",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "description" : "Who acknowledged the failed Verdict and adopted the proposal",
+            "type" : "string"
+          },
+          "failed" : {
+            "description" : "What failed, or why the Verdict was not known yet, as the person was shown it",
+            "type" : "string"
+          },
+          "runId" : {
+            "description" : "The run whose Verdict failed or was not known yet",
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "by", "failed", "runId" ],
         "type" : "object"
       },
       "Verification" : {
@@ -20845,6 +21535,196 @@
         "tags" : [ "Agents" ]
       }
     },
+    "/api/v1/agent-creations" : {
+      "post" : {
+        "description" : "Send every answer so far. The reply is the next question, or the draft with a confirm code once all are in; the agent is created only when that code comes back with the same answers, unsigned and not observing, with you as its Sponsor.",
+        "operationId" : "createAgent",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgentCreationRequest"
+              }
+            }
+          },
+          "description" : "`answers` holds what the person has said so far, and `confirm` the code of the draft they said yes to",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/AgentCreationQuestion"
+                  }, {
+                    "$ref" : "#/components/schemas/AgentCreationDraft"
+                  }, {
+                    "$ref" : "#/components/schemas/AgentCreationDone"
+                  } ]
+                }
+              }
+            },
+            "description" : "The next step, told apart by `step`: a question to ask, the draft to confirm, or the agent created"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The request does not read, or an answer is too long; the message says which"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Made by an Agent's run, or with a key scoped to Agents: only a person creates an agent"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentCreationRefused"
+                }
+              }
+            },
+            "description" : "This agent cannot be created, with the reason; nothing was written unless it says so"
+          },
+          "413" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The request is larger than 64 KB"
+          }
+        },
+        "summary" : "Take the next step in creating an agent",
+        "tags" : [ "Agents" ]
+      }
+    },
+    "/api/v1/agent-imports" : {
+      "post" : {
+        "description" : "The first call writes nothing: it answers with each draft, what was inferred, what was left out, and a confirm code. The same text with that code creates the agents, unsigned, off duty and with no Sponsor.",
+        "operationId" : "importAgents",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgentImportRequest"
+              }
+            }
+          },
+          "description" : "`text` is the settings as they were pasted, and `confirm` the code of the preview the person said yes to",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/AgentImportPreview"
+                  }, {
+                    "$ref" : "#/components/schemas/AgentImportDone"
+                  } ]
+                }
+              }
+            },
+            "description" : "Told apart by `step`: the drafts to confirm, or what came of each agent"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The request does not read, or has no `text`"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Made by an Agent's run, or with a key scoped to Agents: only a person imports agents"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentImportRefused"
+                }
+              }
+            },
+            "description" : "Nothing in the text can be imported, with the reason"
+          },
+          "413" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The text is longer than an import reads at once, which is 100,000 characters"
+          }
+        },
+        "summary" : "Preview agents pasted from another product, then create them",
+        "tags" : [ "Agents" ]
+      }
+    },
     "/api/v1/agent-platform/agents" : {
       "get" : {
         "description" : "Returns every agent the platform hosts, each with its own actions and goals nested inline.",
@@ -21886,6 +22766,167 @@
         "tags" : [ "Agents" ]
       }
     },
+    "/api/v1/agents/{name}/checks" : {
+      "post" : {
+        "description" : "Nothing is in force until the Sponsor signs: the signed version keeps running with its old checks. Answers the agent's unsigned changes.",
+        "operationId" : "addAgentCheck",
+        "parameters" : [ {
+          "description" : "The agent's name",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "description" : "`name`, `command` (the program and its arguments), `files` it reads, `network` and `required`",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnsignedChangesView"
+                }
+              }
+            },
+            "description" : "The agent's unsigned changes, as GET /agents/{name}/versions/unsigned answers them"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not a check, with the reason in plain words"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Only the agent's Sponsor or an owner may change its checks, never an agent's run; or the agent comes from a realm"
+          },
+          "404" : {
+            "description" : "No agent of that name in your world"
+          }
+        },
+        "summary" : "Add a check to an agent, as an unsigned change",
+        "tags" : [ "Agents" ]
+      }
+    },
+    "/api/v1/agents/{name}/checks/{check}" : {
+      "delete" : {
+        "description" : "Nothing is in force until the Sponsor signs: the signed version keeps running with the check. Answers the agent's unsigned changes.",
+        "operationId" : "removeAgentCheck",
+        "parameters" : [ {
+          "description" : "The agent's name",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The check's name",
+          "in" : "path",
+          "name" : "check",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnsignedChangesView"
+                }
+              }
+            },
+            "description" : "The agent's unsigned changes, as GET /agents/{name}/versions/unsigned answers them"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The agent has no check of that name, with the names it has"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Only the agent's Sponsor or an owner may change its checks, never an agent's run; or the agent comes from a realm"
+          },
+          "404" : {
+            "description" : "No agent of that name in your world"
+          }
+        },
+        "summary" : "Take a check off an agent, as an unsigned change",
+        "tags" : [ "Agents" ]
+      }
+    },
     "/api/v1/agents/{name}/duties/{duty}/check" : {
       "post" : {
         "description" : "Reads the duty's violations view, records upheld, lapsed or unknown, and runs its repair on each violation. For an Agent that is not observing, the check runs observing.",
@@ -21998,7 +23039,7 @@
     },
     "/api/v1/agents/{name}/memories" : {
       "get" : {
-        "description" : "The agent's own Memories, newest first, each with who said it, when, how sure, and when and how it was last checked against the live world. Forgotten Memories are not listed. Only the agent's Sponsor or the world's owner may read them.",
+        "description" : "The agent's own Memories, newest first, each with who said it, when, how sure, and when and how it was last checked against the live world. Forgotten Memories are not listed. Only the agent's Sponsor may read them, or the world's owner when it has no Sponsor.",
         "operationId" : "listAgentMemories",
         "parameters" : [ {
           "description" : "The agent's name, as the list returns it",
@@ -22043,7 +23084,7 @@
             "description" : "No authenticated principal"
           },
           "403" : {
-            "description" : "You are neither the agent's Sponsor nor the world's owner"
+            "description" : "You are not the agent's Sponsor, nor the world's owner of an agent with no Sponsor; the body says why"
           },
           "404" : {
             "description" : "No agent of that name in your world"
@@ -22055,7 +23096,7 @@
     },
     "/api/v1/agents/{name}/memories/query" : {
       "post" : {
-        "description" : "Lists, searches or reads with Cypher one agent's own Memory, each Memory with who said it, when and how sure. Only the agent's Sponsor or the world's owner may read it, and never from inside an agent's run. A Cypher query sees that agent's live Memories (`:Proposition` nodes) and nothing else, and may not write. Forgotten Memories are never returned.",
+        "description" : "Lists, searches or reads with Cypher one agent's own Memory, each Memory with who said it, when and how sure. Only the agent's Sponsor may read it, or the world's owner when it has no Sponsor, and never from inside an agent's run. A Cypher query sees that agent's live Memories (`:Proposition` nodes) and nothing else, and may not write. Forgotten Memories are never returned.",
         "operationId" : "queryAgentMemory",
         "parameters" : [ {
           "description" : "The agent's name, as the list returns it",
@@ -22111,7 +23152,7 @@
             "description" : "No authenticated principal"
           },
           "403" : {
-            "description" : "You are neither the agent's Sponsor nor the world's owner, or the call is part of an agent's run"
+            "description" : "You are not the agent's Sponsor, nor the world's owner of an agent with no Sponsor, or the call is part of an agent's run"
           },
           "404" : {
             "description" : "No agent of that name in your world"
@@ -22179,7 +23220,7 @@
         "tags" : [ "Agents" ]
       },
       "patch" : {
-        "description" : "Changes what the Memory says. The old text is kept as a revision the panel shows, with who changed it and when; recall returns only the new text. Only the agent's Sponsor or the world's owner may edit.",
+        "description" : "Changes what the Memory says. The old text is kept as a revision the panel shows, with who changed it and when; recall returns only the new text. Only the agent's Sponsor may edit, or the world's owner when it has no Sponsor, since the answer shows the Memory.",
         "operationId" : "editAgentMemory",
         "parameters" : [ {
           "description" : "The agent's name, as the list returns it",
@@ -22243,7 +23284,7 @@
             "description" : "No authenticated principal"
           },
           "403" : {
-            "description" : "You are neither the agent's Sponsor nor the world's owner"
+            "description" : "You are not the agent's Sponsor, nor the world's owner of an agent with no Sponsor; the body says why"
           },
           "404" : {
             "description" : "No such agent, or no such live Memory of it"
@@ -22405,6 +23446,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "True to adopt a proposal whose run's Verdict failed, after reading what failed; default false",
+          "in" : "query",
+          "name" : "acknowledgeFailedVerdict",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -22443,11 +23492,15 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/AgentReflectionProposalResponse"
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/AgentReflectionProposalResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/ApiError"
+                  } ]
                 }
               }
             },
-            "description" : "Refused: already settled, or it would widen what the agent may do"
+            "description" : "Refused: already settled, or it would widen what the agent may do. A proposal from a run whose Verdict failed answers an ApiError with code `verdict-failed` saying what failed, and one from an ended run whose checks are still running or could not be read answers an ApiError with code `verdict-pending`; adopt again with acknowledgeFailedVerdict to go ahead"
           }
         },
         "summary" : "Write a proposal into the world as the agent's next version, for its sponsor to sign",
@@ -23190,6 +24243,85 @@
         "tags" : [ "Agent runs" ]
       }
     },
+    "/api/v1/agents/{name}/runs/{id}/accept" : {
+      "post" : {
+        "description" : "Accepted only when the run finished its work and its Verdict passed. Anything else keeps the work open, and `reason` says why: still going, checks still running, a failed or unproven Verdict, or an Agent asking. Every decision is kept beside the run and shown as `acceptance` on GET /agents/{name}/runs/{id}. Takes no body.",
+        "operationId" : "acceptAgentRun",
+        "parameters" : [ {
+          "description" : "The agent's name",
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The run's id",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RunAcceptance"
+                }
+              }
+            },
+            "description" : "Accepted: `accepted` is true"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: the call came from an Agent's run or a key scoped to Agents, so nothing was decided"
+          },
+          "404" : {
+            "description" : "No such run of this agent's in your world"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RunAcceptance"
+                }
+              }
+            },
+            "description" : "Not accepted: `accepted` is false and `reason` says why"
+          }
+        },
+        "summary" : "Accept a finished run's work",
+        "tags" : [ "Agent runs" ]
+      }
+    },
     "/api/v1/agents/{name}/runs/{id}/keep" : {
       "post" : {
         "description" : "No model writes the Rule: it is the correction as given. It arrives as an open proposal and does nothing until adopted and signed. Keeping the same correction on the same run again returns the same proposal.",
@@ -23781,7 +24913,7 @@
               }
             }
           },
-          "description" : "An OpenAI chat request. `model` names the agent on `/openai/v1`, or is `world` for the world itself, and is ignored on an agent's own base URL. `messages` is the history (string content, or the text parts of a part list) and needs at least one non-blank `user` message, or it is a 400. `stream: true` answers server-sent chunks, the whole answer arriving as one. `temperature` and `max_completion_tokens` (else `max_tokens`) are held to the agent's declared sampling bounds and ignored without them, and for the world; `user` keeps a client's end users' chats apart. Embabel extensions: `embabel_conversation`, a caller-chosen conversation id; `embabel_realms`, narrowing to some of the agent's realms, a realm outside them being a 400 (ignored for the world); `embabel_verbosity`, `terse`, `normal` or `full`; `embabel_observing`, refusing and reporting every effect the turn attempts (a 400 for the world, which has no routine to observe); `embabel_evidence`, adding an `embabel` block with the conversation, run, raised requests and refusals. Other fields, such as `tools`, are ignored",
+          "description" : "An OpenAI chat request. `model` names the agent on `/openai/v1`, or is `world` for the world itself, and is ignored on an agent's own base URL. `messages` is the history (string content, or the text parts of a part list) and needs at least one non-blank `user` message, or it is a 400. `stream: true` answers server-sent chunks, the whole answer arriving as one. `temperature` and `max_completion_tokens` (else `max_tokens`) are held to the agent's declared sampling bounds and ignored without them, and for the world; `user` keeps a client's end users' chats apart. Embabel extensions: `embabel_conversation`, a caller-chosen conversation id; `embabel_realms`, narrowing to some of the agent's realms, a realm outside them being a 400 (for the world, limiting it to the realms named), and no tool of another realm is called, even by its full name; `embabel_verbosity`, `terse`, `normal` or `full`; `embabel_observing`, refusing and reporting every effect the turn attempts (a 400 for the world, which has no routine to observe); `embabel_evidence`, adding an `embabel` block with the conversation, run, raised requests and refusals. Other fields, such as `tools`, are ignored",
           "required" : true
         },
         "responses" : {
@@ -27109,6 +28241,45 @@
         "tags" : [ "Chat" ]
       }
     },
+    "/api/v1/check-tools" : {
+      "get" : {
+        "description" : "ready, downloading with how far it has got, missing with what to install or open, or unsupported. Never waits for a download: ask again to follow one.",
+        "operationId" : "getCheckTools",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckToolsStatus"
+                }
+              }
+            },
+            "description" : "Where the check tools stand"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Whether this computer can run signed checks now",
+        "tags" : [ "Agent runs" ]
+      }
+    },
     "/api/v1/commands" : {
       "get" : {
         "description" : "Returns all action commands configured in the user's world.",
@@ -29712,6 +30883,84 @@
         },
         "summary" : "Change the embedding model",
         "tags" : [ "Embeddings" ]
+      }
+    },
+    "/api/v1/file-history" : {
+      "get" : {
+        "description" : "The changes your agents made or asked to make to a file, each with who asked and who approved, and the commits that changed it when a project is named. At least these: a change made some other way may not show.",
+        "operationId" : "fileHistory",
+        "parameters" : [ {
+          "description" : "The file, from its project's folder, such as src/app/Main.kt",
+          "in" : "query",
+          "name" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The project it is in: a repository's https address or a folder of your world. Without it no commits are read",
+          "in" : "query",
+          "name" : "project",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "How many days back to look, 7 when absent, held to 1 to 366",
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 7,
+            "format" : "int32",
+            "maximum" : 366,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FileHistoryView"
+                }
+              }
+            },
+            "description" : "What touched the file in that time; an empty list when nothing recorded did"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "`path` is not a file's path from its project's folder, `project` is not a project, or `days` is not a number; the message says which"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "What touched a file, newest first",
+        "tags" : [ "Agent runs" ]
       }
     },
     "/api/v1/halt" : {
@@ -35427,7 +36676,7 @@
               }
             }
           },
-          "description" : "An OpenAI chat request. `model` names the agent on `/openai/v1`, or is `world` for the world itself, and is ignored on an agent's own base URL. `messages` is the history (string content, or the text parts of a part list) and needs at least one non-blank `user` message, or it is a 400. `stream: true` answers server-sent chunks, the whole answer arriving as one. `temperature` and `max_completion_tokens` (else `max_tokens`) are held to the agent's declared sampling bounds and ignored without them, and for the world; `user` keeps a client's end users' chats apart. Embabel extensions: `embabel_conversation`, a caller-chosen conversation id; `embabel_realms`, narrowing to some of the agent's realms, a realm outside them being a 400 (ignored for the world); `embabel_verbosity`, `terse`, `normal` or `full`; `embabel_observing`, refusing and reporting every effect the turn attempts (a 400 for the world, which has no routine to observe); `embabel_evidence`, adding an `embabel` block with the conversation, run, raised requests and refusals. Other fields, such as `tools`, are ignored",
+          "description" : "An OpenAI chat request. `model` names the agent on `/openai/v1`, or is `world` for the world itself, and is ignored on an agent's own base URL. `messages` is the history (string content, or the text parts of a part list) and needs at least one non-blank `user` message, or it is a 400. `stream: true` answers server-sent chunks, the whole answer arriving as one. `temperature` and `max_completion_tokens` (else `max_tokens`) are held to the agent's declared sampling bounds and ignored without them, and for the world; `user` keeps a client's end users' chats apart. Embabel extensions: `embabel_conversation`, a caller-chosen conversation id; `embabel_realms`, narrowing to some of the agent's realms, a realm outside them being a 400 (for the world, limiting it to the realms named), and no tool of another realm is called, even by its full name; `embabel_verbosity`, `terse`, `normal` or `full`; `embabel_observing`, refusing and reporting every effect the turn attempts (a 400 for the world, which has no routine to observe); `embabel_evidence`, adding an `embabel` block with the conversation, run, raised requests and refusals. Other fields, such as `tools`, are ignored",
           "required" : true
         },
         "responses" : {
@@ -37497,11 +38746,15 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/DecisionResponse"
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/DecisionResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/ApiError"
+                  } ]
                 }
               }
             },
-            "description" : "Refused: already decided or expired, a rejection with no reason, or no such decision"
+            "description" : "Refused: already decided or expired, a rejection with no reason, or no such decision. An approval of a request whose run's Verdict failed answers an ApiError with code `verdict-failed` saying what failed, and one whose ended run's checks are still running or could not be read answers an ApiError with code `verdict-pending`; approve again with acknowledgeFailedVerdict to go ahead"
           }
         },
         "summary" : "Approve or reject a request",
@@ -37910,7 +39163,7 @@
     },
     "/api/v1/summary" : {
       "get" : {
-        "description" : "Each list has a count and links into each Agent's timeline. `waiting` is the Approvals list. `spent` is in the World Budget's currency and says when it is a lower bound. A list shows the newest 50 and says when it was capped. Without `since` the period starts at your last-seen mark, or a day ago when you have none. Reading never moves the mark. With `conversation`, only that Agent's conversation.",
+        "description" : "Each list has a count and links into each Agent's timeline. `waiting` is the Approvals list. `spent` is in the World Budget's currency and says when it is a lower bound. A list shows the newest 50 and says when it was capped. Without `since` the period starts at your last-seen mark, or a day ago when you have none. Reading never moves the mark. With `conversation`, only your conversations with that Agent; with `conversationId` as well, only that one conversation.",
         "operationId" : "getSummary",
         "parameters" : [ {
           "description" : "Start of the period, an ISO-8601 instant; your last-seen mark when absent",
@@ -37929,6 +39182,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "Id of one chat conversation with that Agent, to summarise that conversation only; all of yours with it when absent",
+          "in" : "query",
+          "name" : "conversationId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -37942,7 +39203,7 @@
             "description" : "The summary, with any Agent or source that could not be read named"
           },
           "400" : {
-            "description" : "`since` is not an ISO-8601 instant"
+            "description" : "`since` is not an ISO-8601 instant, or `conversationId` was sent without `conversation`"
           },
           "401" : {
             "content" : {
@@ -38117,6 +39378,46 @@
       }
     },
     "/api/v1/team-decisions" : {
+      "get" : {
+        "description" : "Every decision in your world as it reads now, by when it was first decided. What each one said before is in its history.",
+        "operationId" : "listTeamDecisions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DecisionView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The decisions, newest first; empty when nothing has been decided"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "List your Team's decisions, newest first",
+        "tags" : [ "Team decisions" ]
+      },
       "post" : {
         "description" : "Writes what the Team settled as a record every Agent reads. It is decided by you, the signed-in user.",
         "operationId" : "recordTeamDecision",
@@ -41246,7 +42547,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41957"
+    "url" : "http://localhost:43199"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
