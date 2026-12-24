@@ -1,3 +1,16 @@
+> **This library is retired and read-only.**
+>
+> It had grown several jobs at once: the API client, Worlds UI shared between apps, general-purpose controls, screens used by a single app, and its own styles. Meanwhile [Desk](https://github.com/liberation-data/desk) has been the UI foundation for Worlds since we adopted it with the new UI a few months ago. So each job now has one home:
+>
+> | Job | New home |
+> |---|---|
+> | API client, types, live-event parser, virtual-Cypher helpers, tour parsing, `spec/` | [worlds-client](https://github.com/embabel-worlds/worlds-client) |
+> | Worlds UI reused across apps (approval card, query result graph, mention menu) | [worlds-ui](https://github.com/embabel-worlds/worlds-ui), built on Desk |
+> | General-purpose controls and the visual language | [Desk](https://github.com/liberation-data/desk) |
+> | Screens used by one app | that app (worlds-console, the Me app) |
+>
+> Existing pins keep installing. The OpenAPI spec from embabel/worlds is now published to worlds-client. The plan and its progress: [worlds-console#635](https://github.com/embabel-worlds/worlds-console/issues/635).
+
 # @embabel/appliance-kit
 
 The shared code behind the **Embabel Me** app and the **Worlds console**: one
