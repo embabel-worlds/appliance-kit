@@ -5598,7 +5598,7 @@
         "description" : "A new world's name",
         "properties" : {
           "name" : {
-            "description" : "The world's name; no slashes and no '..'",
+            "description" : "The world's name; no slashes, no '..' and no leading '.'",
             "type" : "string"
           }
         },
@@ -6687,6 +6687,26 @@
           }
         },
         "required" : [ "section", "uri" ],
+        "type" : "object"
+      },
+      "DocumentsMovingRefusal" : {
+        "description" : "A 503 from a documents endpoint: the world's stored documents are being moved to where it now keeps them, and are listed and added again once that is done. Nothing is lost",
+        "properties" : {
+          "code" : {
+            "description" : "Always `documents_moving`",
+            "type" : "string"
+          },
+          "error" : {
+            "description" : "What to tell the person, as a sentence to show: their documents are moving, how many records are left, and to come back shortly",
+            "type" : "string"
+          },
+          "left" : {
+            "description" : "How many stored records the move has left; null when they could not be counted",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "error" ],
         "type" : "object"
       },
       "DutyCheck" : {
@@ -30031,6 +30051,16 @@
               }
             },
             "description" : "Document not found"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Delete a document",
@@ -30058,6 +30088,16 @@
               }
             },
             "description" : "List of documents"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "List documents",
@@ -30119,6 +30159,16 @@
               }
             },
             "description" : "The search itself failed, which is not the same as nothing matching. The usual body, empty, with the cause under filters.error"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Ask a question of your documents",
@@ -30170,6 +30220,16 @@
               }
             },
             "description" : "Nothing can embed; not started"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Embed a document's missing chunks as a job",
@@ -30255,6 +30315,16 @@
               }
             },
             "description" : "Nothing can embed; not started"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Upload a file to ingest as a job",
@@ -30318,6 +30388,16 @@
               }
             },
             "description" : "Nothing can embed; not started"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Add a project's docs by its site as a job",
@@ -30369,6 +30449,16 @@
               }
             },
             "description" : "Nothing can embed; not started"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Ingest a page by URL as a job",
@@ -30447,6 +30537,16 @@
               }
             },
             "description" : "The caller's world holds no document at that uri"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "A document's sections, in reading order",
@@ -30504,6 +30604,16 @@
               }
             },
             "description" : "No such document in the caller's world, or no section at that ordinal"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "One section of a document, with its text",
@@ -30545,6 +30655,16 @@
               }
             },
             "description" : "No document at that URI in the caller's world: the same shape, with status `not_found` and no tags"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Replace a document's tags",
@@ -30606,6 +30726,16 @@
               }
             },
             "description" : "Ingestion failed"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Ingest text",
@@ -30673,6 +30803,16 @@
               }
             },
             "description" : "No embedding model is set, so nothing could be searched: the reason names the command that sets one"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Upload and ingest a file",
@@ -30734,6 +30874,16 @@
               }
             },
             "description" : "Fetch or ingestion failed"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentsMovingRefusal"
+                }
+              }
+            },
+            "description" : "The world's stored documents are being moved to where it now keeps them: code `documents_moving`, the sentence to show under `error`, and how many records are left"
           }
         },
         "summary" : "Ingest from URL",
@@ -30873,6 +31023,16 @@
               }
             },
             "description" : "Changed"
+          },
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Stored documents are being moved to where their worlds keep them: the change is kept as wanted, across a restart, and made once they are, `message` says so"
           },
           "400" : {
             "content" : {
@@ -42403,7 +42563,7 @@
         "tags" : [ "Worlds" ]
       },
       "post" : {
-        "description" : "Creates a new world from the default template. The JSON body requires a name key; the name must not contain slashes or dots-dots.",
+        "description" : "Creates a new world from the default template. The JSON body requires a name key; the name must not contain slashes or dots-dots, or start with a dot.",
         "operationId" : "createWorld",
         "requestBody" : {
           "content" : {
@@ -42413,7 +42573,7 @@
               }
             }
           },
-          "description" : "`name` (required): the new world's directory name among the current user's worlds, trimmed; missing, blank, or containing `/` or `..`, it answers 400, and a name that already holds a world answers 409. The world is cloned from the deployment's bootstrap template; creating it does not switch to it",
+          "description" : "`name` (required): the new world's directory name among the current user's worlds, trimmed; missing, blank, containing `/` or `..`, or starting with `.`, it answers 400, and a name that already holds a world answers 409. The world is cloned from the deployment's bootstrap template; creating it does not switch to it",
           "required" : true
         },
         "responses" : {
@@ -42457,7 +42617,7 @@
         "description" : "Deletes a world. Cannot delete the currently active world.",
         "operationId" : "deleteWorld",
         "parameters" : [ {
-          "description" : "Name of one of the current user's worlds, as listed by GET /worlds; its whole directory, `data/` included, is deleted; a link inside it is removed and what it points at is kept. A world that is itself a link loses only the link, and what it points at is kept. The active world answers 400 (switch first), a name with no directory 404",
+          "description" : "Name of one of the current user's worlds, as listed by GET /worlds; its whole directory, `data/` included, is deleted; a link inside it is removed and what it points at is kept. A world that is itself a link loses only the link, and what it points at is kept. The active world answers 400 (switch first), a name with no directory, or starting with `.`, 404",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -42516,7 +42676,7 @@
         "description" : "Wipes the world's `config/` directory and re-clones it from the default template. **The `data/` directory is left untouched** — documents, vibe-coded apps, tasks, learnings, generated artifacts and entered secrets are preserved. To wipe everything including data, delete the world instead.",
         "operationId" : "factoryReset",
         "parameters" : [ {
-          "description" : "Name of one of the current user's worlds, as listed by GET /worlds; its `config/` is replaced from the bootstrap template and `data/` kept. The active world is rebuilt straight away; a name with no directory answers 404",
+          "description" : "Name of one of the current user's worlds, as listed by GET /worlds; its `config/` is replaced from the bootstrap template and `data/` kept. The active world is rebuilt straight away; a name with no directory, or containing `/`, `\\` or `..`, or starting with `.`, answers 404",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -42555,7 +42715,7 @@
         "description" : "Switches the current user to a different world.",
         "operationId" : "switchWorld",
         "parameters" : [ {
-          "description" : "Name of one of the current user's worlds, as listed by GET /worlds; a name with no world content answers 404. The choice is saved on the user, so it holds across sessions",
+          "description" : "Name of one of the current user's worlds, as listed by GET /worlds; a name with no world content, or containing `/`, `\\` or `..`, or starting with `.`, answers 404. The choice is saved on the user, so it holds across sessions",
           "in" : "path",
           "name" : "name",
           "required" : true,
@@ -42597,7 +42757,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:35975"
+    "url" : "http://localhost:41047"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
